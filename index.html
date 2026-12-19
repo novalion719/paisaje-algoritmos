@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Del algoritmo al deshidratador automático</title>
+  <link rel="stylesheet" href="css/estilos.css">
+  <link rel="stylesheet" href="css/juegos.css">
+  <link rel="stylesheet" href="css/piano.css">
+  <link rel="stylesheet" href="css/juegos2.css">
+</head>
+<body>
+  <header class="barra">
+    <h1 class="barra-titulo">Del algoritmo al deshidratador</h1>
+    <div class="barra-botones">
+      <button id="btnInicio" class="btn-barra" type="button" hidden>🏠 Menú inicial</button>
+      <button id="btnLeer" class="btn-barra" type="button" aria-label="Leer esta pantalla en voz alta">🔊 Leer</button>
+      <button id="btnAjustes" class="btn-barra" type="button" aria-label="Abrir ajustes">⚙️ Ajustes</button>
+    </div>
+  </header>
+
+  <main id="contenido">
+
+    <!-- MENÚ INICIAL: la hoja de ruta del proyecto -->
+    <section id="pantalla-inicio" class="pantalla">
+      <div class="lienzo" id="lienzoInicio">
+        <img class="mapa" src="assets/mapa.png" alt="Hoja de ruta del algoritmo al deshidratador automático">
+        <div id="pieza" class="pieza pendiente" aria-hidden="true"></div>
+        <button class="estacion" id="est-1" type="button" data-n="1" aria-label="Unidad 1: Algoritmos"></button>
+        <button class="estacion bloqueada" id="est-2" type="button" data-n="2" aria-label="Unidad 2: Arduino, próxima unidad"><span>🔒</span></button>
+        <button class="estacion bloqueada" id="est-3" type="button" data-n="3" aria-label="Unidad 3: Programación, próxima unidad"><span>🔒</span></button>
+        <button class="estacion bloqueada" id="est-4" type="button" data-n="4" aria-label="Unidad 4: Electrónica, próxima unidad"><span>🔒</span></button>
+        <button class="estacion bloqueada" id="est-5" type="button" data-n="5" aria-label="Unidad 5: Maqueta, próxima unidad"><span>🔒</span></button>
+        <button class="estacion bloqueada" id="est-6" type="button" data-n="6" aria-label="Unidad 6: Sistema terminado, próxima unidad"><span>🔒</span></button>
+      </div>
+    </section>
+
+    <!-- MENÚ DE ALGORITMOS: el paisaje con las 6 actividades -->
+    <section id="pantalla-algoritmos" class="pantalla" hidden>
+      <div class="panel-progreso">
+        <h2>Nivel 1: Algoritmos</h2>
+        <p id="textoProgreso" class="progreso-texto"></p>
+        <p class="leyenda">
+          <span class="insignia obligatoria">Obligatoria</span>
+          <span class="insignia optativa">Optativa</span>
+          <span class="insignia voluntaria">Voluntaria</span>
+          Elige la actividad que quieras y en el orden que quieras.
+        </p>
+      </div>
+      <div class="escena" id="escena"></div>
+    </section>
+
+    <!-- PANTALLA DE JUEGO: aquí se carga cada actividad -->
+    <section id="pantalla-juego" class="pantalla" hidden>
+      <div id="contenedorJuego" class="contenedor-juego"></div>
+    </section>
+
+  </main>
+
+  <div id="aviso" class="aviso" role="status" aria-live="polite" hidden></div>
+
+  <!-- AJUSTES -->
+  <dialog id="dlgAjustes" class="dialogo" aria-labelledby="tituloAjustes">
+    <h2 id="tituloAjustes">⚙️ Ajustes</h2>
+    <fieldset>
+      <legend>Dificultad</legend>
+      <label><input type="radio" name="dificultad" value="facil"> Fácil</label>
+      <label><input type="radio" name="dificultad" value="media"> Media</label>
+      <label><input type="radio" name="dificultad" value="dificil"> Difícil</label>
+    </fieldset>
+    <fieldset>
+      <legend>Ayudas</legend>
+      <label><input type="checkbox" id="cfgLeer"> Leer las instrucciones en voz alta</label>
+      <label><input type="checkbox" id="cfgApoyoVisual"> Color y destello cuando suena algo</label>
+      <label><input type="checkbox" id="cfgFuente"> Letra más fácil de leer</label>
+      <label><input type="checkbox" id="cfgContraste"> Alto contraste</label>
+      <label><input type="checkbox" id="cfgDaltonismo"> Íconos ✓ y ✗ además de colores</label>
+      <label><input type="checkbox" id="cfgSonido"> Sonido</label>
+      <label><input type="checkbox" id="cfgAnimaciones"> Animaciones</label>
+      <label>Tamaño del texto
+        <input type="range" id="cfgTamano" min="100" max="150" step="10"></label>
+    </fieldset>
+    <details class="evaluador">
+      <summary>Modo evaluador</summary>
+      <p>Muestra cada estado del progreso sin tener que jugar todo.</p>
+      <div class="evaluador-botones">
+        <button type="button" data-demo="ninguno">Sin progreso</button>
+        <button type="button" data-demo="obligatorias">3 obligatorias</button>
+        <button type="button" data-demo="azul">4 actividades (azul)</button>
+        <button type="button" data-demo="oro">6 actividades (dorado)</button>
+        <button type="button" id="btnReiniciar">Reiniciar progreso</button>
+      </div>
+    </details>
+    <div class="dialogo-botones">
+      <button type="button" id="btnCerrarAjustes" class="principal">Listo</button>
+    </div>
+  </dialog>
+
+  <!-- AVISO: nivel mínimo completado -->
+  <dialog id="dlgListo" class="dialogo" aria-labelledby="tituloListo">
+    <h2 id="tituloListo">🎉 ¡Completaste lo necesario!</h2>
+    <p>Ya terminaste las actividades obligatorias del nivel de Algoritmos. ¿Qué quieres hacer?</p>
+    <div class="dialogo-botones">
+      <button type="button" id="btnIrInicio" class="principal">Volver al menú inicial</button>
+      <button type="button" id="btnSeguir">Seguir aquí con las demás</button>
+    </div>
+  </dialog>
+
+  <script src="js/almacen.js"></script>
+  <script src="js/juegos/comun.js"></script>
+  <script src="js/juegos/marco.js"></script>
+  <script src="js/juegos/piano.js"></script>
+  <script src="js/juegos/receta.js"></script>
+  <script src="js/juegos/tablero.js"></script>
+  <script src="js/juegos/robot.js"></script>
+  <script src="js/juegos/robots.js"></script>
+  <script src="js/juegos/arbol.js"></script>
+  <script src="js/juegos/libro.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

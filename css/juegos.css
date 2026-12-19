@@ -1,0 +1,116 @@
+/* Estilos compartidos y específicos de los 6 juegos */
+
+.intro p, .quiz p { line-height: 1.5; }
+.explica { background: rgba(59, 140, 255, 0.15); border-left: 5px solid var(--azul); padding: 8px 12px; border-radius: 8px; }
+.umbral { background: rgba(47, 178, 106, 0.15); border-left: 5px solid var(--verde); padding: 8px 12px; border-radius: 8px; }
+.msg-juego { min-height: 1.6em; font-weight: bold; }
+.acciones { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn.ok-btn { background: var(--verde); border-color: var(--verde); color: #04210f; font-weight: bold; }
+
+/* Preguntas */
+.opcion {
+  display: block; width: 100%; text-align: left; margin: 8px 0; padding: 12px 14px;
+  background: var(--fondo2); color: var(--texto); border: 3px solid var(--borde); border-radius: 12px; font-size: 1.05rem;
+}
+.opcion:hover:not(:disabled) { border-color: var(--azul); }
+.opcion.ok { border-color: var(--verde); background: rgba(47, 178, 106, 0.25); }
+.opcion.mal { border-color: #e5484d; background: rgba(229, 72, 77, 0.25); }
+.retro { min-height: 1.5em; font-weight: bold; }
+
+/* Resultado */
+.resultado { text-align: center; }
+.estrellas-grandes { font-size: 2.6rem; color: var(--oro); margin: 4px 0; letter-spacing: 6px; }
+.detalle { text-align: left; display: inline-block; }
+
+/* ===== 2. Receta mágica ===== */
+.escenario { text-align: center; background: rgba(255, 255, 255, 0.06); border: 2px solid var(--borde); border-radius: 14px; padding: 14px; min-height: 190px; }
+.escenario .gran { font-size: 5rem; line-height: 1.1; animation: aparecer 0.5s ease; }
+.escenario .texto-paso { font-size: 1.3rem; font-weight: bold; }
+.puntos-paso { display: flex; gap: 6px; justify-content: center; margin-top: 8px; }
+.puntos-paso span { width: 14px; height: 14px; border-radius: 50%; background: var(--borde); }
+.puntos-paso span.hecho { background: var(--oro); }
+@keyframes aparecer { from { transform: scale(0.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.ranuras { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 10px 0; }
+.ranura {
+  min-height: 74px; border: 3px dashed var(--borde); border-radius: 12px; padding: 4px;
+  display: flex; align-items: center; justify-content: center; position: relative; color: rgba(255, 255, 255, 0.6);
+}
+.ranura .num { position: absolute; top: 2px; left: 8px; font-weight: bold; font-size: 0.9rem; }
+.ranura.mal { border-color: #e5484d; }
+.ranura.bien { border-color: var(--verde); }
+.carta {
+  display: flex; align-items: center; gap: 8px; width: 100%; min-height: 62px; padding: 6px 10px;
+  background: var(--fondo2); color: var(--texto); border: 3px solid var(--borde); border-radius: 12px; font-size: 0.95rem; text-align: left;
+}
+.carta:hover { border-color: var(--azul); }
+.carta .e { font-size: 1.8rem; }
+.pool { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; margin: 10px 0; }
+.consecuencia { text-align: center; font-size: 1.15rem; font-weight: bold; padding: 10px; border: 3px solid #e5484d; border-radius: 12px; background: rgba(229, 72, 77, 0.15); }
+.consecuencia .gran { font-size: 3.6rem; display: block; animation: temblar 0.5s ease 2; }
+@keyframes temblar { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+
+/* ===== 3 y 5. Tablero y constructor del robot ===== */
+.constructor { display: grid; grid-template-columns: minmax(250px, 1fr) minmax(250px, 1fr); gap: 14px; align-items: start; }
+.tablero { display: grid; gap: 3px; background: #0a3d24; padding: 6px; border-radius: 12px; border: 3px solid var(--borde); aspect-ratio: 1 / 1; max-width: 460px; width: 100%; }
+.celda { background: #1f7a4a; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: clamp(1rem, 4.4vw, 2rem); aspect-ratio: 1 / 1; }
+.celda.robot { background: #2e9e63; box-shadow: inset 0 0 0 3px #fff; }
+.celda.choque { background: #b0302f; animation: temblar 0.4s ease 2; }
+.paleta label, .paleta .fila { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
+.bloque-btn { font-size: 1.5rem; padding: 6px 12px; background: var(--fondo2); color: var(--texto); border: 3px solid var(--borde); border-radius: 10px; }
+.bloque-btn:hover:not(:disabled) { border-color: var(--oro); }
+.bloque-btn:disabled { opacity: 0.4; }
+.programa { display: flex; flex-wrap: wrap; gap: 6px; min-height: 58px; padding: 8px; border: 3px dashed var(--borde); border-radius: 12px; margin: 8px 0; }
+.chip { padding: 4px 10px; background: var(--fondo2); border: 2px solid var(--borde); border-radius: 10px; color: var(--texto); font-size: 1.1rem; }
+.chip.activo { border-color: var(--oro); background: rgba(255, 200, 58, 0.25); }
+.contador-bloques { margin: 4px 0; font-weight: bold; }
+select { font: inherit; padding: 4px 6px; border-radius: 8px; }
+.robot-tarjeta { border: 3px solid var(--borde); border-radius: 14px; padding: 10px; margin: 8px 0; }
+.robot-tarjeta h3 { margin: 0 0 6px; }
+.eleccion-robots { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
+.emojis-animo { display: flex; gap: 10px; margin: 8px 0; flex-wrap: wrap; }
+.emojis-animo button { font-size: 1.6rem; padding: 6px 14px; border-radius: 12px; border: 3px solid var(--borde); background: var(--fondo2); color: var(--texto); }
+
+/* ===== 4. Del árbol a la bandeja ===== */
+.arbol { position: relative; background: linear-gradient(180deg, #2c5fa8, #6fb3d9 60%, #2f7a3e 61%); border-radius: 14px; padding: 14px; display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; border: 2px solid var(--borde); }
+.fruta-arbol { width: 84px; height: 84px; border-radius: 50%; border: 4px solid #fff; display: flex; align-items: center; justify-content: center; font-size: 2.4rem; background: #66a83a; color: #fff; }
+.fruta-arbol.verde { width: 58px; height: 58px; margin: 13px; font-size: 1.2rem; background: #66a83a; }
+.fruta-arbol.elegida { box-shadow: 0 0 0 5px var(--oro), 0 0 18px 6px rgba(255, 200, 58, 0.9); }
+.fruta-arbol.madura { background: var(--fruta-color, #e53935); }
+.ayudantes { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+.ayudante { border: 3px solid var(--borde); border-radius: 14px; padding: 10px; }
+.ayudante h3 { margin: 0 0 6px; }
+.ayudante ol { margin: 6px 0; padding-left: 20px; font-size: 0.95rem; }
+.deshidratador { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: #3a3f55; border: 4px solid #8a90ab; border-radius: 10px; padding: 8px; margin: 8px 0; }
+.rodaja { font-size: 1.7rem; text-align: center; transition: filter 1s, transform 1s; }
+.rodaja.seca { filter: sepia(1) saturate(1.5) brightness(0.8); transform: scale(0.7); }
+.rodaja.humeda { filter: saturate(1.3); }
+.rodaja.humeda::after { content: "💧"; font-size: 0.9rem; }
+.rodaja.quemada { filter: grayscale(1) brightness(0.25); transform: scale(0.75); }
+.rodaja.quemada::after { content: "🔥"; font-size: 0.9rem; }
+.barra-humedad { height: 14px; border-radius: 7px; background: #2b3257; overflow: hidden; }
+.barra-humedad > div { height: 100%; width: 100%; background: #4aa3ff; transition: width 2.2s linear; }
+
+/* ===== 6. Mi libro de pasos ===== */
+.linea-paso { display: grid; grid-template-columns: 120px 1fr 90px; gap: 6px; margin: 6px 0; align-items: center; }
+.linea-paso input { font: inherit; padding: 8px; border-radius: 8px; border: 2px solid var(--borde); width: 100%; }
+.banco-palabras { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.banco-palabras button { padding: 3px 10px; border-radius: 999px; border: 2px solid var(--azul); background: transparent; color: var(--texto); }
+.reglas { list-style: none; padding: 0; }
+.reglas li { padding: 4px 0; }
+.reglas li.cumple::before { content: "✅ "; }
+.reglas li.falta::before { content: "❌ "; }
+.libro-vista { background: #fffdf2; color: #222; border: 4px solid #b58a4a; border-radius: 12px; padding: 14px; margin-top: 10px; }
+.libro-vista h3 { margin-top: 0; }
+.libro-vista .pagina-paso { display: flex; gap: 10px; align-items: center; margin: 8px 0; font-size: 1.1rem; }
+.libro-vista .pagina-paso .e { font-size: 2.4rem; }
+
+@media (max-width: 700px) {
+  .constructor { grid-template-columns: 1fr; }
+  .linea-paso { grid-template-columns: 1fr; }
+}
+@media print {
+  body * { visibility: hidden; }
+  .libro-vista, .libro-vista * { visibility: visible; }
+  .libro-vista { position: absolute; left: 0; top: 0; width: 100%; }
+}

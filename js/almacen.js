@@ -1,0 +1,127 @@
+/* Almacén: progreso del estudiante y configuración.
+   Guarda en localStorage; si el navegador lo bloquea (por ejemplo dentro de un
+   iframe), funciona igual en memoria durante la sesión. */
+(function () {
+  'use strict';
+
+  var CLAVE = 'algoritmos_progreso_v1';
+  var IDS_OBLIGATORIAS = ['piano', 'receta', 'robot'];
+  var IDS_TODAS = ['piano', 'receta', 'robot', 'arbol', 'robots', 'libro'];
+
+  // Reglas del resplandor de la pieza "Algoritmos" en el menú inicial.
+  var MIN_AZUL = 4; // actividades hechas (de 6) para el brillo azul
+
+  function porDefecto() {
+    var acts = {};
+    IDS_TODAS.forEach(function (id) {
+      acts[id] = { hecha: false, estrellas: 0, intentos: 0 };
+    });
+    return {
+      actividades: acts,
+      avisoMostrado: false,
+      config: {
+        dificultad: 'media',   // facil | media | dificil
+        leer: false,           // lectura en voz alta automática
+        apoyoVisual: true,     // color y destello además del sonido
+        fuenteLegible: false,
+        tamano: 100,           // porcentaje del texto
+        contraste: false,
+        daltonismo: false,     // íconos ✓ / ✗ además del color
+        sonido: true,
+        animaciones: true
+      }
+    };
+  }
+
+  function leerCrudo() {
+    try { return window.localStorage.getItem(CLAVE); } catch (e) { return null; }
+  }
+  function escribirCrudo(texto) {
+    try { window.localStorage.setItem(CLAVE, texto); return true; } catch (e) { return false; }
+  }
+
+  function cargar() {
+    var base = porDefecto();
+    var crudo = leerCrudo();
+    if (!crudo) return base;
+    try {
+      var p = JSON.parse(crudo);
+      if (p && p.config) { Object.assign(base.config, p.config); }
+      if (p && p.actividades) {
+        IDS_TODAS.forEach(function (id) {
+          if (p.actividades[id]) Object.assign(base.actividades[id], p.actividades[id]);
+        });
+      }
+      base.avisoMostrado = !!(p && p.avisoMostrado);
+    } catch (e) { /* datos dañados: se parte de cero */ }
+    return base;
+  }
+
+  var estado = cargar();
+
+  function guardar() { escribirCrudo(JSON.stringify(estado)); }
+
+  function hechas() {
+    return IDS_TODAS.filter(function (id) { return estado.actividades[id].hecha; }).length;
+  }
+  function obligatoriasHechas() {
+    return IDS_OBLIGATORIAS.filter(function (id) { return estado.actividades[id].hecha; }).length;
+  }
+
+  // pendiente -> colocada (3 obligatorias) -> azul (4 o 5) -> oro (6)
+  function estadoPieza() {
+    if (obligatoriasHechas() < IDS_OBLIGATORIAS.length) return 'pendiente';
+    var t = hechas();
+    if (t >= IDS_TODAS.length) return 'oro';
+    if (t >= MIN_AZUL) return 'azul';
+    return 'colocada';
+  }
+
+  function registrar(id, resultado) {
+    var a = estado.actividades[id];
+    if (!a) return;
+    a.intentos += 1;
+    if (resultado && resultado.aprobado) a.hecha = true;
+    var est = Math.max(0, Math.min(3, (resultado && resultado.estrellas) | 0));
+    a.estrellas = Math.max(a.estrellas, est);
+    guardar();
+  }
+
+  // Solo para el modo evaluador: fija un estado de progreso de demostración.
+  function demo(modo) {
+    IDS_TODAS.forEach(function (id) {
+      var a = estado.actividades[id];
+      a.hecha = false; a.estrellas = 0;
+    });
+    var hacer = [];
+    if (modo === 'obligatorias') hacer = IDS_OBLIGATORIAS.slice();
+    if (modo === 'azul') hacer = IDS_OBLIGATORIAS.concat(['arbol']);
+    if (modo === 'oro') hacer = IDS_TODAS.slice();
+    hacer.forEach(function (id) {
+      estado.actividades[id].hecha = true;
+      estado.actividades[id].estrellas = 3;
+    });
+    estado.avisoMostrado = hacer.length >= IDS_OBLIGATORIAS.length;
+    guardar();
+  }
+
+  function reiniciarProgreso() {
+    var cfg = estado.config;
+    estado = porDefecto();
+    estado.config = cfg; // se conserva la configuración
+    guardar();
+  }
+
+  window.Almacen = {
+    get estado() { return estado; },
+    IDS_OBLIGATORIAS: IDS_OBLIGATORIAS,
+    IDS_TODAS: IDS_TODAS,
+    guardar: guardar,
+    hechas: hechas,
+    obligatoriasHechas: obligatoriasHechas,
+    estadoPieza: estadoPieza,
+    registrar: registrar,
+    demo: demo,
+    reiniciarProgreso: reiniciarProgreso
+  };
+})();

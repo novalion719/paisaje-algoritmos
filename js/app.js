@@ -1,0 +1,333 @@
+/* Aplicación principal: pantallas, progreso, ajustes y carga de juegos.
+
+   CONTRATO PARA CADA JUEGO (js/juegos/<id>.js):
+     window.JUEGOS.<id> = {
+       iniciar: function (contenedor, ctx) { ... }
+     };
+   donde ctx = {
+     info:        datos de la actividad (titulo, bloom, inteligencia, tipo...),
+     config:      ajustes actuales (dificultad, apoyoVisual, sonido, ...),
+     hablar(txt): lee un texto en voz alta si el estudiante lo activó,
+     finalizar({aprobado, estrellas}): guarda el resultado y vuelve al menú,
+     salir():     vuelve al menú sin guardar nada
+   }
+*/
+(function () {
+  'use strict';
+
+  window.JUEGOS = window.JUEGOS || {};
+
+  var ACTIVIDADES = [
+    { id: 'piano',  n: 1, titulo: 'El piano memoria',          icono: '🎹', tipo: 'obligatoria', bloom: 'Recordar',   inteligencia: 'Musical',          x: 6,  y: 10 },
+    { id: 'receta', n: 2, titulo: 'La receta mágica',          icono: '🍎', tipo: 'obligatoria', bloom: 'Comprender', inteligencia: 'Visual-espacial',  x: 60, y: 6 },
+    { id: 'robot',  n: 3, titulo: 'Robot cosechador',          icono: '🤖', tipo: 'obligatoria', bloom: 'Aplicar',    inteligencia: 'Lógico-matemática', x: 33, y: 38 },
+    { id: 'arbol',  n: 4, titulo: 'Del árbol a la bandeja',    icono: '🌳', tipo: 'optativa',    bloom: 'Analizar',   inteligencia: 'Naturalista',      x: 72, y: 46 },
+    { id: 'robots', n: 5, titulo: 'Los 3 robots',              icono: '🏆', tipo: 'optativa',    bloom: 'Evaluar',    inteligencia: 'Intrapersonal',    x: 8,  y: 58 },
+    { id: 'libro',  n: 6, titulo: 'Mi libro de pasos',         icono: '📖', tipo: 'voluntaria',  bloom: 'Crear',      inteligencia: 'Lingüística',      x: 46, y: 70 }
+  ];
+  var NOMBRE_TIPO = { obligatoria: 'Obligatoria', optativa: 'Optativa', voluntaria: 'Voluntaria' };
+
+  function $(sel) { return document.querySelector(sel); }
+  function porId(id) { return ACTIVIDADES.filter(function (a) { return a.id === id; })[0]; }
+  function cfg() { return Almacen.estado.config; }
+
+  var pantallaActual = 'inicio';
+  var pantallaCompletaActual = false; // el juego abierto ocupa toda la ventana
+
+  /* ---------- Voz ---------- */
+  // Elige la mejor voz en español: primero las LOCALES (no dependen de internet y
+  // respetan el tono), prefiriendo una voz femenina; las "online" solo si no hay otra.
+  function elegirVoz() {
+    var todas = window.speechSynthesis.getVoices();
+    var es = [];
+    for (var i = 0; i < todas.length; i++) {
+      if (((todas[i].lang || '').toLowerCase()).indexOf('es') === 0) es.push(todas[i]);
+    }
+    if (!es.length) return null;
+    var locales = es.filter(function (v) { return v.localService; });
+    var grupo = locales.length ? locales : es;
+    var preferidas = /sabina|helena|paulina|laura|monica|m[oó]nica|female|mujer/i;
+    for (var j = 0; j < grupo.length; j++) { if (preferidas.test(grupo[j].name)) return grupo[j]; }
+    var orden = ['es-co', 'es-mx', 'es-us', 'es-419', 'es-ar', 'es-cl', 'es-pe', 'es-ve'];
+    var mejor = grupo[0]; var puntos = 99;
+    for (var k = 0; k < grupo.length; k++) {
+      var l = (grupo[k].lang || '').toLowerCase().replace('_', '-');
+      var p = orden.indexOf(l); if (p === -1) p = 50;
+      if (p < puntos) { puntos = p; mejor = grupo[k]; }
+    }
+    return mejor;
+  }
+  // estilo 'melo' = voz de caricatura del pollito (más aguda y un poco más rápida).
+  // Si hay audios grabados de Melo (window.VOCES_MELO), se usan primero.
+  // Si la voz elegida no arranca (por ejemplo una voz online sin internet), reintenta
+  // con la voz por defecto del navegador para que Melo nunca se quede mudo.
+  var hablaId = 0;
+  function hablar(texto, forzar, estilo) {
+    if (!forzar && !cfg().leer) return;
+    if (estilo === 'melo' && window.VOCES_MELO && window.VOCES_MELO[texto]) {
+      try {
+        if (window.__audioMelo) window.__audioMelo.pause();
+        window.__audioMelo = new Audio(window.VOCES_MELO[texto]);
+        window.__audioMelo.play().catch(function () {});
+        return;
+      } catch (e) { /* si falla el audio grabado, se usa la voz del navegador */ }
+    }
+    if (!('speechSynthesis' in window)) return;
+    var id = ++hablaId;
+    function decir(simple) {
+      var u = new SpeechSynthesisUtterance(texto);
+      u.lang = 'es-CO';
+      if (!simple) {
+        var v = elegirVoz(); if (v) { u.voice = v; u.lang = v.lang; }
+        if (estilo === 'melo') { u.pitch = 1.7; u.rate = 1.1; }
+      }
+      var arranco = false;
+      u.onstart = function () { arranco = true; };
+      u.onerror = function () { if (!arranco && !simple && id === hablaId) { window.speechSynthesis.cancel(); decir(true); } };
+      window.speechSynthesis.speak(u);
+      if (!simple) {
+        setTimeout(function () {
+          if (!arranco && id === hablaId) { try { window.speechSynthesis.cancel(); } catch (e) {} decir(true); }
+        }, 2500);
+      }
+    }
+    try {
+      window.speechSynthesis.cancel();
+      // Chrome/Edge a veces ignoran un speak() inmediato después de cancel(): se espera un instante
+      setTimeout(function () { if (id === hablaId) { try { decir(false); } catch (e) { /* sin voz */ } } }, 40);
+    } catch (e) { /* sin voz disponible: no pasa nada */ }
+  }
+  /* ---------- Avisos ---------- */
+  var temporizadorAviso = null;
+  function aviso(texto) {
+    var el = $('#aviso');
+    el.textContent = texto;
+    el.hidden = false;
+    clearTimeout(temporizadorAviso);
+    temporizadorAviso = setTimeout(function () { el.hidden = true; }, 3500);
+  }
+
+  /* ---------- Ajustes ---------- */
+  function aplicarConfig() {
+    var c = cfg();
+    document.body.classList.toggle('fuente-legible', !!c.fuenteLegible);
+    document.body.classList.toggle('contraste', !!c.contraste);
+    document.body.classList.toggle('daltonismo', !!c.daltonismo);
+    document.body.classList.toggle('sin-animaciones', !c.animaciones);
+    document.documentElement.style.fontSize = (16 * c.tamano / 100) + 'px';
+  }
+
+  function cargarAjustesEnFormulario() {
+    var c = cfg();
+    var radios = document.querySelectorAll('input[name="dificultad"]');
+    for (var i = 0; i < radios.length; i++) radios[i].checked = (radios[i].value === c.dificultad);
+    $('#cfgLeer').checked = c.leer;
+    $('#cfgApoyoVisual').checked = c.apoyoVisual;
+    $('#cfgFuente').checked = c.fuenteLegible;
+    $('#cfgContraste').checked = c.contraste;
+    $('#cfgDaltonismo').checked = c.daltonismo;
+    $('#cfgSonido').checked = c.sonido;
+    $('#cfgAnimaciones').checked = c.animaciones;
+    $('#cfgTamano').value = c.tamano;
+  }
+
+  function conectarAjustes() {
+    var c = cfg();
+    function enlazar(idCheck, clave) {
+      $(idCheck).addEventListener('change', function (e) { c[clave] = e.target.checked; Almacen.guardar(); aplicarConfig(); });
+    }
+    enlazar('#cfgLeer', 'leer');
+    enlazar('#cfgApoyoVisual', 'apoyoVisual');
+    enlazar('#cfgFuente', 'fuenteLegible');
+    enlazar('#cfgContraste', 'contraste');
+    enlazar('#cfgDaltonismo', 'daltonismo');
+    enlazar('#cfgSonido', 'sonido');
+    enlazar('#cfgAnimaciones', 'animaciones');
+    $('#cfgTamano').addEventListener('input', function (e) { c.tamano = parseInt(e.target.value, 10); Almacen.guardar(); aplicarConfig(); });
+    var radios = document.querySelectorAll('input[name="dificultad"]');
+    for (var i = 0; i < radios.length; i++) {
+      radios[i].addEventListener('change', function (e) { c.dificultad = e.target.value; Almacen.guardar(); });
+    }
+
+    // Modo evaluador
+    var demos = document.querySelectorAll('[data-demo]');
+    for (var j = 0; j < demos.length; j++) {
+      demos[j].addEventListener('click', function (e) {
+        Almacen.demo(e.target.getAttribute('data-demo'));
+        refrescar();
+        aviso('Estado de demostración aplicado.');
+      });
+    }
+    $('#btnReiniciar').addEventListener('click', function () {
+      Almacen.reiniciarProgreso();
+      refrescar();
+      aviso('Progreso reiniciado.');
+    });
+
+    $('#btnAjustes').addEventListener('click', function () { cargarAjustesEnFormulario(); $('#dlgAjustes').showModal(); });
+    $('#btnCerrarAjustes').addEventListener('click', function () { $('#dlgAjustes').close(); });
+  }
+
+  /* ---------- Navegación ---------- */
+  function mostrar(nombre) {
+    pantallaActual = nombre;
+    ['inicio', 'algoritmos', 'juego'].forEach(function (n) {
+      $('#pantalla-' + n).hidden = (n !== nombre);
+    });
+    $('#btnInicio').hidden = (nombre === 'inicio');
+    document.body.classList.toggle('modo-juego', nombre === 'juego' && pantallaCompletaActual);
+    window.scrollTo(0, 0);
+    refrescar();
+    if (nombre === 'inicio') hablar('Menú inicial. Elige la unidad uno: Algoritmos.');
+    if (nombre === 'algoritmos') hablar('Nivel de algoritmos. Elige la actividad que quieras. Las verdes son obligatorias.');
+  }
+
+  function textoDePantalla() {
+    if (pantallaActual === 'inicio') return 'Menú inicial. Elige la unidad uno: Algoritmos.';
+    if (pantallaActual === 'algoritmos') return $('#textoProgreso').textContent + ' Elige la actividad que quieras. Las verdes son obligatorias.';
+    return (window.__textoJuego || 'Actividad en curso.');
+  }
+
+  /* ---------- Menú inicial ---------- */
+  function renderInicio() {
+    var estado = Almacen.estadoPieza();
+    $('#pieza').className = 'pieza ' + estado;
+    var nombres = {
+      pendiente: 'Unidad 1: Algoritmos. Aún falta completar las actividades obligatorias.',
+      colocada: 'Unidad 1: Algoritmos, nivel completado.',
+      azul: 'Unidad 1: Algoritmos, completado con actividades extra.',
+      oro: 'Unidad 1: Algoritmos, todas las actividades completadas.'
+    };
+    $('#est-1').setAttribute('aria-label', nombres[estado]);
+  }
+
+  /* ---------- Menú de algoritmos ---------- */
+  function estrellasTexto(n) {
+    var s = '';
+    for (var i = 0; i < 3; i++) s += (i < n) ? '★' : '☆';
+    return s;
+  }
+
+  function renderAlgoritmos() {
+    var est = Almacen.estado;
+    var escena = $('#escena');
+    escena.innerHTML = '';
+    ACTIVIDADES.forEach(function (a) {
+      var datos = est.actividades[a.id];
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'ficha ' + a.tipo + (datos.hecha ? ' hecha' : '');
+      b.style.left = a.x + '%';
+      b.style.top = a.y + '%';
+      b.setAttribute('data-id', a.id);
+      b.setAttribute('aria-label', 'Actividad ' + a.n + ': ' + a.titulo + ', ' + NOMBRE_TIPO[a.tipo] +
+        (datos.hecha ? ', completada, ' + datos.estrellas + ' de 3 estrellas' : ', sin completar'));
+      b.innerHTML =
+        '<span class="ficha-icono" aria-hidden="true">' + a.icono + '</span>' +
+        '<span class="ficha-titulo">' + a.titulo + '</span>' +
+        '<span class="insignia ' + a.tipo + '">' + NOMBRE_TIPO[a.tipo] + '</span>' +
+        '<span class="estrellas" aria-hidden="true">' + estrellasTexto(datos.estrellas) + '</span>' +
+        (datos.hecha ? '<span class="marca-hecha">✓ Completada</span>' : '');
+      b.addEventListener('click', function () { abrirActividad(a.id); });
+      escena.appendChild(b);
+    });
+    $('#textoProgreso').textContent =
+      'Obligatorias: ' + Almacen.obligatoriasHechas() + ' de ' + Almacen.IDS_OBLIGATORIAS.length +
+      ' · Total: ' + Almacen.hechas() + ' de ' + Almacen.IDS_TODAS.length;
+  }
+
+  /* ---------- Actividades ---------- */
+  function juegoProvisional(info) {
+    return {
+      iniciar: function (cont, ctx) {
+        window.__textoJuego = info.titulo + '. Esta actividad está en construcción.';
+        cont.innerHTML =
+          '<div class="juego-cabecera"><h2>' + info.icono + ' ' + info.titulo + '</h2>' +
+          '<span class="etiqueta-bloom">' + info.bloom + ' × ' + info.inteligencia + ' · ' + NOMBRE_TIPO[info.tipo] + '</span></div>' +
+          '<div class="juego-cuerpo"><p>🚧 Esta actividad todavía está en construcción.</p>' +
+          '<p>Por ahora puedes probar cómo funciona el menú:</p>' +
+          '<button type="button" class="btn principal" id="provAprobar">Simular: aprobada con 3 estrellas</button> ' +
+          '<button type="button" class="btn" id="provFallar">Simular: sin aprobar</button> ' +
+          '<button type="button" class="btn" id="provSalir">Volver al menú</button></div>';
+        $('#provAprobar').addEventListener('click', function () { ctx.finalizar({ aprobado: true, estrellas: 3 }); });
+        $('#provFallar').addEventListener('click', function () { ctx.finalizar({ aprobado: false, estrellas: 1 }); });
+        $('#provSalir').addEventListener('click', function () { ctx.salir(); });
+      }
+    };
+  }
+
+  function abrirActividad(id) {
+    var info = porId(id);
+    var juego = window.JUEGOS[id] || juegoProvisional(info);
+    var cont = $('#contenedorJuego');
+    cont.innerHTML = '';
+    window.__textoJuego = info.titulo;
+    pantallaCompletaActual = !!juego.pantallaCompleta;
+    mostrar('juego');
+    var teniaMinimo = Almacen.obligatoriasHechas() >= Almacen.IDS_OBLIGATORIAS.length;
+    var ctx = {
+      info: info,
+      config: cfg(),
+      // forzar = true: lee aunque la voz automática esté apagada (p. ej. al tocar la mascota)
+      hablar: function (t, forzar) { hablar(t, forzar, 'melo'); },
+      // Abre los ajustes sin salir del juego (útil en pantalla completa)
+      ajustes: function () { cargarAjustesEnFormulario(); $('#dlgAjustes').showModal(); },
+      // Guarda el resultado sin salir (el juego puede seguir mostrando su pantalla).
+      registrar: function (res) { Almacen.registrar(id, res); },
+      // Guarda y vuelve al menú (lo usan los juegos provisionales).
+      finalizar: function (res) {
+        Almacen.registrar(id, res);
+        mostrar('algoritmos');
+        if (res && res.aprobado) {
+          aviso('¡Actividad completada! ' + estrellasTexto(res.estrellas | 0));
+        } else {
+          aviso('Casi lo logras. Puedes volver a intentarlo cuando quieras.');
+        }
+        verificarMinimo(teniaMinimo);
+      },
+      // Vuelve al menú; si con lo ya guardado se completó el mínimo, avisa.
+      salir: function () {
+        mostrar('algoritmos');
+        verificarMinimo(teniaMinimo);
+      }
+    };
+    juego.iniciar(cont, ctx);
+  }
+
+  // Si acaba de completar las 3 obligatorias, ofrece volver al menú inicial.
+  function verificarMinimo(yaLoTenia) {
+    var est = Almacen.estado;
+    if (!yaLoTenia && Almacen.obligatoriasHechas() >= Almacen.IDS_OBLIGATORIAS.length && !est.avisoMostrado) {
+      est.avisoMostrado = true;
+      Almacen.guardar();
+      $('#dlgListo').showModal();
+    }
+  }
+
+  /* ---------- Refrescar todo ---------- */
+  function refrescar() {
+    renderInicio();
+    renderAlgoritmos();
+  }
+
+  /* ---------- Arranque ---------- */
+  function iniciar() {
+    aplicarConfig();
+    conectarAjustes();
+
+    $('#est-1').addEventListener('click', function () { mostrar('algoritmos'); });
+    for (var n = 2; n <= 6; n++) {
+      $('#est-' + n).addEventListener('click', function () {
+        aviso('Próxima unidad: esta entrega desarrolla solo la unidad 1, Algoritmos.');
+      });
+    }
+    $('#btnInicio').addEventListener('click', function () { mostrar('inicio'); });
+    $('#btnLeer').addEventListener('click', function () { hablar(textoDePantalla(), true); });
+    $('#btnIrInicio').addEventListener('click', function () { $('#dlgListo').close(); mostrar('inicio'); });
+    $('#btnSeguir').addEventListener('click', function () { $('#dlgListo').close(); });
+
+    refrescar();
+  }
+
+  iniciar();
+})();

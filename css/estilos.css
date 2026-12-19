@@ -1,0 +1,203 @@
+/* ===== Base ===== */
+:root {
+  --fondo: #0b1230;
+  --fondo2: #131c4a;
+  --texto: #f4f7ff;
+  --azul: #3b8cff;
+  --verde: #2fb26a;
+  --amarillo: #f2b705;
+  --oro: #ffc83a;
+  --borde: #2a3880;
+}
+* { box-sizing: border-box; }
+html { font-size: 16px; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: "Trebuchet MS", "Segoe UI", Arial, sans-serif;
+  color: var(--texto);
+  background: radial-gradient(ellipse at top, var(--fondo2), var(--fondo));
+}
+button { font: inherit; cursor: pointer; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid var(--oro); outline-offset: 2px; }
+
+/* Ajustes de accesibilidad */
+body.fuente-legible { font-family: Verdana, Tahoma, Arial, sans-serif; letter-spacing: 0.04em; word-spacing: 0.12em; line-height: 1.6; }
+body.contraste { --fondo: #000; --fondo2: #000; --texto: #fff; --borde: #fff; }
+body.sin-animaciones *, body.sin-animaciones *::before, body.sin-animaciones *::after {
+  animation: none !important; transition: none !important;
+}
+
+/* ===== Modo juego a pantalla completa ===== */
+body.modo-juego { overflow: hidden; }
+body.modo-juego .barra { display: none; }
+body.modo-juego #contenido, body.modo-juego .pantalla { padding: 0; }
+body.modo-juego .contenedor-juego {
+  position: fixed; inset: 0; z-index: 20; max-width: none; margin: 0; padding: 0;
+  border: 0; border-radius: 0; background: #9fcdf2;
+}
+
+/* ===== Barra superior ===== */
+.barra {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 8px; padding: 8px 14px;
+  background: rgba(0, 0, 0, 0.35); border-bottom: 2px solid var(--borde);
+}
+.barra-titulo { margin: 0; font-size: 1.15rem; }
+.barra-botones { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn-barra {
+  background: var(--fondo2); color: var(--texto);
+  border: 2px solid var(--borde); border-radius: 10px; padding: 6px 12px;
+}
+.btn-barra:hover { border-color: var(--azul); }
+
+.pantalla { padding: 12px; }
+
+/* ===== Menú inicial ===== */
+.lienzo {
+  position: relative;
+  width: min(100%, calc(100vh - 90px));
+  aspect-ratio: 1 / 1;
+  margin: 0 auto;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 2px solid var(--borde);
+}
+.mapa { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+.estacion {
+  position: absolute; background: transparent;
+  border: 2px solid transparent; border-radius: 14px; padding: 0;
+  color: var(--texto);
+}
+.estacion:hover { border-color: rgba(255, 255, 255, 0.7); }
+.estacion.bloqueada { background: rgba(5, 10, 30, 0.5); }
+.estacion.bloqueada span { font-size: 1.6rem; }
+#est-1 { left: 2.5%;  top: 58%; width: 15.5%; height: 22%; }
+#est-2 { left: 19%;   top: 56%; width: 15%;   height: 20%; }
+#est-3 { left: 32%;   top: 47%; width: 16%;   height: 17%; }
+#est-4 { left: 49%;   top: 39%; width: 15%;   height: 21%; }
+#est-5 { left: 65%;   top: 31%; width: 15%;   height: 20%; }
+#est-6 { left: 81%;   top: 33%; width: 16%;   height: 13%; }
+
+/* Pieza flotante "Algoritmos" sobre su estación */
+.pieza {
+  position: absolute; left: 4%; top: 46%; width: 12.5%; height: 11%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  border-radius: 14px; font-weight: bold; text-align: center; font-size: 0.85rem;
+  pointer-events: none;
+}
+.pieza.pendiente {
+  border: 2px dashed rgba(255, 255, 255, 0.75);
+  background: rgba(255, 255, 255, 0.08);
+  animation: latido 1.8s ease-in-out infinite;
+}
+.pieza.pendiente::before { content: "¡Empieza aquí!"; }
+.pieza.colocada, .pieza.azul, .pieza.oro {
+  background: linear-gradient(160deg, #263a9c, #1a2670);
+  border: 2px solid #fff;
+  animation: flotar 3s ease-in-out infinite;
+}
+.pieza.colocada::before, .pieza.azul::before, .pieza.oro::before { content: "🧩"; font-size: 1.5rem; }
+.pieza.colocada::after, .pieza.azul::after, .pieza.oro::after { content: "Algoritmos"; }
+.pieza.colocada { box-shadow: 0 0 12px 3px rgba(255, 255, 255, 0.55); }
+.pieza.azul { box-shadow: 0 0 18px 7px rgba(59, 140, 255, 0.95); border-color: #bcd8ff; }
+.pieza.oro  { box-shadow: 0 0 26px 11px rgba(255, 200, 58, 0.98); border-color: var(--oro); }
+
+@keyframes flotar { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+@keyframes latido { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+
+/* ===== Menú de algoritmos ===== */
+.panel-progreso {
+  max-width: 900px; margin: 0 auto 10px; text-align: center;
+}
+.panel-progreso h2 { margin: 4px 0; }
+.progreso-texto { margin: 4px 0; font-size: 1.05rem; }
+.leyenda { font-size: 0.9rem; opacity: 0.95; }
+
+.insignia {
+  display: inline-block; padding: 2px 9px; border-radius: 999px;
+  font-size: 0.75rem; font-weight: bold; color: #08102e; margin: 0 3px;
+}
+.insignia.obligatoria { background: var(--verde); }
+.insignia.optativa { background: var(--azul); }
+.insignia.voluntaria { background: var(--amarillo); }
+
+.escena {
+  position: relative;
+  width: min(100%, 980px);
+  height: min(70vh, 620px);
+  margin: 0 auto;
+  border-radius: 16px;
+  border: 2px solid var(--borde);
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 50% 120%, #2f7a3e 0%, #2f7a3e 35%, transparent 36%),
+    linear-gradient(180deg, #12306b 0%, #2c5fa8 55%, #6fb3d9 100%);
+}
+.ficha {
+  position: absolute; width: 150px;
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  padding: 10px 8px; text-align: center;
+  background: rgba(8, 16, 46, 0.88); color: var(--texto);
+  border: 3px solid var(--borde); border-radius: 16px;
+  animation: flotar 3.4s ease-in-out infinite;
+}
+.ficha:nth-child(2n) { animation-delay: 0.8s; }
+.ficha:nth-child(3n) { animation-delay: 1.5s; }
+.ficha:hover { border-color: #fff; }
+.ficha.obligatoria { border-color: var(--verde); }
+.ficha.optativa { border-color: var(--azul); }
+.ficha.voluntaria { border-color: var(--amarillo); }
+.ficha.hecha { background: rgba(20, 70, 40, 0.92); }
+.ficha-icono { font-size: 2.2rem; line-height: 1; }
+.ficha-titulo { font-size: 0.95rem; font-weight: bold; }
+.estrellas { letter-spacing: 2px; color: var(--oro); }
+.marca-hecha { font-size: 0.8rem; color: #9dffc3; }
+
+/* ===== Juego ===== */
+.contenedor-juego {
+  max-width: 900px; margin: 0 auto; padding: 16px;
+  background: rgba(8, 16, 46, 0.85); border: 2px solid var(--borde); border-radius: 16px;
+}
+.juego-cabecera { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.juego-cabecera h2 { margin: 0; }
+.etiqueta-bloom { font-size: 0.85rem; opacity: 0.9; }
+.btn { background: var(--fondo2); color: var(--texto); border: 2px solid var(--borde); border-radius: 10px; padding: 8px 14px; }
+.btn:hover { border-color: var(--azul); }
+.btn.principal, button.principal { background: var(--azul); color: #04102e; border-color: var(--azul); font-weight: bold; padding: 8px 16px; border-radius: 10px; border-width: 2px; border-style: solid; }
+.juego-cuerpo { margin: 14px 0; }
+
+/* ===== Avisos y diálogos ===== */
+.aviso {
+  position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%);
+  background: #fff; color: #08102e; padding: 10px 18px; border-radius: 12px;
+  font-weight: bold; box-shadow: 0 6px 22px rgba(0, 0, 0, 0.5); z-index: 50; max-width: 90vw; text-align: center;
+}
+.dialogo {
+  background: var(--fondo2); color: var(--texto);
+  border: 3px solid var(--borde); border-radius: 16px; padding: 18px 22px; max-width: min(92vw, 520px);
+}
+.dialogo::backdrop { background: rgba(0, 0, 0, 0.65); }
+.dialogo h2 { margin-top: 0; }
+.dialogo fieldset { border: 1px solid var(--borde); border-radius: 10px; margin: 0 0 10px; }
+.dialogo label { display: block; margin: 5px 0; }
+.dialogo-botones { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; margin-top: 12px; }
+.dialogo-botones button, .evaluador-botones button {
+  background: var(--fondo); color: var(--texto); border: 2px solid var(--borde); border-radius: 10px; padding: 8px 14px;
+}
+.dialogo-botones button.principal { background: var(--azul); color: #04102e; border-color: var(--azul); }
+.evaluador { margin: 8px 0; }
+.evaluador-botones { display: flex; flex-wrap: wrap; gap: 8px; }
+
+@media (max-width: 700px) {
+  /* En pantallas pequeñas las fichas se ordenan en cuadrícula para no taparse */
+  .escena {
+    height: auto; display: grid; grid-template-columns: repeat(2, 1fr);
+    gap: 14px; padding: 14px;
+  }
+  .ficha { position: static; width: auto; padding: 8px 4px; }
+  .ficha-icono { font-size: 1.8rem; }
+  .ficha-titulo { font-size: 0.85rem; }
+}
