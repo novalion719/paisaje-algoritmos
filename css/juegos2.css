@@ -142,3 +142,20 @@
   body.modo-juego { overflow: visible; }
   body.modo-juego .contenedor-juego, .pj, .pj-capa, .pj-tarjeta { position: static !important; overflow: visible !important; max-height: none !important; border: 0 !important; background: none !important; }
 }
+
+/* ----- Flechas como en el teclado y botón ×N desplegable ----- */
+.pj .teclado-flechas { display: grid; grid-template-columns: repeat(3, auto); grid-template-areas: "veces arriba ." "izq abajo der"; gap: 1.2vmin; justify-content: center; }
+.pj .teclado-flechas .bloque-btn { font-size: clamp(2rem, 7vmin, 4.2rem); padding: .1em .45em; box-shadow: 0 5px 0 #6f95d8; }
+.pj .teclado-flechas [data-d="N"] { grid-area: arriba; }
+.pj .teclado-flechas [data-d="O"] { grid-area: izq; }
+.pj .teclado-flechas [data-d="S"] { grid-area: abajo; }
+.pj .teclado-flechas [data-d="E"] { grid-area: der; }
+.pj .caja-veces { grid-area: veces; position: relative; display: flex; }
+.pj .btn-veces { width: 100%; font-family: inherit; font-weight: bold; font-size: clamp(1.4rem, 4.4vmin, 2.7rem); background: #ffe58a; color: #1d2b4f; border: 5px solid #f2a900; border-radius: 16px; white-space: nowrap; padding: 0 .2em; }
+.pj .menu-veces { position: absolute; top: calc(100% + 6px); left: 0; z-index: 9; display: grid; grid-template-columns: repeat(3, auto); gap: 1vmin; background: #fff; border: 5px solid #f2a900; border-radius: 18px; padding: 1.2vmin; box-shadow: 0 8px 20px rgba(0,0,0,.35); }
+.pj .menu-veces button { font-family: inherit; font-weight: bold; font-size: clamp(1.4rem, 4.4vmin, 2.7rem); background: #eaf2ff; color: #1d2b4f; border: 4px solid #7aa7e0; border-radius: 14px; padding: .15em .45em; white-space: nowrap; }
+.pj .menu-veces button:hover { background: #ffe58a; border-color: #f2a900; }
+.pj .menu-veces .hasta { grid-column: 1 / -1; }
+.pj .celda.casa { background: #c98a3a; box-shadow: inset 0 0 0 3px #ffe58a; }
+.pj .celda.entregado { background: #ffe58a; box-shadow: inset 0 0 0 4px #f2a900; }
+.pj .col-programa .programa { justify-content: center; }

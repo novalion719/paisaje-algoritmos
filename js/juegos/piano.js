@@ -122,7 +122,7 @@
         for (var i = 0; i < estado.sec.length; i++) {
           var n = C.el('span', { class: 'ranura-nota', text: String(i + 1) });
           if (i < llenas) { n.classList.add('llena'); n.style.setProperty('--c', teclas[estado.entradaUsuario[i]].c); n.textContent = teclas[estado.entradaUsuario[i]].s; }
-          if (sonando === i) { n.classList.add('sonando'); n.textContent = '♪'; }
+          if (sonando === i) { var nota = teclas[estado.sec[i]]; n.classList.add('sonando'); n.style.setProperty('--c', nota.c); n.textContent = nota.s; }
           ranurasEl.appendChild(n);
         }
       }
@@ -137,12 +137,19 @@
       }
 
       /* ----- Sonido y destello ----- */
+      var apagado = null;
+      function apagarTeclas() {
+        inst.btns.forEach(function (b) { b.classList.remove('activa'); });
+        inst.el.classList.remove('hay-activa');
+      }
       function sonar(i, forzarDestello) {
         var t = teclas[i];
         C.nota(cfg, instrumento, t.f);
         if (forzarDestello || cfg.apoyoVisual || !cfg.sonido) {
-          inst.btns[i].classList.add('activa');
-          setTimeout(function () { if (inst.btns[i]) inst.btns[i].classList.remove('activa'); }, C.t(Math.min(380, p.pausa - 120)));
+          // La nota que suena se pinta entera y las demás se apagan, para que se vea sin dudas
+          clearTimeout(apagado); apagarTeclas();
+          inst.btns[i].classList.add('activa'); inst.el.classList.add('hay-activa');
+          apagado = setTimeout(apagarTeclas, C.t(Math.min(520, p.pausa - 90)));
         }
       }
 

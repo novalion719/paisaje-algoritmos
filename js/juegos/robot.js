@@ -14,13 +14,13 @@
     3: { n: 7, tipos: [2, 3, 3], ms: 440 }
   };
   var AVISO_TIPO = {
-    1: '🧩 Usa las flechas para llevar al robot hasta las frutas.',
-    2: '🔁 ¡Nuevo! Puedes repetir una orden. Tienes pocos bloques.',
-    3: '⏭ ¡Nuevo! «Hasta la roca» avanza solo hasta que algo lo detiene.'
+    1: '🍎 Recoge las frutas y llévalas a la casita 🏠.',
+    2: '✖ ¡Nuevo! Toca ×1 para que una flecha se repita varias veces.',
+    3: '⏭ ¡Nuevo! En ×1 puedes elegir «hasta la roca».'
   };
   var BANCO = [
     { q: 'El robot sigue tus órdenes en orden. ¿Qué pasa si cambias el orden?', o: ['El robot puede llegar a otro lugar o chocar', 'Siempre llega al mismo lugar', 'El robot se apaga'], e: 'En un algoritmo el orden cambia el resultado.' },
-    { q: '¿Para qué sirve el bloque «Repetir»?', o: ['Para hacer lo mismo varias veces con menos bloques', 'Para borrar el programa', 'Para que el robot duerma'], e: 'Repetir ahorra pasos escritos.' },
+    { q: '¿Para qué sirve repetir una flecha (×3)?', o: ['Para hacer lo mismo varias veces con menos bloques', 'Para borrar el programa', 'Para que el robot duerma'], e: 'Repetir ahorra pasos escritos.' },
     { q: 'Un programa es...', o: ['Una lista de órdenes que el robot sigue en orden', 'Un robot muy grande', 'Una fruta'], e: 'Un programa es un algoritmo que entiende el robot.' },
     { q: 'Si el robot choca con una roca, ¿qué conviene hacer?', o: ['Revisar mis órdenes y arreglarlas', 'No volver a jugar', 'Esperar a que la roca se mueva'], e: 'Revisar y corregir se llama depurar.' },
     { q: 'Buscar y arreglar los errores de un algoritmo se llama...', o: ['Depurar', 'Dormir', 'Dibujar'], e: 'Depurar es corregir los errores paso a paso.' },
@@ -37,8 +37,8 @@
       M = Marco.crear(cont, ctx, {
         nivel: nivel, iconosFx: ['⭐', '✨', '🍎', '🌟'],
         alCambiarNivel: function (n) { nivel = n; empezar(); },
-        ayuda: { lineas: ['🧩 Elige las órdenes para el robot.', '▶ Pulsa ▶ y mira qué hace.', '🍎 Recoge todas las frutas sin chocar.', '🧠 Un programa es un algoritmo para el robot.'] },
-        textoAyuda: function () { return 'Toca las flechas para armar las órdenes. Después pulsa ▶ y el robot las hace todas. Si falla, arregla tus órdenes.'; }
+        ayuda: { lineas: ['⬆️ Arma el camino con las flechas.', '▶ Pulsa ▶ y el robot hace tus órdenes.', '🍎 Recoge todas las frutas sin chocar.', '🏠 Y llévalas a la casita.'] },
+        textoAyuda: function () { return 'Toca las flechas para armar el camino. El robot debe recoger todas las frutas y terminar en la casita. Después pulsa el botón verde.'; }
       });
 
       function empezar() {
@@ -55,10 +55,10 @@
         var miGen = gen; var corridasAntes = 0;
         C.limpiar(M.centro);
         M.cuenta((mapaN + 1) + '/3'); M.vidas(0, 0);
-        M.consigna('🧩 Arma las órdenes y pulsa ▶');
+        M.consigna('🍎 Lleva las frutas a casa 🏠');
         M.mascota('normal', AVISO_TIPO[tipo], 5200);
         var ctor = C.constructorRobot(ctx, mapa, {
-          compacto: true, paleta: { rep: tipo >= 2, hasta: tipo >= 3 },
+          paleta: { rep: tipo >= 2, hasta: tipo >= 3 },
           maxBloques: tipo === 1 ? null : mapa.maxBloques, intervalo: p.ms,
           alMensaje: function (t, k) { M.mascota(k === 'ok' ? 'feliz' : (k === 'error' ? 'triste' : 'normal'), t, 3200); },
           alTerminar: function (res, prog, corridas) {

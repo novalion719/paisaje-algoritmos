@@ -134,9 +134,9 @@
         intentoReto = true;
         var mejor = vista.filter(function (v) { return v.tipo === 'mejor'; })[0];
         C.limpiar(M.centro); M.cuenta('0'); M.consigna('💪 Menos de ' + mejor.bloques + ' bloques');
-        M.mascota('normal', 'Pista: el bloque 🔁 ahorra bloques.', 4500);
+        M.mascota('normal', 'Pista: el botón ×1 ahorra bloques.', 4500);
         ctorReto = C.constructorRobot(ctx, duelo.mapa, {
-          compacto: true, paleta: { rep: true }, intervalo: p.ms,
+          paleta: { rep: true }, intervalo: p.ms,
           alMensaje: function (t, k) { M.mascota(k === 'ok' ? 'feliz' : (k === 'error' ? 'triste' : 'normal'), t, 3000); },
           alTerminar: function (res, prog) {
             M.cuenta(String(prog.length));
