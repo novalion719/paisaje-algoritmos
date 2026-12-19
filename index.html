@@ -8,6 +8,8 @@
   <link rel="stylesheet" href="css/juegos.css">
   <link rel="stylesheet" href="css/piano.css">
   <link rel="stylesheet" href="css/juegos2.css">
+  <link rel="stylesheet" href="css/menu.css">
+  <link rel="stylesheet" href="css/juegos3.css">
 </head>
 <body>
   <header class="barra">
@@ -23,15 +25,32 @@
 
     <!-- MENÚ INICIAL: la hoja de ruta del proyecto -->
     <section id="pantalla-inicio" class="pantalla">
-      <div class="lienzo" id="lienzoInicio">
-        <img class="mapa" src="assets/mapa.png" alt="Hoja de ruta del algoritmo al deshidratador automático">
-        <div id="pieza" class="pieza pendiente" aria-hidden="true"></div>
-        <button class="estacion" id="est-1" type="button" data-n="1" aria-label="Unidad 1: Algoritmos"></button>
-        <button class="estacion bloqueada" id="est-2" type="button" data-n="2" aria-label="Unidad 2: Arduino, próxima unidad"><span>🔒</span></button>
-        <button class="estacion bloqueada" id="est-3" type="button" data-n="3" aria-label="Unidad 3: Programación, próxima unidad"><span>🔒</span></button>
-        <button class="estacion bloqueada" id="est-4" type="button" data-n="4" aria-label="Unidad 4: Electrónica, próxima unidad"><span>🔒</span></button>
-        <button class="estacion bloqueada" id="est-5" type="button" data-n="5" aria-label="Unidad 5: Maqueta, próxima unidad"><span>🔒</span></button>
-        <button class="estacion bloqueada" id="est-6" type="button" data-n="6" aria-label="Unidad 6: Sistema terminado, próxima unidad"><span>🔒</span></button>
+      <div class="menu-escena">
+        <div class="menu-borroso" aria-hidden="true"></div>
+        <div class="menu-scroll">
+          <div class="menu-mapa" id="lienzoInicio">
+          <img class="mapa" src="assets/menu/fondo.webp" alt="Hoja de ruta: del algoritmo al deshidratador automático">
+          <div class="menu-gris" aria-hidden="true"></div>
+          <button class="estacion" id="est-1" type="button" data-n="1" aria-label="Nivel 1: Algoritmos">
+            <span id="pieza" class="pieza pendiente"><img src="assets/menu/n1-algoritmos.webp" alt=""></span>
+            <span class="llamada" id="llamada">👆 ¡Empieza aquí!</span>
+          </button>
+          <button class="estacion bloqueada" id="est-2" type="button" data-n="2" aria-label="Nivel 2: Arduino, todavía bloqueado"><img src="assets/menu/n2-arduino.webp" alt=""><span class="candado" aria-hidden="true">🔒</span></button>
+          <button class="estacion bloqueada" id="est-3" type="button" data-n="3" aria-label="Nivel 3: Programación, todavía bloqueado"><img src="assets/menu/n3-programacion.webp" alt=""><span class="candado" aria-hidden="true">🔒</span></button>
+          <button class="estacion bloqueada" id="est-4" type="button" data-n="4" aria-label="Nivel 4: Electrónica, todavía bloqueado"><img src="assets/menu/n4-electronica.webp" alt=""><span class="candado" aria-hidden="true">🔒</span></button>
+          <button class="estacion bloqueada" id="est-5" type="button" data-n="5" aria-label="Nivel 5: Maqueta, todavía bloqueado"><img src="assets/menu/n5-maqueta.webp" alt=""><span class="candado" aria-hidden="true">🔒</span></button>
+          <button class="estacion bloqueada" id="est-6" type="button" data-n="6" aria-label="Nivel 6: Sistema terminado, todavía bloqueado"><img src="assets/menu/n6-sistema.webp" alt=""><span class="candado" aria-hidden="true">🔒</span></button>
+          </div>
+        </div>
+        <div class="menu-botones">
+          <button type="button" id="menuAyuda" class="redondo verde" title="Ayuda" aria-label="Ayuda">?</button>
+          <button type="button" id="menuAjustes" class="redondo morado" title="Ajustes" aria-label="Ajustes">⚙</button>
+          <button type="button" id="menuPantalla" class="redondo gris" title="Pantalla completa" aria-label="Pantalla completa">⛶</button>
+        </div>
+        <div class="menu-melo">
+          <button type="button" id="meloMenu" class="mascota-boton respira" aria-label="Melo, tu amigo. Tócalo si necesitas ayuda"></button>
+          <div class="burbuja" id="burbujaMenu" role="status" hidden></div>
+        </div>
       </div>
     </section>
 
@@ -48,6 +67,15 @@
         </p>
       </div>
       <div class="escena" id="escena"></div>
+      <div class="algo-botones">
+        <button type="button" id="algoCasa" class="redondo turquesa" title="Volver al menú inicial" aria-label="Volver al menú inicial">🏠</button>
+        <button type="button" id="algoAyuda" class="redondo verde" title="Ayuda" aria-label="Ayuda">?</button>
+        <button type="button" id="algoAjustes" class="redondo morado" title="Ajustes" aria-label="Ajustes">⚙</button>
+      </div>
+      <div class="algo-melo">
+        <div class="burbuja" id="burbujaAlgo" role="status" hidden></div>
+        <button type="button" id="meloAlgo" class="mascota-boton respira" aria-label="Melo, tu amigo. Tócalo si necesitas ayuda"></button>
+      </div>
     </section>
 
     <!-- PANTALLA DE JUEGO: aquí se carga cada actividad -->

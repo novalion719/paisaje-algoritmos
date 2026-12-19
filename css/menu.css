@@ -1,0 +1,82 @@
+/* Menú inicial: la hoja de ruta a pantalla completa, con cada nivel flotando sobre su plataforma */
+
+body.modo-menu { overflow: hidden; }
+body.modo-menu .barra { display: none; }
+body.modo-menu #contenido, body.modo-menu #pantalla-inicio { padding: 0; }
+
+.menu-escena { position: fixed; inset: 0; overflow: hidden; background: #060a1a; }
+.menu-borroso { position: absolute; inset: -30px; background: url("../assets/menu/fondo.webp") center / cover; filter: blur(18px) brightness(.45); }
+.menu-scroll { position: absolute; inset: 0; display: flex; overflow: auto; }
+.menu-mapa { position: relative; flex: none; margin: auto; width: min(100vw, calc(100vh * 1344 / 756)); aspect-ratio: 1344 / 756; }
+.mapa { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* Las plataformas de los niveles bloqueados se ven en gris */
+.menu-gris {
+  position: absolute; inset: 0; pointer-events: none;
+  background: url("../assets/menu/fondo.webp") center / 100% 100%;
+  filter: grayscale(1) brightness(.6);
+  --manchas:
+    radial-gradient(ellipse 8.6% 11% at 30.1% 74%, #000 62%, transparent 100%),
+    radial-gradient(ellipse 8.4% 10% at 45.8% 67.5%, #000 62%, transparent 100%),
+    radial-gradient(ellipse 8.4% 10% at 60.9% 60%, #000 62%, transparent 100%),
+    radial-gradient(ellipse 8% 9.6% at 74.6% 54.2%, #000 62%, transparent 100%),
+    radial-gradient(ellipse 8.8% 10% at 90% 49%, #000 62%, transparent 100%);
+  -webkit-mask-image: var(--manchas);
+  mask-image: var(--manchas);
+}
+
+/* Estaciones: posición sobre cada plataforma (en % de la imagen de fondo) */
+.estacion { position: absolute; width: 12.5%; padding: 0; border: 0; background: transparent; cursor: pointer; display: block; color: #fff; }
+.estacion img { width: 100%; height: auto; display: block; }
+#est-1 { left: 5.4%;  bottom: 20.5%; }
+#est-2 { left: 23.9%; bottom: 30.5%; }
+#est-3 { left: 39.6%; bottom: 36.5%; }
+#est-4 { left: 54.6%; bottom: 44%; }
+#est-5 { left: 68.4%; bottom: 49.5%; }
+#est-6 { left: 83.6%; bottom: 55%; }
+.estacion:focus-visible { outline: 4px solid var(--oro); border-radius: 16px; }
+
+/* Nivel abierto: flota y brilla con su color */
+#est-1 .pieza { display: block; animation: flotar 3.2s ease-in-out infinite; }
+#est-1 .pieza img { filter: drop-shadow(0 0 8px rgba(59, 140, 255, .95)) drop-shadow(0 0 20px rgba(59, 140, 255, .65)); transition: filter .5s; }
+#est-1:hover .pieza img { transform: scale(1.05); }
+/* 3 obligatorias: completado */
+.pieza.colocada img, #est-1 .pieza.colocada img { filter: drop-shadow(0 0 6px #fff) drop-shadow(0 0 18px #cfe4ff) drop-shadow(0 0 34px rgba(59, 140, 255, .9)); }
+/* 4 o 5 actividades: resplandor azul intenso */
+#est-1 .pieza.azul img { filter: drop-shadow(0 0 10px #9fd0ff) drop-shadow(0 0 30px #1e7bff) drop-shadow(0 0 60px #1e7bff); }
+/* 6 actividades: resplandor dorado */
+#est-1 .pieza.oro img { filter: drop-shadow(0 0 8px #fff6c2) drop-shadow(0 0 28px #ffc83a) drop-shadow(0 0 62px #ffa600); }
+.pieza.colocada::after, .pieza.azul::after, .pieza.oro::after {
+  content: "✓"; position: absolute; right: -6%; top: -4%; width: 1.5em; height: 1.5em; border-radius: 50%;
+  background: #2fb26a; border: 3px solid #fff; display: flex; align-items: center; justify-content: center;
+  font-weight: bold; font-size: clamp(.9rem, 2.2vw, 2rem); line-height: 1;
+}
+.pieza.oro::after { content: "★"; background: #f2a900; }
+.llamada {
+  position: absolute; left: 50%; top: 100%; transform: translate(-50%, -18%); white-space: nowrap;
+  background: #fff; color: #1d2b4f; border: 3px solid #3b8cff; border-radius: 999px; padding: .15em .7em;
+  font-weight: bold; font-size: clamp(.75rem, 1.5vw, 1.6rem); animation: latido 1.6s ease-in-out infinite;
+}
+
+/* Niveles bloqueados: grises y sin brillo */
+.estacion.bloqueada img { filter: grayscale(1) brightness(.48) contrast(.95); }
+.estacion.bloqueada:hover img { filter: grayscale(1) brightness(.62); }
+.candado { position: absolute; left: 50%; top: 66%; transform: translate(-50%, -50%); font-size: clamp(1.2rem, 3.2vw, 3.2rem); filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .8)); }
+
+@keyframes flotar { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
+@keyframes latido { 0%, 100% { scale: 1; } 50% { scale: 1.08; } }
+
+/* Botones y Melo en el menú */
+.menu-botones { position: absolute; top: 2vmin; right: 2vmin; z-index: 3; display: flex; gap: 1.6vmin; }
+.menu-melo { position: absolute; left: 47%; bottom: 1vmin; z-index: 3; display: flex; flex-direction: row-reverse; align-items: flex-end; gap: 14px; transform: translateX(-12%); }
+.menu-melo .mascota-boton svg { width: clamp(90px, 17vmin, 180px); }
+.menu-melo .burbuja { max-width: min(34vw, 380px); margin-bottom: 4vmin; }
+.menu-melo .burbuja::after { left: -19px; right: auto; bottom: 18px; border: 10px solid transparent; border-right-color: #7aa7e0; border-left: 0; }
+
+/* Pantallas verticales: el mapa se recorre deslizando a los lados, empezando por Algoritmos */
+@media (orientation: portrait) {
+  .menu-mapa { width: calc(64vh * 1344 / 756); margin: auto 0; }
+  .menu-melo { left: auto; right: 2vw; transform: none; flex-direction: column; align-items: flex-end; }
+  .menu-melo .burbuja { max-width: 70vw; margin-bottom: 0; }
+  .menu-melo .burbuja::after { display: none; }
+}

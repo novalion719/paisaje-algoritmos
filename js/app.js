@@ -176,6 +176,8 @@
     });
     $('#btnInicio').hidden = (nombre === 'inicio');
     document.body.classList.toggle('modo-juego', nombre === 'juego' && pantallaCompletaActual);
+    document.body.classList.toggle('modo-menu', nombre === 'inicio');
+    document.body.classList.toggle('modo-algo', nombre === 'algoritmos');
     window.scrollTo(0, 0);
     refrescar();
     if (nombre === 'inicio') hablar('Menú inicial. Elige la unidad uno: Algoritmos.');
@@ -199,6 +201,40 @@
       oro: 'Unidad 1: Algoritmos, todas las actividades completadas.'
     };
     $('#est-1').setAttribute('aria-label', nombres[estado]);
+    $('#llamada').hidden = estado !== 'pendiente';
+    $('#meloMenu').innerHTML = Marco.mascotaSVG(estado === 'pendiente' ? 'normal' : 'feliz');
+  }
+
+  /* ---------- Melo en el menú inicial ---------- */
+  var temporizadorMelo = null;
+  function meloDice(texto, leerSiempre) {
+    var b = $('#burbujaMenu');
+    b.textContent = texto; b.hidden = false;
+    clearTimeout(temporizadorMelo);
+    temporizadorMelo = setTimeout(function () { b.hidden = true; }, 5000);
+    hablar(texto, leerSiempre, 'melo');
+  }
+  function consejoMenu() {
+    return {
+      pendiente: 'Toca la tarjeta azul, Algoritmos, para empezar.',
+      colocada: '¡Completaste Algoritmos! Si haces más actividades, brillará más.',
+      azul: '¡Qué brillo azul! Completa las seis para volverlo dorado.',
+      oro: '¡Dorado! Completaste todas las actividades de Algoritmos.'
+    }[Almacen.estadoPieza()];
+  }
+
+  /* ---------- Melo en el menú de Algoritmos ---------- */
+  var temporizadorAlgo = null;
+  function meloAlgo(texto) {
+    var b = $('#burbujaAlgo');
+    b.textContent = texto; b.hidden = false;
+    clearTimeout(temporizadorAlgo);
+    temporizadorAlgo = setTimeout(function () { b.hidden = true; }, 5000);
+    hablar(texto, true, 'melo');
+  }
+  function consejoAlgo() {
+    var faltan = Almacen.IDS_OBLIGATORIAS.length - Almacen.obligatoriasHechas();
+    return faltan > 0 ? 'Elige el juego que quieras. Te faltan ' + faltan + ' de borde verde.' : '¡Muy bien! Ahora juega las que quieras.';
   }
 
   /* ---------- Menú de algoritmos ---------- */
@@ -231,6 +267,7 @@
       b.addEventListener('click', function () { abrirActividad(a.id); });
       escena.appendChild(b);
     });
+    $('#meloAlgo').innerHTML = Marco.mascotaSVG(Almacen.obligatoriasHechas() >= Almacen.IDS_OBLIGATORIAS.length ? 'feliz' : 'normal');
     $('#textoProgreso').textContent =
       'Obligatorias: ' + Almacen.obligatoriasHechas() + ' de ' + Almacen.IDS_OBLIGATORIAS.length +
       ' · Total: ' + Almacen.hechas() + ' de ' + Almacen.IDS_TODAS.length;
@@ -318,9 +355,21 @@
     $('#est-1').addEventListener('click', function () { mostrar('algoritmos'); });
     for (var n = 2; n <= 6; n++) {
       $('#est-' + n).addEventListener('click', function () {
-        aviso('Próxima unidad: esta entrega desarrolla solo la unidad 1, Algoritmos.');
+        meloDice('Ese nivel todavía está bloqueado. Empieza por Algoritmos.', true);
       });
     }
+    $('#meloMenu').addEventListener('click', function () { meloDice(consejoMenu(), true); });
+    $('#menuAyuda').addEventListener('click', function () { meloDice('Cada tarjeta es un nivel. Las grises están bloqueadas. ' + consejoMenu(), true); });
+    $('#menuAjustes').addEventListener('click', function () { $('#btnAjustes').click(); });
+    if (!document.documentElement.requestFullscreen) $('#menuPantalla').hidden = true;
+    $('#menuPantalla').addEventListener('click', function () {
+      if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(function () {});
+    });
+    $('#meloAlgo').addEventListener('click', function () { meloAlgo(consejoAlgo()); });
+    $('#algoAyuda').addEventListener('click', function () { meloAlgo('Borde verde: necesarias. Azul y amarillo: extra. ' + consejoAlgo()); });
+    $('#algoCasa').addEventListener('click', function () { mostrar('inicio'); });
+    $('#algoAjustes').addEventListener('click', function () { $('#btnAjustes').click(); });
+    document.body.classList.add('modo-menu');
     $('#btnInicio').addEventListener('click', function () { mostrar('inicio'); });
     $('#btnLeer').addEventListener('click', function () { hablar(textoDePantalla(), true); });
     $('#btnIrInicio').addEventListener('click', function () { $('#dlgListo').close(); mostrar('inicio'); });

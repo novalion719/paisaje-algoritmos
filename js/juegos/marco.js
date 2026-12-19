@@ -182,7 +182,7 @@
         C.el('h2', { text: o.aprobado ? '🎉 ¡Muy bien!' : '💪 ¡Casi!' }),
         C.el('p', { class: 'estrellas-grandes', 'aria-label': o.estrellas + ' de 3 estrellas', text: C.estrellas(o.estrellas) }),
         C.el('div', { class: 'acciones' }, [
-          C.el('button', { type: 'button', id: 'btnOtraVez', class: 'accion-icono', 'aria-label': 'Jugar otra vez', on: { click: o.onOtraVez } },
+          C.el('button', { type: 'button', id: 'btnOtraVez', class: 'accion-icono', 'aria-label': 'Jugar otra vez', on: { click: function () { M.ocultarBurbuja(); o.onOtraVez(); } } },
             [C.el('span', { class: 'redondo azul', text: '↺' }), C.el('span', { text: 'Otra vez' })]),
           C.el('button', { type: 'button', id: 'btnVolver', class: 'accion-icono', 'aria-label': 'Volver al menú', on: { click: function () { M.salir(); } } },
             [C.el('span', { class: 'redondo turquesa', text: '🏠' }), C.el('span', { text: 'Menú' })])

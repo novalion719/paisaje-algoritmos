@@ -1,197 +1,241 @@
 /* Actividad 5: Los 3 robots (Evaluar x Intrapersonal, optativa).
-   Marco de pantalla completa. El niño elige una meta personal, ve a 3 robots resolver el
-   mismo mapa (uno por uno), elige cuál lo hizo mejor (menos bloques) y justifica. Luego puede
-   intentar superarlos y termina reflexionando sobre su meta. Niveles: tablero 6x6, 7x7 u 8x8.
-   Umbral: elegir al mejor robot Y justificar bien el criterio (2 de 2).
-   Estrellas: 2 si aprueba, 3 si además supera al mejor robot; 1 si acierta solo una parte. */
+   Los 3 robots salen a la vez del mismo punto, recogen la fruta y van a la casita, dejando
+   un rastro de color. El niño toca al que hizo el camino más corto (3 mapas). Al final puede
+   dibujar un camino aún mejor y dice cómo le fue.
+   Umbral: elegir bien en al menos 2 de los 3 mapas. Estrellas = aciertos (+1 si supera al mejor, máx. 3). */
 (function () {
   'use strict';
   var C = window.Comun;
 
-  var NIVELES = { 1: { n: 6, ms: 420 }, 2: { n: 7, ms: 360 }, 3: { n: 8, ms: 320 } };
-  var NOMBRES = ['Chispa', 'Tuerca', 'Turbo', 'Bolita', 'Lucero', 'Pixel'];
-  var COLORES = ['#ef5350', '#42a5f5', '#d9a800'];
-  var METAS = ['🔎 Encontrar al mejor robot', '🏆 Superar a los robots', '🧠 Usar menos bloques'];
+  var NIVELES = { 1: { n: 5, rocas: 3, ms: 430 }, 2: { n: 6, rocas: 5, ms: 370 }, 3: { n: 7, rocas: 7, ms: 310 } };
+  var ROBOTS = [{ n: 'Rojo', c: '#e53935' }, { n: 'Azul', c: '#1e6fe0' }, { n: 'Amarillo', c: '#e8a200' }];
+  var RONDAS = 3;
+
+  function k(p) { return p[0] + ',' + p[1]; }
+  function igual(a, b) { return a[0] === b[0] && a[1] === b[1]; }
+  // Camino más corto entre dos casillas (lista de casillas, incluidas la primera y la última)
+  function camino(n, rocas, a, b) {
+    var previo = {}; previo[k(a)] = null; var cola = [a];
+    for (var h = 0; h < cola.length; h++) {
+      var p = cola[h];
+      if (igual(p, b)) { var out = []; while (p) { out.unshift(p); p = previo[k(p)]; } return out; }
+      C.barajar([[-1, 0], [1, 0], [0, -1], [0, 1]]).forEach(function (d) {
+        var q = [p[0] + d[0], p[1] + d[1]];
+        if (q[0] < 0 || q[1] < 0 || q[0] >= n || q[1] >= n || rocas[k(q)] || (k(q) in previo)) return;
+        previo[k(q)] = p; cola.push(q);
+      });
+    }
+    return null;
+  }
+  function unir() { var t = []; for (var i = 0; i < arguments.length; i++) { if (!arguments[i]) return null; t = t.concat(i ? arguments[i].slice(1) : arguments[i]); } return t; }
+
+  function sinRepetir(ruta) { var v = {}; return ruta.every(function (p) { if (v[k(p)]) return false; v[k(p)] = 1; return true; }); }
+
+  // Tres rutas de longitudes distintas. La mejor NO es la óptima: siempre se puede mejorar (+2 pasos).
+  function generar(n, nRocas) {
+    for (var intento = 0; intento < 1500; intento++) {
+      var celdas = [];
+      for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) celdas.push([r, c]);
+      celdas = C.barajar(celdas);
+      var inicio = celdas[0], fruta = celdas[1], casa = celdas[2];
+      var rocas = {}; celdas.slice(3, 3 + nRocas).forEach(function (p) { rocas[k(p)] = 1; });
+      var optima = unir(camino(n, rocas, inicio, fruta), camino(n, rocas, fruta, casa));
+      if (!optima || optima.length < 5 || !sinRepetir(optima)) continue;
+      var min = optima.length - 1;
+      var porLargo = {};
+      celdas.slice(3 + nRocas).forEach(function (w) {
+        [unir(camino(n, rocas, inicio, w), camino(n, rocas, w, fruta), camino(n, rocas, fruta, casa)),
+         unir(camino(n, rocas, inicio, fruta), camino(n, rocas, fruta, w), camino(n, rocas, w, casa))].forEach(function (ruta) {
+          if (ruta && sinRepetir(ruta)) { var l = ruta.length - 1; (porLargo[l] = porLargo[l] || []).push(ruta); }
+        });
+      });
+      var largos = Object.keys(porLargo).map(Number).sort(function (a, b) { return a - b; });
+      var l1 = largos.filter(function (l) { return l >= min + 2; })[0];
+      var l2 = largos.filter(function (l) { return l >= l1 + 2; })[0];
+      var l3 = largos.filter(function (l) { return l >= l2 + 2; })[0];
+      if (l3 === undefined) continue;
+      return { n: n, rocas: rocas, inicio: inicio, fruta: fruta, casa: casa, optimo: min, optima: optima,
+        rutas: [C.elegir(porLargo[l1]), C.elegir(porLargo[l2]), C.elegir(porLargo[l3])] };
+    }
+    return null;
+  }
+
+  // Tablero con una capa dibujable por encima para los rastros
+  function tablero(d, alTocar) {
+    var NS = 'http://www.w3.org/2000/svg';
+    var cont = C.el('div', { class: 'rt', style: 'grid-template-columns:repeat(' + d.n + ',1fr)' });
+    var celdas = {};
+    for (var r = 0; r < d.n; r++) for (var c = 0; c < d.n; c++) {
+      (function (p) {
+        var kk = k(p);
+        var el = C.el(alTocar ? 'button' : 'div', { class: 'rt-celda', 'data-k': kk });
+        if (d.rocas[kk]) el.textContent = '🪨';
+        if (alTocar) { el.type = 'button'; el.setAttribute('aria-label', 'Casilla fila ' + (p[0] + 1) + ', columna ' + (p[1] + 1)); el.addEventListener('click', function () { alTocar(p); }); }
+        celdas[kk] = el; cont.appendChild(el);
+      })([r, c]);
+    }
+    var svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 ' + d.n + ' ' + d.n); svg.setAttribute('class', 'rt-rastros'); svg.setAttribute('aria-hidden', 'true');
+    cont.appendChild(svg);
+    // La casita va en la esquina de su casilla, por encima de los robots, para que no la tapen al llegar.
+    celdas[k(d.casa)].classList.add('es-casa');
+    function marca(p, dibujo, clase, dx, dy) {
+      cont.appendChild(C.el('span', { class: 'rt-marca ' + clase, 'aria-hidden': 'true', text: dibujo, style: 'left:' + ((p[1] + dx) / d.n * 100) + '%;top:' + ((p[0] + dy) / d.n * 100) + '%' }));
+    }
+    marca(d.casa, '🏠', 'casa', 0.72, 0.28); marca(d.fruta, '🍎', 'fruta', 0.5, 0.5);
+    return {
+      el: cont, celdas: celdas,
+      linea: function (color, ancho) {
+        var l = document.createElementNS(NS, 'polyline');
+        l.setAttribute('fill', 'none'); l.setAttribute('stroke', color); l.setAttribute('stroke-width', ancho);
+        l.setAttribute('stroke-linecap', 'round'); l.setAttribute('stroke-linejoin', 'round');
+        svg.appendChild(l); return l;
+      },
+      puntos: function (linea, ruta, desvio) { linea.setAttribute('points', ruta.map(function (p) { return (p[1] + 0.5 + desvio) + ',' + (p[0] + 0.5 + desvio); }).join(' ')); },
+      ficha: function (color) { var f = C.el('span', { class: 'rt-robot', style: 'border-color:' + color + ';width:' + (66 / d.n) + '%;height:' + (66 / d.n) + '%', text: '🤖' }); cont.appendChild(f); return f; },
+      mover: function (f, p, desvio) { f.style.left = ((p[1] + 0.5 + desvio) / d.n * 100) + '%'; f.style.top = ((p[0] + 0.5 + desvio) / d.n * 100) + '%'; }
+    };
+  }
 
   window.JUEGOS.robots = {
     pantallaCompleta: true,
     iniciar: function (cont, ctx) {
       var nivel = Marco.NIVEL_DE[ctx.config.dificultad] || 2;
-      var p = NIVELES[nivel];
-      var meta = 0, duelo, vista, elegido, criterioOk, supero, intentoReto, gen = 0, ctorReto = null, M;
+      var gen = 0, ronda, aciertos, supero, mapa, vista, M, reloj;
 
       M = Marco.crear(cont, ctx, {
         nivel: nivel, iconosFx: ['⭐', '✨', '🤖', '🌟'],
         alCambiarNivel: function (n) { nivel = n; empezar(); },
-        ayuda: { lineas: ['🌟 Elige tu meta.', '👀 Mira a los 3 robots, uno por uno.', '🏆 Elige al que usó menos bloques.', '💪 Intenta hacerlo mejor que ellos.'] },
-        textoAyuda: function () { return 'Un algoritmo es mejor si logra lo mismo con menos bloques. Mira a cada robot y cuenta sus bloques.'; }
+        ayuda: { lineas: ['🤖 Mira a los 3 robots.', '👣 Cada uno deja su camino de color.', '🏆 Toca al del camino más corto.', '✏️ Al final, dibuja uno mejor.'] },
+        textoAyuda: function () { return 'El mejor robot es el que da menos pasos para llevar la fruta a la casita. Tócalo.'; }
       });
 
       function empezar() {
-        gen++; if (ctorReto) { ctorReto.destruir(); ctorReto = null; }
-        M.cerrarCapa(); M.preguntaActiva = false; M.vidas(0, 0);
-        pantallaMeta();
+        gen++; clearTimeout(reloj); ronda = 0; aciertos = 0; supero = false; M.cerrarCapa(); M.vidas(0, 0);
+        verRonda();
       }
 
-      function chips(prog) {
-        return C.el('div', { class: 'programa', role: 'list', 'aria-label': 'Algoritmo del robot' },
-          prog.map(function (b, i) { return C.el('span', { class: 'chip', role: 'listitem', text: C.nombreBloque(b) }); }));
-      }
-
-      /* ----- 1. Meta personal ----- */
-      function pantallaMeta() {
-        C.limpiar(M.centro); M.cuenta('🤖'); M.consigna('🌟 Elige tu meta');
-        M.mascota('normal', '¿Qué quieres lograr hoy?', 3500);
-        var ops = METAS.map(function (t, i) {
-          return C.el('button', { type: 'button', 'data-meta': i, text: t, on: { click: function () { meta = i; comenzar(); } } });
+      function verRonda() {
+        var p = NIVELES[nivel]; var miGen = ++gen; clearTimeout(reloj);
+        mapa = generar(p.n, p.rocas);
+        var orden = C.barajar([0, 1, 2]);
+        vista = ROBOTS.map(function (r, i) { return { n: r.n, c: r.c, ruta: mapa.rutas[orden[i]], pasos: mapa.rutas[orden[i]].length - 1, mejor: orden[i] === 0 }; });
+        C.limpiar(M.centro); M.cuenta((ronda + 1) + '/' + RONDAS); M.consigna('👀 ¿Quién va por el camino más corto?'); M.mascota('escucha');
+        var T = tablero(mapa);
+        var desvios = [-0.17, 0, 0.17];
+        var lineas = vista.map(function (v, i) { return T.linea(v.c, 0.13); });
+        var fichas = vista.map(function (v) { return T.ficha(v.c); });
+        var botones = vista.map(function (v, i) {
+          var b = C.el('button', { type: 'button', class: 'rt-elegir', 'data-robot': i, 'data-ok': v.mejor ? '1' : '0', style: '--c:' + v.c, disabled: 'disabled', 'aria-label': 'Robot ' + v.n }, [
+            C.el('span', { class: 'e', text: '🤖' }), C.el('span', { class: 'n', text: v.n }), C.el('span', { class: 'pasos' })
+          ]);
+          b.addEventListener('click', function () { elegir(i); });
+          return b;
         });
-        M.centro.appendChild(C.el('div', { class: 'rb-opciones' }, ops));
-        window.__test = { robots: { duelo: null, vista: null, mejor: -1, supero: false } };
-      }
+        var btnVer = C.el('button', { type: 'button', class: 'redondo azul', id: 'btnOtraVezRobot', title: 'Ver otra vez', 'aria-label': 'Ver otra vez', text: '▶', disabled: 'disabled', on: { click: function () { correr(); } } });
+        var btnSig = C.el('button', { type: 'button', class: 'redondo verde', id: 'btnSigRobot', title: 'Seguir', 'aria-label': 'Seguir', text: '➜', hidden: 'hidden' });
+        var elegido = false;
+        M.centro.appendChild(C.el('div', { class: 'con-ctrl rt-zona' }, [
+          T.el, C.el('div', { class: 'rt-lista' }, botones), C.el('div', { class: 'pj-ctrl' }, [btnVer, btnSig])
+        ]));
 
-      /* ----- 2. Ver a los robots ----- */
-      function comenzar() {
-        p = NIVELES[nivel];
-        duelo = C.generarDuelo(p.n);
-        var orden = C.barajar([0, 1, 2]); var nombres = C.barajar(NOMBRES).slice(0, 3);
-        vista = orden.map(function (idx, k) {
-          return { nombre: nombres[k], color: COLORES[k], prog: duelo.robots[idx].prog, tipo: duelo.robots[idx].tipo, bloques: duelo.robots[idx].prog.length };
-        });
-        elegido = null; criterioOk = false; supero = false; intentoReto = false;
-        window.__test.robots = { duelo: duelo, vista: vista, mejor: vista.map(function (v) { return v.tipo; }).indexOf('mejor'), supero: false };
-        verRobot(0);
-      }
-
-      function verRobot(k) {
-        var r = vista[k]; var miGen = gen;
-        C.limpiar(M.centro); M.cuenta((k + 1) + '/3'); M.consigna('👀 ' + r.nombre);
-        var tab = C.tablero(duelo.mapa);
-        var estado = C.el('p', { class: 'rotulo', role: 'status', text: '⏳' });
-        var sig = C.el('button', { type: 'button', class: 'redondo verde', id: 'btnSigRobot', title: k < 2 ? 'Siguiente robot' : 'Elegir al mejor', 'aria-label': k < 2 ? 'Siguiente robot' : 'Elegir al mejor', text: '➜', disabled: 'disabled' });
-        var otra = C.el('button', { type: 'button', class: 'redondo azul', id: 'btnOtraVezRobot', title: 'Ver otra vez', 'aria-label': 'Ver otra vez', text: '▶', disabled: 'disabled' });
-        var corrida = null;
-        function correr() {
-          sig.disabled = true; otra.disabled = true; estado.textContent = '⏳ ' + r.nombre + ' trabaja…';
-          M.mascota('escucha');
-          if (corrida) corrida.cancelar();
-          corrida = C.correr(tab, duelo.mapa, r.prog, {
-            intervalo: p.ms,
-            alFin: function () { if (!M.vivo() || miGen !== gen) return; estado.textContent = '✅ ¡Listo! Mira su algoritmo.'; sig.disabled = false; otra.disabled = false; M.mascota('normal'); }
+        function pintar(t) {
+          vista.forEach(function (v, i) {
+            var hasta = Math.min(t, v.ruta.length - 1);
+            T.puntos(lineas[i], v.ruta.slice(0, hasta + 1), desvios[i]); T.mover(fichas[i], v.ruta[hasta], desvios[i]);
           });
         }
-        otra.addEventListener('click', correr);
-        sig.addEventListener('click', function () { if (corrida) corrida.cancelar(); if (k < 2) verRobot(k + 1); else elegirMejor(); });
-        var info = C.el('div', { class: 'col-programa' }, [
-          C.el('div', { class: 'rb-carta', style: 'border-color:' + r.color + ';cursor:default' }, [
-            C.el('span', { class: 'rb-emoji', 'aria-hidden': 'true', text: '🤖' }), C.el('span', { class: 'rb-nombre', text: r.nombre }), chips(r.prog)
-          ]), estado
-        ]);
-        M.centro.appendChild(C.el('div', { class: 'constructor compacto' }, [C.el('div', { class: 'zona-tab' }, [tab.el]), info, C.el('div', { class: 'pj-ctrl' }, [otra, sig])]));
-        ctx.hablar('Robot ' + (k + 1) + ' de 3: ' + r.nombre);
+        function correr() {
+          clearTimeout(reloj); btnVer.disabled = true;
+          if (!elegido) botones.forEach(function (b) { b.disabled = true; });
+          var t = 0; var max = Math.max.apply(null, vista.map(function (v) { return v.pasos; }));
+          function paso() {
+            if (miGen !== gen || !M.vivo()) return;
+            pintar(t);
+            if (t++ < max) { reloj = setTimeout(paso, C.t(p.ms)); return; }
+            btnVer.disabled = false;
+            if (!elegido) { botones.forEach(function (b) { b.disabled = false; }); M.mascota('normal', 'Toca al robot que dio menos pasos.', 3500); }
+          }
+          paso();
+        }
+        function elegir(i) {
+          if (elegido) return;
+          elegido = true;
+          var bien = vista[i].mejor;
+          if (bien) aciertos++;
+          botones.forEach(function (b, j) {
+            b.disabled = true; b.classList.add(vista[j].mejor ? 'ok' : 'no');
+            b.querySelector('.pasos').textContent = '👣 ' + vista[j].pasos + (vista[j].mejor ? ' ⭐' : '');
+            lineas[j].setAttribute('opacity', vista[j].mejor ? '1' : '0.28'); lineas[j].setAttribute('stroke-width', vista[j].mejor ? '0.24' : '0.1');
+          });
+          if (bien) { C.sonidoOk(ctx.config); M.estrellitas(botones[i]); M.mascota('feliz', '¡Sí! Dio menos pasos.', 2500); }
+          else { C.sonidoError(ctx.config); M.mascota('triste', 'El más corto era el ' + vista.filter(function (v) { return v.mejor; })[0].n + '.', 3500); }
+          btnSig.hidden = false; btnSig.focus();
+        }
+        btnSig.addEventListener('click', function () { clearTimeout(reloj); ronda++; if (ronda < RONDAS) verRonda(); else reto(); });
+        window.__test = { robots: { mapa: mapa, vista: vista, ronda: ronda, aciertos: function () { return aciertos; } } };
+        ctx.hablar('¿Quién va por el camino más corto?');
         correr();
       }
 
-      /* ----- 3. Elegir al mejor y justificar ----- */
-      function elegirMejor() {
-        C.limpiar(M.centro); M.cuenta('🏆'); M.consigna('🏆 ¿Quién lo hizo mejor?');
-        M.mascota('normal', 'Mira sus bloques. ¿Quién usó menos?', 4000);
-        var cartas = vista.map(function (r, k) {
-          var b = C.el('button', { type: 'button', class: 'rb-carta', 'data-k': k, 'data-ok': r.tipo === 'mejor' ? '1' : '0', style: 'border-color:' + r.color }, [
-            C.el('span', { class: 'rb-emoji', 'aria-hidden': 'true', text: '🤖' }), C.el('span', { class: 'rb-nombre', text: r.nombre }), chips(r.prog)
-          ]);
-          b.addEventListener('click', function () { elegido = k; pedirCriterio(); });
-          return b;
-        });
-        M.centro.appendChild(C.el('div', { class: 'rb-fila' }, cartas));
-        ctx.hablar('¿Quién lo hizo mejor?');
-      }
-      function pedirCriterio() {
-        var r = vista[elegido];
-        M.preguntas([{
-          q: '¿Por qué elegiste a ' + r.nombre + '?',
-          o: ['Porque usó menos bloques para recoger todas las frutas', 'Porque caminó más rápido', 'Porque tiene el nombre más bonito'],
-          e: 'Comparamos algoritmos por cuántos bloques necesitan para lograr lo mismo.'
-        }], 1, function (aciertos) { criterioOk = aciertos === 1; revelar(); });
-      }
-
-      /* ----- 4. Revelar y reto ----- */
-      function revelar() {
-        var acierta = vista[elegido].tipo === 'mejor';
-        var mejor = vista.filter(function (v) { return v.tipo === 'mejor'; })[0];
-        C.limpiar(M.centro); M.cuenta('🔎'); M.consigna(acierta ? '✅ ¡Elegiste al mejor!' : '🔎 Mira los bloques');
-        if (acierta) M.mascota('feliz', '¡Muy bien!', 2000); else M.mascota('normal', 'El mejor fue otro. ¡Mira cuántos bloques usó cada uno!', 4000);
-        var lista = C.el('ul', { class: 'rb-resumen' }, vista.map(function (r) {
-          return C.el('li', { text: '🤖 ' + r.nombre + ': ' + r.bloques + ' bloques' + (r.tipo === 'mejor' ? ' ⭐' : '') });
-        }));
-        var ops = C.el('div', { class: 'rb-opciones' }, [
-          C.el('button', { type: 'button', id: 'btnIntentar', text: '💪 ¡Lo intento con menos de ' + mejor.bloques + '!', on: { click: reto } }),
-          C.el('button', { type: 'button', id: 'btnNoIntentar', text: '👍 Creo que ya es el mejor', on: { click: reflexion } })
-        ]);
-        M.centro.appendChild(C.el('div', { class: 'zona' }, [C.el('div', { class: 'tarjeta-c' }, [lista]), ops]));
-      }
-
+      /* ----- Reto: dibujar un camino mejor tocando casillas ----- */
       function reto() {
-        intentoReto = true;
-        var mejor = vista.filter(function (v) { return v.tipo === 'mejor'; })[0];
-        C.limpiar(M.centro); M.cuenta('0'); M.consigna('💪 Menos de ' + mejor.bloques + ' bloques');
-        M.mascota('normal', 'Pista: el botón ×1 ahorra bloques.', 4500);
-        ctorReto = C.constructorRobot(ctx, duelo.mapa, {
-          paleta: { rep: true }, intervalo: p.ms,
-          alMensaje: function (t, k) { M.mascota(k === 'ok' ? 'feliz' : (k === 'error' ? 'triste' : 'normal'), t, 3000); },
-          alTerminar: function (res, prog) {
-            M.cuenta(String(prog.length));
-            if (res.ok && prog.length < mejor.bloques) {
-              supero = true; window.__test.robots.supero = true;
-              M.estrellitas(ctorReto.el); M.mascota('feliz', '🏆 ¡Superaste a los robots con ' + prog.length + ' bloques!', 0);
-              M.consigna('🏆 ¡Superaste a los robots!');
-              btnFin.classList.add('destacado');
-            } else if (res.ok) {
-              M.mascota('normal', 'Lo lograste con ' + prog.length + ' bloques. El mejor usó ' + mejor.bloques + '. ¿Puedes con menos?', 4500);
-            }
+        gen++; var mejor = vista.filter(function (v) { return v.mejor; })[0];
+        var ruta = [mapa.inicio]; var conFruta = false;
+        C.limpiar(M.centro); M.cuenta('✏️'); M.consigna('✏️ Menos de ' + mejor.pasos + ' pasos');
+        M.mascota('normal', 'Toca casillas vecinas: recoge la fruta y llega a la casita.', 6000);
+        var T = tablero(mapa, tocar);
+        var linea = T.linea('#ffffff', 0.22); var ficha = T.ficha('#ffffff');
+        var cuenta = C.el('p', { class: 'rt-pasos', role: 'status' });
+        function boton(id, clase, icono, titulo, fn) { return C.el('button', { type: 'button', id: id, class: 'redondo ' + clase, title: titulo, 'aria-label': titulo, text: icono, on: { click: fn } }); }
+        var btnFin = boton('btnTerminarReto', 'verde', '✔', 'Terminar', carita);
+        function pintar() {
+          T.puntos(linea, ruta, 0); T.mover(ficha, ruta[ruta.length - 1], 0);
+          conFruta = ruta.some(function (p) { return igual(p, mapa.fruta); });
+          cuenta.textContent = '👣 ' + (ruta.length - 1) + (conFruta ? '  🍎' : '');
+        }
+        function tocar(p) {
+          var u = ruta[ruta.length - 1];
+          if (mapa.rocas[k(p)] || Math.abs(p[0] - u[0]) + Math.abs(p[1] - u[1]) !== 1) return;
+          if (igual(u, mapa.casa) && conFruta) return; // ya llegó
+          ruta.push(p); pintar();
+          if (igual(p, mapa.casa) && conFruta) {
+            if (ruta.length - 1 < mejor.pasos) { supero = true; C.sonidoOk(ctx.config); M.estrellitas(T.el); M.mascota('feliz', '¡Tu camino es mejor que el de los robots!', 0); btnFin.classList.add('destacado'); }
+            else { C.sonidoError(ctx.config); M.mascota('triste', 'Llegaste, pero con ' + (ruta.length - 1) + ' pasos. Borra e intenta otro.', 4500); }
           }
-        });
-        var btnFin = C.el('button', { type: 'button', class: 'redondo verde', id: 'btnTerminarReto', title: 'Terminar el reto', 'aria-label': 'Terminar el reto', text: '✔', on: { click: reflexion } });
-        ctorReto.el.querySelector('.pj-ctrl').appendChild(btnFin);
-        M.centro.appendChild(ctorReto.el);
+        }
+        M.centro.appendChild(C.el('div', { class: 'con-ctrl rt-zona' }, [
+          T.el, cuenta,
+          C.el('div', { class: 'pj-ctrl' }, [
+            boton('btnQuitar', 'naranja', '↩', 'Quitar el último paso', function () { if (ruta.length > 1) { ruta.pop(); pintar(); } }),
+            boton('btnBorrar', 'rojo', '🗑', 'Borrar el camino', function () { ruta = [mapa.inicio]; pintar(); }),
+            btnFin
+          ])
+        ]));
+        pintar();
+        window.__test.robots.reto = { ruta: function () { return ruta.slice(); }, optima: mapa.optima, mejor: mejor.pasos, supero: function () { return supero; } };
+        ctx.hablar('Ahora tú. Dibuja un camino mejor que el de los robots.');
       }
 
-      /* ----- 5. Reflexión (intrapersonal) ----- */
-      function reflexion() {
-        if (ctorReto) { ctorReto.destruir(); ctorReto = null; }
-        C.limpiar(M.centro); M.cuenta('💭'); M.consigna('💭 ¿Lograste tu meta?');
-        M.mascota('normal', 'Tu meta era: ' + METAS[meta].replace(/^\S+\s/, ''), 4500);
-        var animos = [['😞', 'Aún no'], ['😐', 'Casi'], ['😊', '¡Sí!']].map(function (a, i) {
-          var b = C.el('button', { type: 'button', 'data-animo': i, 'aria-label': a[1] }, [document.createTextNode(a[0]), C.el('span', { text: a[1] })]);
-          b.addEventListener('click', function () { b.classList.add('ok'); setTimeout(cambio, C.t(250)); });
-          return b;
+      /* ----- Cómo me fue (intrapersonal) ----- */
+      function carita() {
+        C.limpiar(M.centro); M.cuenta('💭'); M.consigna('💭 ¿Cómo te fue?'); M.mascota('normal', 'Toca la carita que muestra cómo te sentiste.', 4000);
+        var caras = [['😊', 'Fácil'], ['😐', 'Más o menos'], ['😞', 'Difícil']].map(function (a, i) {
+          return C.el('button', { type: 'button', 'data-animo': i, 'aria-label': a[1], on: { click: fin } }, [document.createTextNode(a[0]), C.el('span', { text: a[1] })]);
         });
-        M.centro.appendChild(C.el('div', { class: 'zona' }, [C.el('p', { class: 'rotulo', text: METAS[meta] }), C.el('div', { class: 'rb-animos' }, animos)]));
+        M.centro.appendChild(C.el('div', { class: 'rb-animos' }, caras));
       }
-      function cambio() {
-        if (!M.vivo()) return;
-        C.limpiar(M.centro); M.consigna('🔁 La próxima vez…'); M.mascota('normal', '¿Qué harías diferente?', 3500);
-        var ops = ['🔍 Revisaría qué bloques se repiten', '🔢 Contaría los bloques antes de elegir', '🛤️ Probaría otro camino'].map(function (t, i) {
-          return C.el('button', { type: 'button', 'data-cambio': i, text: t, on: { click: function () { this.classList.add('ok'); setTimeout(terminar, C.t(250)); } } });
-        });
-        M.centro.appendChild(C.el('div', { class: 'rb-opciones' }, ops));
-      }
-
-      /* ----- 6. Resultado ----- */
-      function terminar() {
-        if (!M.vivo()) return;
-        var eligioMejor = vista[elegido].tipo === 'mejor';
-        var aprobado = eligioMejor && criterioOk;
-        var estrellas = aprobado ? (supero ? 3 : 2) : ((eligioMejor || criterioOk) ? 1 : 0);
+      function fin() {
+        var aprobado = aciertos >= 2;
+        var estrellas = Math.min(3, aciertos + (supero ? 1 : 0));
         C.limpiar(M.centro); M.consigna('🎉 ¡Terminaste!'); M.cuenta('⭐');
-        M.resultado({
-          aprobado: aprobado, estrellas: estrellas, onOtraVez: empezar,
-          mensaje: aprobado ? (supero ? '¡Evaluaste bien y superaste a los robots!' : '¡Evaluaste bien! Para la 3.ª estrella, supera al mejor robot.')
-            : 'Compara con calma cuántos bloques usa cada algoritmo. ¡Inténtalo otra vez!'
-        });
-        window.__test.robots.resultado = { aprobado: aprobado, estrellas: estrellas, eligioMejor: eligioMejor, criterioOk: criterioOk, supero: supero, intentoReto: intentoReto };
+        M.resultado({ aprobado: aprobado, estrellas: estrellas, onOtraVez: empezar,
+          mensaje: aprobado ? '¡Elegiste bien los caminos más cortos!' : 'Cuenta los pasos de cada color e inténtalo otra vez.' });
+        window.__test.robots.resultado = { aprobado: aprobado, estrellas: estrellas, aciertos: aciertos, supero: supero };
       }
 
       empezar();
     }
   };
+  window.JUEGOS.robots.generar = generar; // usado por las pruebas
 })();

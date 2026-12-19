@@ -1,173 +1,143 @@
-/* Actividad 4: Del árbol a la bandeja (Analizar x Naturalista, optativa).
-   Marco de pantalla completa. Fase 1: cosechar solo la fruta madura (SI madura ENTONCES cosecho).
-   Fase 2: tres ayudantes secan la fruta con su algoritmo; el niño ve el resultado de cada uno,
-   compara y señala qué falló. Niveles: 1 = 4 frutas, 2 = 6, 3 = 8 en el árbol (y más errores posibles).
-   Umbral: acertar al menos 2 de las 3 preguntas de análisis. Estrellas = aciertos del análisis. */
+/* Actividad 4: Del árbol a la canasta (Analizar x Naturalista, optativa).
+   La fruta madura ante los ojos: flor → verde → casi → lista → pasada. El niño la compara con
+   la foto de la fruta lista y la toca en su punto para que caiga en la canasta. Al final, dos
+   preguntas con dibujos (analizar). En fácil la fruta lista espera mucho y tiene un aro.
+   Umbral: llenar la canasta y acertar al menos 1 de las 2 preguntas.
+   Estrellas: 3 con 0-1 toques a destiempo, 2 con 2-3, 1 con más. */
 (function () {
   'use strict';
   var C = window.Comun;
 
   var FRUTAS = [
-    { n: 'fresa',   art: 'la fresa',   e: '🍓', color: '#e53935', pista: 'La fresa está lista cuando está roja y grande.' },
-    { n: 'banano',  art: 'el banano',  e: '🍌', color: '#e0b800', pista: 'El banano está listo cuando está amarillo y grande.' },
-    { n: 'naranja', art: 'la naranja', e: '🍊', color: '#fb8c00', pista: 'La naranja está lista cuando está naranja y grande.' },
-    { n: 'manzana', art: 'la manzana', e: '🍎', color: '#e53935', pista: 'La manzana está lista cuando está roja y grande.' }
+    { n: 'fresa', e: '🍓', c: '#e53935' }, { n: 'banano', e: '🍌', c: '#ffd600' },
+    { n: 'naranja', e: '🍊', c: '#ff8f00' }, { n: 'uva', e: '🍇', c: '#8e24aa' }
   ];
-  var NOMBRES = ['Luna', 'Teo', 'Sami', 'Nina', 'Beto', 'Kira'];
-  var CAUSAS = {
-    orden:    'Los pasos están en mal orden: apagó antes de que se secara',
-    falta:    'Le falta un paso: cortar la fruta en rodajas',
-    tiempo:   'Esperó un tiempo fijo y no revisó si ya estaba seca',
-    infinito: 'Repite sin parar: no decide cuándo apagar'
+  var NIVELES = {
+    1: { flor: 900, verde: 3000, casi: 2500, lista: 8000, pasada: 2500, meta: 5, aro: true },
+    2: { flor: 900, verde: 2600, casi: 2200, lista: 3800, pasada: 2200, meta: 6 },
+    3: { flor: 700, verde: 2000, casi: 1600, lista: 2400, pasada: 1600, meta: 8 }
   };
-  var RESULTADO = { correcto: 'seca', orden: 'humeda', falta: 'humeda', tiempo: 'humeda', infinito: 'quemada' };
-  var TEXTO_RES = { seca: '😋 Quedó seca y rica.', humeda: '💧 Quedó húmeda por dentro.', quemada: '🔥 Se quemó.' };
-  var FRUTAS_ARBOL = { 1: 4, 2: 6, 3: 8 };
+  var ORDEN = ['flor', 'verde', 'casi', 'lista', 'pasada'];
+  var TEXTO = { flor: 'flor', verde: 'verde', casi: 'casi lista', lista: 'lista', pasada: 'pasada' };
+  var AVISO = { flor: 'Todavía es una flor.', verde: 'Todavía está verde. ¡Espera!', casi: 'Casi… espera un poquito más.', pasada: '¡Uy! Ya se pasó.' };
 
-  function algoritmo(tipo, f) {
-    var cortar = 'Lavar y cortar ' + f.art + ' en rodajas';
-    var poner = 'Poner las rodajas en la bandeja';
-    var encender = 'Encender el deshidratador a 60 °C';
-    switch (tipo) {
-      case 'correcto': return [cortar, poner, encender, 'Repetir: esperar 1 hora MIENTRAS esté húmeda', 'Cuando esté seca, apagar'];
-      case 'orden':    return [cortar, encender, 'Apagar el deshidratador', poner, 'Esperar 1 hora'];
-      case 'falta':    return ['Poner ' + f.art + ' entera en la bandeja', encender, 'Repetir: esperar 1 hora MIENTRAS esté húmeda', 'Cuando esté seca, apagar'];
-      case 'tiempo':   return [cortar, poner, encender, 'Esperar 1 hora', 'Apagar el deshidratador'];
-      default:         return [cortar, poner, encender, 'Repetir siempre: esperar 1 hora'];
-    }
+  function dibujo(f, etapa) {
+    var interior = etapa === 'flor' ? '🌸' : (etapa === 'verde' ? '' : f.e);
+    return C.el('span', { class: 'hu-fruta ' + etapa, style: '--c:' + f.c, 'aria-hidden': 'true', text: interior });
   }
 
   window.JUEGOS.arbol = {
     pantallaCompleta: true,
     iniciar: function (cont, ctx) {
       var nivel = Marco.NIVEL_DE[ctx.config.dificultad] || 2;
-      var fruta, ayudantes, vistos, erroresCosecha, fase = 1, gen = 0, M;
+      var tipos, ramas, cogidas, errores, intervalo = null, activo = false, M;
 
       M = Marco.crear(cont, ctx, {
         nivel: nivel, iconosFx: ['⭐', '✨', '🍓', '🌟'],
         alCambiarNivel: function (n) { nivel = n; empezar(); },
-        ayuda: { lineas: ['🌳 Cosecha solo la fruta madura.', '🤖 Mira cómo seca la fruta cada ayudante.', '🔎 Compara: ¿quién lo hizo bien?', '🧠 Busca el error en el algoritmo.'] },
-        textoAyuda: function () {
-          return fase === 1 ? 'Si la fruta está madura, la cosechas. Si está verde, la dejas en el árbol. Luego pulsa el botón verde.'
-            : 'Pulsa ▶ en cada ayudante y mira cómo le quedó la fruta. Cuando los veas a todos, pulsa el botón verde.';
-        }
+        ayuda: { lineas: ['👀 Mira la foto de la fruta lista.', '🌳 Espera a que la fruta madure.', '👆 Tócala cuando esté igual a la foto.', '🧺 Llena la canasta.'] },
+        textoAyuda: function () { return 'Toca la fruta cuando se vea grande y con su color, igual que en la foto. Ni verde ni pasada.'; }
       });
 
+      function parar() { if (intervalo) { clearInterval(intervalo); intervalo = null; } activo = false; }
+
       function empezar() {
-        gen++; M.cerrarCapa(); M.preguntaActiva = false; M.vidas(0, 0);
-        fruta = C.elegir(FRUTAS); vistos = {}; erroresCosecha = 0; fase = 1;
-        var fallos = C.barajar(['orden', 'falta', 'tiempo', 'infinito']).slice(0, 2);
-        var tipos = C.barajar(['correcto'].concat(fallos));
-        var nombres = C.barajar(NOMBRES).slice(0, 3);
-        ayudantes = tipos.map(function (t, i) { return { nombre: nombres[i], tipo: t, pasos: algoritmo(t, fruta) }; });
-        cosecha();
-      }
-
-      /* ---------- Fase 1: cosecha ---------- */
-      function cosecha() {
-        var total = FRUTAS_ARBOL[nivel];
-        var nMaduras = Math.max(2, Math.min(total - 2, C.entre(Math.ceil(total / 3), Math.ceil(total * 2 / 3))));
-        var estados = C.barajar(Array.apply(null, Array(total)).map(function (v, i) { return i < nMaduras ? 1 : 0; }));
-        var elegidas = {}; var hecho = false;
-        C.limpiar(M.centro); M.cuenta('1/2'); M.consigna('🌳 Cosecha las maduras');
-        M.mascota('normal', fruta.pista, 5000);
-        var regla = C.el('div', { class: 'ar-regla' }, [C.el('span', { text: '✅ madura → la cosecho' }), C.el('span', { text: '🌿 verde → la dejo' })]);
-        var arbol = C.el('div', { class: 'arbol', role: 'group', 'aria-label': 'Árbol de ' + fruta.n });
-        estados.forEach(function (m, i) {
-          var b = C.el('button', {
-            type: 'button', class: 'fruta-arbol ' + (m ? 'madura' : 'verde'), 'data-i': i, 'data-m': m ? '1' : '0',
-            style: '--fruta-color:' + fruta.color, 'aria-pressed': 'false',
-            'aria-label': (m ? 'Fruta madura' : 'Fruta verde') + ' número ' + (i + 1), text: m ? fruta.e : '🌿'
-          });
-          b.addEventListener('click', function () {
-            if (hecho) return;
-            elegidas[i] = !elegidas[i]; b.classList.toggle('elegida', !!elegidas[i]); b.setAttribute('aria-pressed', String(!!elegidas[i]));
-          });
-          arbol.appendChild(b);
-        });
-        var btnCosechar = C.el('button', { type: 'button', class: 'redondo verde', id: 'btnCosechar', title: 'Cosechar lo elegido', 'aria-label': 'Cosechar las frutas elegidas', text: '🧺' });
-        btnCosechar.addEventListener('click', function () {
-          if (hecho) return;
-          var malas = 0, faltan = 0;
-          estados.forEach(function (m, i) { if (elegidas[i] && !m) malas++; if (!elegidas[i] && m) faltan++; });
-          if (!malas && !faltan) {
-            hecho = true; C.sonidoOk(ctx.config); M.estrellitas(arbol);
-            M.mascota('feliz', '¡Muy bien! Dejaste la verde para que crezca.', 0); M.consigna('✅ ¡Muy bien!');
-            var miGen = gen;
-            setTimeout(function () { if (M.vivo() && miGen === gen) ayudantesFase(); }, C.t(2000));
-          } else {
-            erroresCosecha++; C.sonidoError(ctx.config);
-            M.mascota('triste', malas ? 'Esa fruta verde todavía no está lista.' : 'Te faltó una fruta madura.', 3500);
+        parar(); M.cerrarCapa(); M.preguntaActiva = false; M.vidas(0, 0);
+        var p = NIVELES[nivel];
+        tipos = C.barajar(FRUTAS).slice(0, 2); cogidas = 0; errores = 0;
+        C.limpiar(M.centro); M.consigna('👆 Tócala cuando esté lista'); M.cuenta('0/' + p.meta);
+        M.mascota('normal', 'Compara con la foto. ¡Espera el momento justo!', 4500);
+        var canasta = C.el('div', { class: 'hu-canasta', 'aria-label': 'Canasta' }, [C.el('span', { class: 'cesta', text: '🧺' }), C.el('span', { class: 'dentro' })]);
+        var foto = C.el('div', { class: 'hu-foto' }, [C.el('b', { text: '✅ Lista' })].concat(tipos.map(function (f) { return dibujo(f, 'lista'); })));
+        ramas = [];
+        var arboles = tipos.map(function (f) {
+          var copa = C.el('div', { class: 'hu-copa' });
+          for (var i = 0; i < 3; i++) {
+            var rama = { f: f, etapa: 'flor', t: C.azar(2600), btn: C.el('button', { type: 'button', class: 'hu-rama', 'data-i': ramas.length }) };
+            (function (rama) { rama.btn.addEventListener('click', function () { tocar(rama); }); })(rama);
+            ramas.push(rama); copa.appendChild(rama.btn); pintar(rama);
           }
+          return C.el('div', { class: 'hu-arbol' }, [copa, C.el('div', { class: 'hu-tronco' })]);
         });
-        M.centro.appendChild(C.el('div', { class: 'con-ctrl' }, [
-          C.el('div', { class: 'crece' }, [C.el('div', { class: 'zona' }, [regla, arbol])]),
-          C.el('div', { class: 'pj-ctrl' }, [btnCosechar])
-        ]));
-        window.__test = { arbol: { estados: estados, ayudantes: ayudantes, errores: function () { return erroresCosecha; } } };
-        ctx.hablar('Cosecha las frutas maduras. ' + fruta.pista);
+        M.centro.appendChild(C.el('div', { class: 'con-ctrl hu-zona' }, [foto, C.el('div', { class: 'hu-huerto' }, arboles), canasta]));
+        function avanzar(ms) {
+          var q = NIVELES[nivel];
+          ramas.forEach(function (r) {
+            r.t += ms;
+            if (r.t >= q[r.etapa]) { r.t = 0; r.etapa = ORDEN[(ORDEN.indexOf(r.etapa) + 1) % ORDEN.length]; pintar(r); }
+          });
+        }
+        var prueba = { ramas: ramas, pausa: false, avanzar: avanzar, cogidas: function () { return cogidas; }, errores: function () { return errores; }, meta: p.meta, fin: false };
+        window.__test = { arbol: prueba };
+        activo = true;
+        intervalo = setInterval(function () {
+          if (!M.vivo()) { parar(); return; }
+          var dlg = document.getElementById('dlgAjustes');
+          if (!activo || prueba.pausa || M.capaAbierta() || (dlg && dlg.open)) return; // la ayuda detiene el tiempo
+          avanzar(100);
+        }, 100);
+
+        function tocar(r) {
+          if (!activo) return;
+          if (r.etapa !== 'lista') {
+            if (r.etapa !== 'flor') errores++;
+            C.sonidoError(ctx.config); M.mascota('triste', AVISO[r.etapa], 2200);
+            r.btn.classList.remove('sacudir'); void r.btn.offsetWidth; r.btn.classList.add('sacudir');
+            return;
+          }
+          cogidas++; C.sonidoOk(ctx.config); M.mascota('feliz', '¡En su punto!', 1400);
+          canasta.querySelector('.dentro').textContent += r.f.e;
+          M.cuenta(cogidas + '/' + p.meta); M.estrellitas(canasta);
+          r.etapa = 'flor'; r.t = 0; pintar(r);
+          if (cogidas >= p.meta) { parar(); prueba.fin = true; detective(); }
+        }
       }
 
-      /* ---------- Fase 2: ayudantes ---------- */
-      function ayudantesFase() {
-        fase = 2; C.limpiar(M.centro); M.cuenta('2/2'); M.consigna('🤖 ¿Quién lo hizo bien?');
-        M.mascota('normal', 'Mira cómo le quedó a cada ayudante.', 3500);
-        var btnResp = C.el('button', { type: 'button', class: 'redondo verde', id: 'btnResponder', title: 'Responder las preguntas', 'aria-label': 'Responder las preguntas', text: '➜', disabled: 'disabled', on: { click: preguntas } });
-        var cards = C.el('div', { class: 'ayudantes' });
-        ayudantes.forEach(function (a, k) {
-          var estado = C.el('p', { class: 'msg-juego', role: 'status' });
-          var bar = C.el('div', { class: 'barra-humedad', 'aria-hidden': 'true' }, [C.el('div')]);
-          var rodajas = [];
-          var horno = C.el('div', { class: 'deshidratador', 'aria-hidden': 'true' });
-          for (var i = 0; i < 6; i++) { var r = C.el('span', { class: 'rodaja', text: fruta.e }); rodajas.push(r); horno.appendChild(r); }
-          var btnVer = C.el('button', { type: 'button', class: 'btn btn-ver', 'data-k': k, text: '▶ Ver resultado' });
-          btnVer.addEventListener('click', function () {
-            btnVer.disabled = true; estado.textContent = '⏳ Secando…';
-            rodajas.forEach(function (r) { r.className = 'rodaja'; });
-            var fin = RESULTADO[a.tipo];
-            var meta = fin === 'seca' ? 10 : (fin === 'humeda' ? 65 : 0);
-            bar.firstChild.style.width = '100%';
-            setTimeout(function () { bar.firstChild.style.width = meta + '%'; }, 30);
-            setTimeout(function () {
-              if (!M.vivo() || !cont.contains(horno)) return;
-              rodajas.forEach(function (r) { r.className = 'rodaja ' + fin; });
-              estado.textContent = TEXTO_RES[fin];
-              vistos[k] = true; btnVer.disabled = false; btnVer.textContent = '▶ Otra vez';
-              var faltan = ayudantes.length - Object.keys(vistos).length;
-              if (!faltan) { btnResp.disabled = false; btnResp.classList.add('destacado'); M.mascota('normal', '¡Ya los viste! Pulsa el botón verde.', 3000); }
-            }, C.t(2400));
-          });
-          cards.appendChild(C.el('div', { class: 'ayudante', 'data-k': k }, [
-            C.el('h3', { text: '🤖 ' + a.nombre }),
-            C.el('ol', {}, a.pasos.map(function (t) { return C.el('li', { text: t }); })),
-            horno, bar, estado, btnVer
-          ]));
-        });
-        M.centro.appendChild(C.el('div', { class: 'con-ctrl' }, [C.el('div', { class: 'crece' }, [cards]), C.el('div', { class: 'pj-ctrl' }, [btnResp])]));
-        ctx.hablar('Mira cómo le quedó la fruta a cada ayudante y compara.');
+      function pintar(r) {
+        r.btn.className = 'hu-rama ' + r.etapa + (r.etapa === 'lista' && NIVELES[nivel].aro ? ' aro' : '');
+        r.btn.setAttribute('aria-label', r.f.n + ' ' + TEXTO[r.etapa]);
+        C.limpiar(r.btn); r.btn.appendChild(dibujo(r.f, r.etapa));
       }
 
-      function preguntas() {
-        var bueno = ayudantes.filter(function (a) { return a.tipo === 'correcto'; })[0];
-        var malos = ayudantes.filter(function (a) { return a.tipo !== 'correcto'; });
-        var banco = [{
-          q: '¿Cuál ayudante logró fruta seca y rica?',
-          o: [bueno.nombre].concat(malos.map(function (m) { return m.nombre; })),
-          e: 'Tenía los pasos en orden y una condición para saber cuándo apagar.'
-        }];
-        malos.forEach(function (m) {
-          var otras = C.barajar(Object.keys(CAUSAS).filter(function (k) { return k !== m.tipo; })).slice(0, 2);
-          banco.push({ q: '¿Qué falló en el algoritmo de ' + m.nombre + '?', o: [CAUSAS[m.tipo]].concat(otras.map(function (k) { return CAUSAS[k]; })), e: CAUSAS[m.tipo] + '.' });
-        });
-        C.limpiar(M.centro); M.consigna('❓ Tres preguntas');
-        M.preguntas(banco, 3, function (aciertos, total) {
-          var aprobado = aciertos >= 2;
-          M.resultado({
-            aprobado: aprobado, estrellas: aciertos, onOtraVez: empezar,
-            mensaje: aprobado ? '¡Observaste, comparaste y encontraste el error: así se depura un algoritmo!' : 'Mira otra vez cómo le quedó la fruta a cada ayudante y busca la diferencia.'
+      /* ----- Dos preguntas con dibujos ----- */
+      function detective() {
+        var f = C.elegir(tipos);
+        var preguntas = C.barajar([
+          { q: '¿Cuál está lista para cosechar?', ok: 'lista' },
+          { q: '¿Cuál se cosechó muy pronto?', ok: 'verde' },
+          { q: '¿Cuál se cosechó muy tarde?', ok: 'pasada' }
+        ]).slice(0, 2);
+        var i = 0, aciertos = 0;
+        M.preguntaActiva = true; M.consigna('🔎 Detective de la fruta');
+        function mostrar() {
+          var q = preguntas[i]; var contestada = false;
+          var sig = C.el('button', { type: 'button', class: 'btn-grande', id: 'btnSigPregunta', hidden: 'hidden', text: '➜' });
+          var ops = C.barajar(['verde', 'lista', 'pasada']).map(function (etapa) {
+            var b = C.el('button', { type: 'button', class: 'hu-opcion', 'data-ok': etapa === q.ok ? '1' : '0', 'aria-label': f.n + ' ' + TEXTO[etapa] }, [dibujo(f, etapa)]);
+            b.addEventListener('click', function () {
+              if (contestada) return;
+              contestada = true;
+              Array.prototype.forEach.call(b.parentNode.children, function (x) { if (x.getAttribute('data-ok') === '1') x.classList.add('ok'); });
+              if (etapa === q.ok) { aciertos++; C.sonidoOk(ctx.config); M.mascota('feliz', '¡Muy bien!', 1500); }
+              else { b.classList.add('mal'); C.sonidoError(ctx.config); M.mascota('triste', 'Esa estaba ' + TEXTO[etapa] + '.', 2200); }
+              sig.hidden = false; sig.focus();
+            });
+            return b;
           });
-          window.__test.arbol.resultado = { aprobado: aprobado, estrellas: aciertos };
-        });
+          sig.addEventListener('click', function () {
+            if (++i < preguntas.length) mostrar(); else { M.preguntaActiva = false; M.cerrarCapa(); terminar(aciertos); }
+          });
+          M.abrirCapa(C.el('div', {}, [C.el('h2', { text: q.q }), C.el('div', { class: 'fila-c' }, ops), sig]));
+          ctx.hablar(q.q);
+        }
+        mostrar();
+      }
+      function terminar(aciertos) {
+        var aprobado = aciertos >= 1;
+        var estrellas = aprobado ? (errores <= 1 ? 3 : (errores <= 3 ? 2 : 1)) : 1;
+        M.resultado({ aprobado: aprobado, estrellas: estrellas, onOtraVez: empezar,
+          mensaje: aprobado ? '¡Observaste bien y cosechaste en el momento justo!' : 'Mira de nuevo cómo cambia la fruta e inténtalo otra vez.' });
+        window.__test.arbol.resultado = { aprobado: aprobado, estrellas: estrellas, aciertos: aciertos };
       }
 
       empezar();
