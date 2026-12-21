@@ -243,7 +243,7 @@
   /* ---------- Menú de algoritmos ---------- */
   function estrellasTexto(n) {
     var s = '';
-    for (var i = 0; i < 3; i++) s += (i < n) ? '★' : '☆';
+    for (var i = 0; i < Almacen.MAX_ESTRELLAS; i++) s += (i < n) ? '★' : '☆';
     return s;
   }
 
@@ -258,10 +258,10 @@
       b.className = 'ficha ' + a.tipo + (datos.hecha ? ' hecha' : '');
       b.setAttribute('data-id', a.id);
       b.setAttribute('aria-label', 'Actividad ' + a.n + ': ' + a.titulo + ', ' + NOMBRE_TIPO[a.tipo] +
-        (datos.hecha ? ', completada, ' + datos.estrellas + ' de 3 estrellas' : ', sin completar'));
+        (datos.hecha ? ', completada, ' + datos.estrellas + ' de ' + Almacen.MAX_ESTRELLAS + ' estrellas' : ', sin completar'));
       b.innerHTML = '<img src="assets/ciudad/' + a.id + '.webp" alt="">' +
         '<span class="cartel"><b>' + CORTOS[a.id] + '</b><span class="estrellas" aria-hidden="true">' + estrellasTexto(datos.estrellas) + '</span></span>';
-      b.addEventListener('click', function () { abrirActividad(a.id); });
+      b.addEventListener('click', function () { Ciudad.entrar(a.id); });
       escena.appendChild(b);
     });
     Ciudad.actualizar();
@@ -281,10 +281,10 @@
           '<span class="etiqueta-bloom">' + info.bloom + ' × ' + info.inteligencia + ' · ' + NOMBRE_TIPO[info.tipo] + '</span></div>' +
           '<div class="juego-cuerpo"><p>🚧 Esta actividad todavía está en construcción.</p>' +
           '<p>Por ahora puedes probar cómo funciona el menú:</p>' +
-          '<button type="button" class="btn principal" id="provAprobar">Simular: aprobada con 3 estrellas</button> ' +
+          '<button type="button" class="btn principal" id="provAprobar">Simular: aprobada con 5 estrellas</button> ' +
           '<button type="button" class="btn" id="provFallar">Simular: sin aprobar</button> ' +
           '<button type="button" class="btn" id="provSalir">Volver al menú</button></div>';
-        $('#provAprobar').addEventListener('click', function () { ctx.finalizar({ aprobado: true, estrellas: 3 }); });
+        $('#provAprobar').addEventListener('click', function () { ctx.finalizar({ aprobado: true, estrellas: 5 }); });
         $('#provFallar').addEventListener('click', function () { ctx.finalizar({ aprobado: false, estrellas: 1 }); });
         $('#provSalir').addEventListener('click', function () { ctx.salir(); });
       }

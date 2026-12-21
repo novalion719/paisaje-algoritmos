@@ -150,7 +150,7 @@
         pagina();
       }
       function fin() {
-        var estrellas = intentos <= 1 ? 3 : (intentos === 2 ? 2 : 1);
+        var estrellas = Math.max(1, 6 - intentos); // 5 a la primera; cada intento de más resta una
         M.resultado({ aprobado: true, estrellas: estrellas, onOtraVez: elegirTema, mensaje: '¡Creaste tu propio libro de pasos!' });
         window.__test.libro.resultado = { aprobado: true, estrellas: estrellas, intentos: intentos };
       }

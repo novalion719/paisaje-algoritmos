@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Del algoritmo al deshidratador automático</title>
-  <link rel="stylesheet" href="css/estilos.css?v=3">
-  <link rel="stylesheet" href="css/juegos.css?v=3">
-  <link rel="stylesheet" href="css/piano.css?v=3">
-  <link rel="stylesheet" href="css/juegos2.css?v=3">
-  <link rel="stylesheet" href="css/menu.css?v=3">
-  <link rel="stylesheet" href="css/juegos3.css?v=3">
-  <link rel="stylesheet" href="css/ciudad.css?v=3">
+  <link rel="stylesheet" href="css/estilos.css?v=4">
+  <link rel="stylesheet" href="css/juegos.css?v=4">
+  <link rel="stylesheet" href="css/piano.css?v=4">
+  <link rel="stylesheet" href="css/juegos2.css?v=4">
+  <link rel="stylesheet" href="css/menu.css?v=4">
+  <link rel="stylesheet" href="css/juegos3.css?v=4">
+  <link rel="stylesheet" href="css/ciudad.css?v=4">
 </head>
 <body>
   <header class="barra">
@@ -72,6 +72,7 @@
           <div class="ciu-luz" id="ciuLuz" aria-hidden="true"></div>
           <div class="ciu-aurora" aria-hidden="true"></div>
           <div id="escena"></div>
+          <canvas id="ciuParticulas" aria-hidden="true"></canvas>
           <button type="button" id="nucleo" class="nucleo" aria-label="Una torre dormida">
             <span class="haz" aria-hidden="true"></span>
             <img class="cristal" src="assets/ciudad/nucleo-cristal.webp" alt="">
@@ -132,7 +133,7 @@
         <button type="button" data-demo="ninguno">Sin progreso</button>
         <button type="button" data-demo="obligatorias">3 obligatorias</button>
         <button type="button" data-demo="azul">4 actividades (azul)</button>
-        <button type="button" data-demo="oro">6 con tres estrellas (dorado y secreto)</button>
+        <button type="button" data-demo="oro">6 con cinco estrellas (máximo y secreto)</button>
         <button type="button" id="btnReiniciar">Reiniciar progreso</button>
       </div>
     </details>
@@ -151,18 +152,20 @@
     </div>
   </dialog>
 
-  <script src="js/almacen.js?v=3"></script>
-  <script src="js/juegos/comun.js?v=3"></script>
-  <script src="js/juegos/marco.js?v=3"></script>
-  <script src="js/juegos/piano.js?v=3"></script>
-  <script src="js/juegos/receta.js?v=3"></script>
-  <script src="js/juegos/tablero.js?v=3"></script>
-  <script src="js/juegos/robot.js?v=3"></script>
-  <script src="js/juegos/robots.js?v=3"></script>
-  <script src="js/juegos/arbol.js?v=3"></script>
-  <script src="js/juegos/libro.js?v=3"></script>
-  <script src="js/juegos/serpiente.js?v=3"></script>
-  <script src="js/ciudad.js?v=3"></script>
-  <script src="js/app.js?v=3"></script>
+  <script src="js/almacen.js?v=4"></script>
+  <script src="js/juegos/comun.js?v=4"></script>
+  <script src="js/juegos/marco.js?v=4"></script>
+  <script src="js/juegos/piano.js?v=4"></script>
+  <script src="js/juegos/receta.js?v=4"></script>
+  <script src="js/juegos/tablero.js?v=4"></script>
+  <script src="js/juegos/robot.js?v=4"></script>
+  <script src="js/juegos/robots.js?v=4"></script>
+  <script src="js/juegos/arbol.js?v=4"></script>
+  <script src="js/juegos/libro.js?v=4"></script>
+  <script src="js/juegos/serpiente.js?v=4"></script>
+  <script src="js/sonidos.js?v=4"></script>
+  <script src="js/particulas.js?v=4"></script>
+  <script src="js/ciudad.js?v=4"></script>
+  <script src="js/app.js?v=4"></script>
 </body>
 </html>

@@ -227,7 +227,8 @@
       }
       function fin() {
         var aprobado = aciertos >= 2;
-        var estrellas = Math.min(3, aciertos + (supero ? 1 : 0));
+        // 1 por aprobar + 1 por cada camino bien elegido (hasta 3) + 1 por superar a los robots
+        var estrellas = Math.min(5, (aprobado ? 1 : 0) + aciertos + (supero ? 1 : 0));
         C.limpiar(M.centro); M.consigna('🎉 ¡Terminaste!'); M.cuenta('⭐');
         M.resultado({ aprobado: aprobado, estrellas: estrellas, onOtraVez: empezar,
           mensaje: aprobado ? '¡Elegiste bien los caminos más cortos!' : 'Cuenta los pasos de cada color e inténtalo otra vez.' });

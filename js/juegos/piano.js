@@ -239,7 +239,8 @@
       }
       function resultado(llego, aciertos, errores) {
         var aprobado = llego && aciertos >= 1;
-        var estrellas = !llego ? 0 : (aprobado ? Math.max(1, 3 - errores) : 1);
+        // 5 sin errores ni fallos en las preguntas; cada error de nota o pregunta fallada resta una
+        var estrellas = !llego ? 0 : (aprobado ? Math.max(1, 5 - errores - (2 - aciertos)) : 1);
         M.resultado({
           aprobado: aprobado, estrellas: estrellas, onOtraVez: reiniciar,
           mensaje: aprobado ? '¡Seguiste pasos en orden: eso es un algoritmo!'

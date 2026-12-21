@@ -7,6 +7,7 @@
   var CLAVE = 'algoritmos_progreso_v1';
   var IDS_OBLIGATORIAS = ['piano', 'receta', 'robot'];
   var IDS_TODAS = ['piano', 'receta', 'robot', 'arbol', 'robots', 'libro'];
+  var MAX_ESTRELLAS = 5;
 
   // Reglas del resplandor de la pieza "Algoritmos" en el menú inicial.
   var MIN_AZUL = 4; // actividades hechas (de 6) para el brillo azul
@@ -19,6 +20,7 @@
     return {
       actividades: acts,
       avisoMostrado: false,
+      vistas: {},      // actividades cuya entrada animada ya se vio (solo ocurre la primera vez)
       secreto: false, // ya encontró a Nodo
       config: {
         dificultad: 'media',   // facil | media | dificil
@@ -55,6 +57,7 @@
       }
       base.avisoMostrado = !!(p && p.avisoMostrado);
       base.secreto = !!(p && p.secreto);
+      if (p && p.vistas && typeof p.vistas === 'object') base.vistas = p.vistas;
     } catch (e) { /* datos dañados: se parte de cero */ }
     return base;
   }
@@ -84,7 +87,7 @@
     if (!a) return;
     a.intentos += 1;
     if (resultado && resultado.aprobado) a.hecha = true;
-    var est = Math.max(0, Math.min(3, (resultado && resultado.estrellas) | 0));
+    var est = Math.max(0, Math.min(MAX_ESTRELLAS, (resultado && resultado.estrellas) | 0));
     a.estrellas = Math.max(a.estrellas, est);
     guardar();
   }
@@ -101,7 +104,7 @@
     if (modo === 'oro') hacer = IDS_TODAS.slice();
     hacer.forEach(function (id) {
       estado.actividades[id].hecha = true;
-      estado.actividades[id].estrellas = 3;
+      estado.actividades[id].estrellas = modo === 'oro' ? MAX_ESTRELLAS : 4;
     });
     estado.avisoMostrado = hacer.length >= IDS_OBLIGATORIAS.length;
     estado.secreto = false;
@@ -119,6 +122,7 @@
     get estado() { return estado; },
     IDS_OBLIGATORIAS: IDS_OBLIGATORIAS,
     IDS_TODAS: IDS_TODAS,
+    MAX_ESTRELLAS: MAX_ESTRELLAS,
     guardar: guardar,
     hechas: hechas,
     obligatoriasHechas: obligatoriasHechas,

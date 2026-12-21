@@ -180,7 +180,7 @@
       else { C.sonidoError(cfg); M.mascota('triste', o.mensaje || '¡Inténtalo otra vez!', 0); }
       var cuerpo = C.el('div', { class: 'resultado' }, [
         C.el('h2', { text: o.aprobado ? '🎉 ¡Muy bien!' : '💪 ¡Casi!' }),
-        C.el('p', { class: 'estrellas-grandes', 'aria-label': o.estrellas + ' de 3 estrellas', text: C.estrellas(o.estrellas) }),
+        C.el('p', { class: 'estrellas-grandes', 'aria-label': o.estrellas + ' de 5 estrellas', text: C.estrellas(o.estrellas) }),
         C.el('div', { class: 'acciones' }, [
           C.el('button', { type: 'button', id: 'btnOtraVez', class: 'accion-icono', 'aria-label': 'Jugar otra vez', on: { click: function () { M.ocultarBurbuja(); o.onOtraVez(); } } },
             [C.el('span', { class: 'redondo azul', text: '↺' }), C.el('span', { text: 'Otra vez' })]),

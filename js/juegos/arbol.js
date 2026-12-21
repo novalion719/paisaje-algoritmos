@@ -134,7 +134,7 @@
       }
       function terminar(aciertos) {
         var aprobado = aciertos >= 1;
-        var estrellas = aprobado ? (errores <= 1 ? 3 : (errores <= 3 ? 2 : 1)) : 1;
+        var estrellas = aprobado ? Math.max(1, 5 - errores) : 1; // 5 sin errores; cada error resta una
         M.resultado({ aprobado: aprobado, estrellas: estrellas, onOtraVez: empezar,
           mensaje: aprobado ? '¡Observaste bien y cosechaste en el momento justo!' : 'Mira de nuevo cómo cambia la fruta e inténtalo otra vez.' });
         window.__test.arbol.resultado = { aprobado: aprobado, estrellas: estrellas, aciertos: aciertos };

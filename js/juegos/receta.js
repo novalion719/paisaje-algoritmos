@@ -3,7 +3,7 @@
    sigue; la escena cambia. Al final ordena las fotos de lo que hizo.
    Niveles: 4, 5 o 6 pasos (2 recetas).
    Umbral: terminar las recetas y ordenar bien las fotos en 2 intentos como máximo.
-   Estrellas: 3 con 0-1 errores, 2 con 2-3, 1 con más. */
+   Estrellas: 5 sin errores; cada error resta una (mínimo 1). */
 (function () {
   'use strict';
   var C = window.Comun;
@@ -119,7 +119,7 @@
         M.centro.appendChild(C.el('div', { class: 'zona' }, [C.el('p', { class: 'rotulo', text: r.nombre }), fila]));
       }
       function fin(bien) {
-        var estrellas = !bien ? 0 : (errores <= 1 ? 3 : (errores <= 3 ? 2 : 1));
+        var estrellas = !bien ? 0 : Math.max(1, 5 - errores); // 5 sin errores; cada error resta una
         M.resultado({ aprobado: bien, estrellas: estrellas, onOtraVez: empezar,
           mensaje: bien ? '¡Pasos en orden: así funciona un algoritmo!' : 'Repasemos el orden. ¡Inténtalo otra vez!' });
         window.__test.receta.resultado = { aprobado: bien, estrellas: estrellas, errores: errores };

@@ -1,6 +1,6 @@
 /* La Ciudad de los Algoritmos: el paisaje de aprendizaje.
    Cada actividad es un edificio; la ciudad se enciende a medida que se avanza.
-   Con las 6 en tres estrellas aparece Nodo; al tocarlo despierta el núcleo (juego secreto).
+   Con las 6 en cinco estrellas (el máximo) aparece Nodo; al tocarlo despierta el núcleo (juego secreto).
    Todas las medidas están en píxeles de la imagen de fondo (1344 x 756). */
 (function () {
   'use strict';
@@ -17,7 +17,13 @@
   // Dónde se asoma Nodo
   var ESCONDITES = [[400, 300], [470, 120], [930, 210], [1000, 640], [350, 700], [150, 400], [1230, 390], [800, 470]];
 
+  // Color neón de cada tipo de actividad (los mismos de la leyenda)
+  var NEON = { obligatoria: '#3dff9e', optativa: '#52b2ff', voluntaria: '#ffd23f' };
+  var app = null, cineActiva = false, ultimoSonido = {};
+
   function $(s) { return document.querySelector(s); }
+  function tipoDe(el) { return el.classList.contains('obligatoria') ? 'obligatoria' : (el.classList.contains('optativa') ? 'optativa' : 'voluntaria'); }
+  function animar() { return Almacen.estado.config.animaciones && !window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
   function mancha(z) {
     return 'radial-gradient(ellipse ' + (z[2] / ANCHO * 100) + '% ' + (z[3] / ALTO * 100) + '% at ' +
       (z[0] / ANCHO * 100) + '% ' + (z[1] / ALTO * 100) + '%, #000 45%, transparent 100%)';
@@ -40,7 +46,7 @@
   }
 
   function condicionSecreto() {
-    return Almacen.IDS_TODAS.every(function (id) { var a = Almacen.estado.actividades[id]; return a.hecha && a.estrellas >= 3; });
+    return Almacen.IDS_TODAS.every(function (id) { var a = Almacen.estado.actividades[id]; return a.hecha && a.estrellas >= Almacen.MAX_ESTRELLAS; });
   }
 
   var proxima = 0, esconder = null;
@@ -79,6 +85,78 @@
     nucleo.classList.toggle('despierto', !!est.secreto);
     nucleo.setAttribute('aria-label', est.secreto ? 'El núcleo está despierto: entra al juego secreto' : 'Una torre dañada que se va reparando');
     if (est.secreto || !condicionSecreto()) $('#nodo').hidden = true;
+    // Intensidad por defecto de cada edificio según sus estrellas (5 estrellas = máximo)
+    Particulas.configurar(Array.prototype.map.call(document.querySelectorAll('#escena .ficha'), function (el) {
+      var d = est.actividades[el.getAttribute('data-id')];
+      return { id: el.getAttribute('data-id'), el: el, base: d.hecha ? Math.min(1, d.estrellas / Almacen.MAX_ESTRELLAS) : 0, color: NEON[tipoDe(el)] };
+    }), animar());
+  }
+
+  /* ---------- Pasar el ratón: sonido característico y partículas ---------- */
+  function sobre(id, si) {
+    Particulas.sobre(id, si);
+    if (si) {
+      var ahora = Date.now();
+      if (!ultimoSonido[id] || ahora - ultimoSonido[id] > 1500) { ultimoSonido[id] = ahora; Sonidos.edificio(id, false, Almacen.estado.config); }
+    }
+  }
+  function conectarEdificios() {
+    var esc = $('#escena');
+    function id(e) { var f = e.target.closest && e.target.closest('.ficha'); return f && !f.contains(e.relatedTarget) ? f.getAttribute('data-id') : null; }
+    esc.addEventListener('pointerover', function (e) { var d = id(e); if (d) sobre(d, true); });
+    esc.addEventListener('pointerout', function (e) { var d = id(e); if (d) sobre(d, false); });
+    esc.addEventListener('focusin', function (e) { var d = id(e); if (d) sobre(d, true); });
+    esc.addEventListener('focusout', function (e) { var d = id(e); if (d) sobre(d, false); });
+  }
+
+  /* ---------- Entrar a una actividad ----------
+     La primera vez: destello, el edificio se acerca mientras el fondo se desenfoca y
+     una transición de ensueño abre el juego. Las demás veces entra directo. */
+  function marcar(id) { var v = Almacen.estado.vistas; if (!v[id]) { v[id] = true; Almacen.guardar(); } }
+  function entrar(id) {
+    if (cineActiva) return;
+    if (Almacen.estado.vistas[id] || !animar() || window.__rapido) {
+      marcar(id); Sonidos.edificio(id, false, Almacen.estado.config); app.abrir(id); return;
+    }
+    cinematica(id);
+  }
+  function cinematica(id) {
+    var ficha = document.querySelector('#escena [data-id="' + id + '"]'), img = ficha.querySelector('img');
+    var r = img.getBoundingClientRect(), color = NEON[tipoDe(ficha)];
+    var vw = window.innerWidth, vh = window.innerHeight;
+    var dx = vw / 2 - (r.left + r.width / 2), dy = vh * 0.5 - (r.top + r.height / 2);
+    var esc = Math.min(vh * 0.7 / r.height, vw * 0.55 / r.width);
+    var cont = document.createElement('div');
+    cont.className = 'cine'; cont.style.setProperty('--c', color);
+    cont.innerHTML = '<div class="cine-velo"></div><div class="cine-sueno"></div><div class="cine-destello"></div><img class="cine-edificio" alt="" src="' + img.src + '">';
+    var ed = cont.querySelector('.cine-edificio'), velo = cont.querySelector('.cine-velo'), sue = cont.querySelector('.cine-sueno'), des = cont.querySelector('.cine-destello');
+    ed.style.cssText = 'left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px;';
+    des.style.left = (r.left + r.width / 2) + 'px'; des.style.top = (r.top + r.height * 0.55) + 'px';
+    cineActiva = true; document.body.appendChild(cont);
+    ficha.style.visibility = 'hidden';
+    var cerrado = false, plazos = [];
+    function listo() {
+      if (cerrado) return; cerrado = true; plazos.forEach(clearTimeout);
+      marcar(id); ficha.style.visibility = ''; app.abrir(id);
+      var f = cont.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 900, easing: 'ease-out', fill: 'forwards' });
+      f.onfinish = function () { cont.remove(); cineActiva = false; };
+    }
+    // 1) destello + sonido largo + el fondo se desenfoca + el edificio se acerca
+    Sonidos.edificio(id, true, Almacen.estado.config); Particulas.rafaga(id, 70);
+    velo.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 900, fill: 'forwards' });
+    des.animate([{ transform: 'translate(-50%,-50%) scale(.2)', opacity: 1 }, { transform: 'translate(-50%,-50%) scale(6)', opacity: 0 }], { duration: 1000, easing: 'ease-out', fill: 'forwards' });
+    ed.animate([{ transform: 'none' }, { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + esc + ')' }], { duration: 1600, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'forwards' });
+    // 2) transición de ensueño: todo se vuelve luz y se disuelve
+    plazos.push(setTimeout(function () {
+      sue.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 900, easing: 'ease-in', fill: 'forwards' });
+      ed.animate([
+        { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + esc + ')', opacity: 1, filter: 'blur(0px) brightness(1)' },
+        { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + (esc * 1.25) + ') rotate(4deg)', opacity: 0, filter: 'blur(18px) brightness(2.4)' }
+      ], { duration: 900, easing: 'ease-in', fill: 'forwards' });
+    }, 1450));
+    // 3) se abre el juego y la luz se va apagando
+    plazos.push(setTimeout(listo, 2400));
+    cont.addEventListener('pointerdown', listo); // tocar la pantalla salta la animación
   }
 
   function centrar() {
@@ -86,7 +164,10 @@
     s.scrollLeft = (s.scrollWidth - s.clientWidth) / 2;
   }
 
-  function iniciar(app) {
+  function iniciar(a) {
+    app = a;
+    Particulas.iniciar($('#ciuParticulas'), SITIOS);
+    conectarEdificios();
     var nodo = $('#nodo'); nodo.innerHTML = nodoSVG();
     nodo.addEventListener('click', function () {
       nodo.hidden = true;
@@ -121,5 +202,5 @@
     }
   }
 
-  window.Ciudad = { iniciar: iniciar, actualizar: actualizar, centrar: centrar, asomar: asomar };
+  window.Ciudad = { iniciar: iniciar, actualizar: actualizar, centrar: centrar, asomar: asomar, entrar: entrar };
 })();

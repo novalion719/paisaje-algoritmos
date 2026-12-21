@@ -3,7 +3,7 @@
    el robot las ejecuta todas en orden. 3 mapas con dificultad creciente
    (secuencia, repetir, hasta la roca). Niveles: tablero 5x5, 6x6 o 7x7.
    Umbral: completar los 3 mapas y acertar al menos 1 de las 2 preguntas finales.
-   Estrellas según el total de ejecuciones: <= 4 tres, <= 7 dos, más una. */
+   Estrellas según el total de ejecuciones: 3 ejecuciones = 5; cada una de más resta una (mínimo 1). */
 (function () {
   'use strict';
   var C = window.Comun;
@@ -80,7 +80,8 @@
       }
 
       function terminar() {
-        var estrellas = total <= 4 ? 3 : (total <= 7 ? 2 : 1);
+        // 5 si cada mapa sale a la primera (3 ejecuciones); cada ejecución de más resta una
+        var estrellas = Math.max(1, 5 - Math.max(0, total - 3));
         C.limpiar(M.centro);
         M.consigna('❓ Dos preguntas'); M.mascota('normal', '¡Completaste los 3 mapas! Ahora dos preguntas.', 2500);
         M.preguntas(BANCO, 2, function (aciertos) {

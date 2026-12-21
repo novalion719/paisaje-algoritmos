@@ -42,7 +42,7 @@
     return e;
   };
   C.limpiar = function (cont) { cont.innerHTML = ''; };
-  C.estrellas = function (n) { var s = ''; for (var i = 0; i < 3; i++) s += (i < n ? '★' : '☆'); return s; };
+  C.estrellas = function (n) { var s = ''; for (var i = 0; i < 5; i++) s += (i < n ? '★' : '☆'); return s; };
   C.sinAcentos = function (t) {
     return String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   };
@@ -252,7 +252,7 @@
     cont.appendChild(C.cabecera(ctx));
     var cuerpo = C.el('div', { class: 'juego-cuerpo resultado' }, [
       C.el('h3', { text: o.aprobado ? '🎉 ¡Actividad completada!' : '💪 ¡Casi lo logras!' }),
-      C.el('p', { class: 'estrellas-grandes', 'aria-label': o.estrellas + ' de 3 estrellas', text: C.estrellas(o.estrellas) }),
+      C.el('p', { class: 'estrellas-grandes', 'aria-label': o.estrellas + ' de 5 estrellas', text: C.estrellas(o.estrellas) }),
       C.el('p', { text: o.mensaje || '' })
     ]);
     if (o.detalle && o.detalle.length) {
