@@ -19,6 +19,7 @@
     return {
       actividades: acts,
       avisoMostrado: false,
+      secreto: false, // ya encontró a Nodo
       config: {
         dificultad: 'media',   // facil | media | dificil
         leer: false,           // lectura en voz alta automática
@@ -53,6 +54,7 @@
         });
       }
       base.avisoMostrado = !!(p && p.avisoMostrado);
+      base.secreto = !!(p && p.secreto);
     } catch (e) { /* datos dañados: se parte de cero */ }
     return base;
   }
@@ -102,6 +104,7 @@
       estado.actividades[id].estrellas = 3;
     });
     estado.avisoMostrado = hacer.length >= IDS_OBLIGATORIAS.length;
+    estado.secreto = false;
     guardar();
   }
 

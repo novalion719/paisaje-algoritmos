@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="css/juegos2.css">
   <link rel="stylesheet" href="css/menu.css">
   <link rel="stylesheet" href="css/juegos3.css">
+  <link rel="stylesheet" href="css/ciudad.css">
 </head>
 <body>
   <header class="barra">
@@ -57,16 +58,32 @@
     <!-- MENÚ DE ALGORITMOS: el paisaje con las 6 actividades -->
     <section id="pantalla-algoritmos" class="pantalla" hidden>
       <div class="panel-progreso">
-        <h2>Nivel 1: Algoritmos</h2>
+        <h2>Ciudad de los Algoritmos</h2>
         <p id="textoProgreso" class="progreso-texto"></p>
         <p class="leyenda">
           <span class="insignia obligatoria">Obligatoria</span>
           <span class="insignia optativa">Optativa</span>
           <span class="insignia voluntaria">Voluntaria</span>
-          Elige la actividad que quieras y en el orden que quieras.
         </p>
       </div>
-      <div class="escena" id="escena"></div>
+      <div class="ciudad-scroll" id="ciudadScroll">
+        <div class="ciudad" id="ciudad">
+          <div class="ciu-noche" aria-hidden="true"></div>
+          <div class="ciu-luz" id="ciuLuz" aria-hidden="true"></div>
+          <div class="ciu-aurora" aria-hidden="true"></div>
+          <div id="escena"></div>
+          <button type="button" id="nucleo" class="nucleo" aria-label="Una torre dormida">
+            <span class="haz" aria-hidden="true"></span>
+            <img class="cristal" src="assets/ciudad/nucleo-cristal.webp" alt="">
+            <img class="cuerpo" src="assets/ciudad/nucleo.webp" alt="">
+            <img class="torre t1" src="assets/ciudad/torre-1.webp" alt="">
+            <img class="torre t2" src="assets/ciudad/torre-2.webp" alt="">
+            <img class="torre t3" src="assets/ciudad/torre-3.webp" alt="">
+          </button>
+          <button type="button" id="nodo" aria-label="Algo se asoma" hidden></button>
+          <div id="fuegos" aria-hidden="true"></div>
+        </div>
+      </div>
       <div class="algo-botones">
         <button type="button" id="algoCasa" class="redondo turquesa" title="Volver al menú inicial" aria-label="Volver al menú inicial">🏠</button>
         <button type="button" id="algoAyuda" class="redondo verde" title="Ayuda" aria-label="Ayuda">?</button>
@@ -115,7 +132,7 @@
         <button type="button" data-demo="ninguno">Sin progreso</button>
         <button type="button" data-demo="obligatorias">3 obligatorias</button>
         <button type="button" data-demo="azul">4 actividades (azul)</button>
-        <button type="button" data-demo="oro">6 actividades (dorado)</button>
+        <button type="button" data-demo="oro">6 con tres estrellas (dorado y secreto)</button>
         <button type="button" id="btnReiniciar">Reiniciar progreso</button>
       </div>
     </details>
@@ -144,6 +161,8 @@
   <script src="js/juegos/robots.js"></script>
   <script src="js/juegos/arbol.js"></script>
   <script src="js/juegos/libro.js"></script>
+  <script src="js/juegos/serpiente.js"></script>
+  <script src="js/ciudad.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

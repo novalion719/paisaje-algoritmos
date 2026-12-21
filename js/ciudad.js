@@ -1,0 +1,125 @@
+/* La Ciudad de los Algoritmos: el paisaje de aprendizaje.
+   Cada actividad es un edificio; la ciudad se enciende a medida que se avanza.
+   Con las 6 en tres estrellas aparece Nodo; al tocarlo despierta el núcleo (juego secreto).
+   Todas las medidas están en píxeles de la imagen de fondo (1344 x 756). */
+(function () {
+  'use strict';
+  var ANCHO = 1344, ALTO = 756;
+  // edificio: centro de su plataforma (cx, cy), ancho (w) y zona que se enciende (luz: x, y, rx, ry)
+  var SITIOS = {
+    piano:  { cx: 270,  cy: 275, w: 185, luz: [270, 250, 280, 165] },
+    arbol:  { cx: 817,  cy: 646, w: 150, luz: [817, 655, 190, 120] },
+    robot:  { cx: 1065, cy: 292, w: 190, luz: [1090, 270, 290, 165] },
+    robots: { cx: 1075, cy: 520, w: 200, luz: [1090, 560, 280, 170] },
+    receta: { cx: 525,  cy: 646, w: 150, luz: [525, 655, 190, 120] },
+    libro:  { cx: 270,  cy: 524, w: 195, luz: [260, 545, 280, 170] }
+  };
+  // Dónde se asoma Nodo
+  var ESCONDITES = [[400, 300], [470, 120], [930, 210], [1000, 640], [350, 700], [150, 400], [1230, 390], [800, 470]];
+
+  function $(s) { return document.querySelector(s); }
+  function mancha(z) {
+    return 'radial-gradient(ellipse ' + (z[2] / ANCHO * 100) + '% ' + (z[3] / ALTO * 100) + '% at ' +
+      (z[0] / ANCHO * 100) + '% ' + (z[1] / ALTO * 100) + '%, #000 45%, transparent 100%)';
+  }
+  function nodoSVG() {
+    return '<svg viewBox="0 0 100 100" aria-hidden="true">' +
+      '<path d="M76 70 q22 0 16 -24 q-3 -10 6 -14" stroke="#1e6fe0" stroke-width="6" fill="none" stroke-linecap="round"/>' +
+      '<circle cx="98" cy="31" r="5" fill="#7ff5ff"/>' +
+      '<path d="M18 40 L20 8 L42 26 Z M82 40 L80 8 L58 26 Z" fill="#2f86f0"/><path d="M23 32 L24 17 L35 27 Z M77 32 L76 17 L65 27 Z" fill="#7ff5ff"/>' +
+      '<rect x="14" y="22" width="72" height="62" rx="30" fill="#3b95ff" stroke="#1e6fe0" stroke-width="3"/>' +
+      '<rect x="23" y="38" width="54" height="30" rx="15" fill="#0b1b45"/>' +
+      '<circle cx="39" cy="52" r="8" fill="#7ff5ff"/><circle cx="61" cy="52" r="8" fill="#7ff5ff"/><circle cx="42" cy="49" r="2.6" fill="#fff"/><circle cx="64" cy="49" r="2.6" fill="#fff"/>' +
+      '<path d="M45 74 q5 5 10 0" stroke="#0b1b45" stroke-width="3" fill="none" stroke-linecap="round"/></svg>';
+  }
+
+  function colocar(el, cx, cy, w) {
+    el.style.width = (w / ANCHO * 100) + '%';
+    el.style.left = ((cx - w / 2) / ANCHO * 100) + '%';
+    el.style.bottom = ((ALTO - (cy + 0.23 * w)) / ALTO * 100) + '%';
+  }
+
+  function condicionSecreto() {
+    return Almacen.IDS_TODAS.every(function (id) { var a = Almacen.estado.actividades[id]; return a.hecha && a.estrellas >= 3; });
+  }
+
+  var proxima = 0, esconder = null;
+  function asomar() {
+    var nodo = $('#nodo');
+    if (!nodo || Almacen.estado.secreto || !condicionSecreto()) return;
+    var s = ESCONDITES[Math.floor(Math.random() * ESCONDITES.length)];
+    nodo.style.left = (s[0] / ANCHO * 100) + '%'; nodo.style.top = (s[1] / ALTO * 100) + '%';
+    nodo.hidden = false;
+    clearTimeout(esconder);
+    esconder = setTimeout(function () { nodo.hidden = true; }, 2600);
+  }
+
+  // Ajusta luces, edificios, núcleo y sorpresas al progreso actual
+  function actualizar() {
+    var est = Almacen.estado;
+    var hechas = Almacen.IDS_TODAS.filter(function (id) { return est.actividades[id].hecha; });
+    var minimo = Almacen.obligatoriasHechas() >= Almacen.IDS_OBLIGATORIAS.length;
+    var ciudad = $('#ciudad');
+    Object.keys(SITIOS).forEach(function (id) {
+      var el = document.querySelector('#escena [data-id="' + id + '"]');
+      if (el) colocar(el, SITIOS[id].cx, SITIOS[id].cy, SITIOS[id].w);
+    });
+    ciudad.className = 'ciudad' + (minimo ? ' minimo' : '') + (hechas.length >= 4 ? ' aurora' : '') + (hechas.length >= 6 ? ' completa' : '');
+    var zonas = [[672, 395, minimo ? 390 : 175, minimo ? 230 : 110]].concat(hechas.map(function (id) { return SITIOS[id].luz; }));
+    var luz = $('#ciuLuz');
+    var mascara = hechas.length >= 6 ? 'none' : zonas.map(mancha).join(',');
+    luz.style.maskImage = mascara; luz.style.webkitMaskImage = mascara;
+    var nucleo = $('#nucleo');
+    colocar(nucleo, 672, 398, 232);
+    // la torre se repara a medida que se completan actividades: 1 ruinas, 2 muy dañada, 3 casi reparada, 4 esplendorosa
+    var etapa = est.secreto ? 4 : (hechas.length >= 4 ? 3 : (hechas.length >= 2 ? 2 : 1));
+    var antes = parseInt(nucleo.dataset.etapa, 10) || 0;
+    nucleo.dataset.etapa = etapa;
+    if (antes && etapa > antes && est.config.animaciones) { nucleo.classList.add('repara'); chispas(6); setTimeout(function () { nucleo.classList.remove('repara'); }, 1900); }
+    nucleo.classList.toggle('despierto', !!est.secreto);
+    nucleo.setAttribute('aria-label', est.secreto ? 'El núcleo está despierto: entra al juego secreto' : 'Una torre dañada que se va reparando');
+    if (est.secreto || !condicionSecreto()) $('#nodo').hidden = true;
+  }
+
+  function centrar() {
+    var s = $('#ciudadScroll');
+    s.scrollLeft = (s.scrollWidth - s.clientWidth) / 2;
+  }
+
+  function iniciar(app) {
+    var nodo = $('#nodo'); nodo.innerHTML = nodoSVG();
+    nodo.addEventListener('click', function () {
+      nodo.hidden = true;
+      Almacen.estado.secreto = true; Almacen.guardar();
+      actualizar();
+      app.melo('¡Encontraste a Nodo! El núcleo ha despertado. Tócalo para jugar.');
+      chispas(14);
+    });
+    $('#nucleo').addEventListener('click', function () {
+      if (Almacen.estado.secreto) app.abrir('serpiente');
+      else app.melo(condicionSecreto() ? 'Algo se mueve entre los edificios. ¡Atrápalo!' : 'Está dormido… le falta algo.');
+    });
+    setInterval(function () {
+      if ($('#pantalla-algoritmos').hidden) return;
+      var ahora = Date.now();
+      if (ahora >= proxima) { proxima = ahora + 4800; asomar(); }
+      if ($('#ciudad').classList.contains('completa') && Math.random() < 0.3) chispas(1);
+    }, 700);
+  }
+
+  // Fuegos artificiales en el cielo
+  function chispas(n) {
+    if (!Almacen.estado.config.animaciones) return;
+    var cont = $('#fuegos');
+    for (var i = 0; i < n; i++) {
+      var f = document.createElement('span');
+      f.className = 'fuego';
+      f.style.left = (8 + Math.random() * 84) + '%'; f.style.top = (2 + Math.random() * 22) + '%';
+      f.style.setProperty('--c', ['#ffd54a', '#7ff5ff', '#ff7d5c', '#9dff8a'][Math.floor(Math.random() * 4)]);
+      cont.appendChild(f);
+      (function (el) { setTimeout(function () { el.remove(); }, 1500); })(f);
+    }
+  }
+
+  window.Ciudad = { iniciar: iniciar, actualizar: actualizar, centrar: centrar, asomar: asomar };
+})();

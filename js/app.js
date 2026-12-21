@@ -28,7 +28,10 @@
   var NOMBRE_TIPO = { obligatoria: 'Obligatoria', optativa: 'Optativa', voluntaria: 'Voluntaria' };
 
   function $(sel) { return document.querySelector(sel); }
-  function porId(id) { return ACTIVIDADES.filter(function (a) { return a.id === id; })[0]; }
+  // El juego secreto se abre desde el núcleo; no es una actividad ni puntúa
+  var SECRETO = { id: 'serpiente', titulo: 'La serpiente', icono: '🐍', tipo: 'voluntaria', bloom: '', inteligencia: 'Juego secreto' };
+  var CORTOS = { piano: 'Piano', receta: 'Receta', robot: 'Robot', arbol: 'Huerto', robots: '3 robots', libro: 'Libro' };
+  function porId(id) { return id === SECRETO.id ? SECRETO : ACTIVIDADES.filter(function (a) { return a.id === id; })[0]; }
   function cfg() { return Almacen.estado.config; }
 
   var pantallaActual = 'inicio';
@@ -181,7 +184,7 @@
     window.scrollTo(0, 0);
     refrescar();
     if (nombre === 'inicio') hablar('Menú inicial. Elige la unidad uno: Algoritmos.');
-    if (nombre === 'algoritmos') hablar('Nivel de algoritmos. Elige la actividad que quieras. Las verdes son obligatorias.');
+    if (nombre === 'algoritmos') { Ciudad.centrar(); hablar('Ciudad de los algoritmos. Entra al edificio que quieras.'); }
   }
 
   function textoDePantalla() {
@@ -234,7 +237,7 @@
   }
   function consejoAlgo() {
     var faltan = Almacen.IDS_OBLIGATORIAS.length - Almacen.obligatoriasHechas();
-    return faltan > 0 ? 'Elige el juego que quieras. Te faltan ' + faltan + ' de borde verde.' : '¡Muy bien! Ahora juega las que quieras.';
+    return faltan > 0 ? 'Entra al edificio que quieras. Te faltan ' + faltan + ' de cartel verde.' : '¡Muy bien! La plaza se iluminó. Sigue explorando.';
   }
 
   /* ---------- Menú de algoritmos ---------- */
@@ -253,20 +256,15 @@
       var b = document.createElement('button');
       b.type = 'button';
       b.className = 'ficha ' + a.tipo + (datos.hecha ? ' hecha' : '');
-      b.style.left = a.x + '%';
-      b.style.top = a.y + '%';
       b.setAttribute('data-id', a.id);
       b.setAttribute('aria-label', 'Actividad ' + a.n + ': ' + a.titulo + ', ' + NOMBRE_TIPO[a.tipo] +
         (datos.hecha ? ', completada, ' + datos.estrellas + ' de 3 estrellas' : ', sin completar'));
-      b.innerHTML =
-        '<span class="ficha-icono" aria-hidden="true">' + a.icono + '</span>' +
-        '<span class="ficha-titulo">' + a.titulo + '</span>' +
-        '<span class="insignia ' + a.tipo + '">' + NOMBRE_TIPO[a.tipo] + '</span>' +
-        '<span class="estrellas" aria-hidden="true">' + estrellasTexto(datos.estrellas) + '</span>' +
-        (datos.hecha ? '<span class="marca-hecha">✓ Completada</span>' : '');
+      b.innerHTML = '<img src="assets/ciudad/' + a.id + '.webp" alt="">' +
+        '<span class="cartel"><b>' + CORTOS[a.id] + '</b><span class="estrellas" aria-hidden="true">' + estrellasTexto(datos.estrellas) + '</span></span>';
       b.addEventListener('click', function () { abrirActividad(a.id); });
       escena.appendChild(b);
     });
+    Ciudad.actualizar();
     $('#meloAlgo').innerHTML = Marco.mascotaSVG(Almacen.obligatoriasHechas() >= Almacen.IDS_OBLIGATORIAS.length ? 'feliz' : 'normal');
     $('#textoProgreso').textContent =
       'Obligatorias: ' + Almacen.obligatoriasHechas() + ' de ' + Almacen.IDS_OBLIGATORIAS.length +
@@ -366,9 +364,10 @@
       if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(function () {});
     });
     $('#meloAlgo').addEventListener('click', function () { meloAlgo(consejoAlgo()); });
-    $('#algoAyuda').addEventListener('click', function () { meloAlgo('Borde verde: necesarias. Azul y amarillo: extra. ' + consejoAlgo()); });
+    $('#algoAyuda').addEventListener('click', function () { meloAlgo('Cada edificio es un juego. Verde: necesarios. Azul y amarillo: extra. ' + consejoAlgo()); });
     $('#algoCasa').addEventListener('click', function () { mostrar('inicio'); });
     $('#algoAjustes').addEventListener('click', function () { $('#btnAjustes').click(); });
+    Ciudad.iniciar({ abrir: abrirActividad, melo: meloAlgo });
     document.body.classList.add('modo-menu');
     $('#btnInicio').addEventListener('click', function () { mostrar('inicio'); });
     $('#btnLeer').addEventListener('click', function () { hablar(textoDePantalla(), true); });

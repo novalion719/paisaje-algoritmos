@@ -73,38 +73,6 @@ body.modo-juego .contenedor-juego {
 .insignia.optativa { background: var(--azul); }
 .insignia.voluntaria { background: var(--amarillo); }
 
-.escena {
-  position: relative;
-  width: min(100%, 980px);
-  height: min(70vh, 620px);
-  margin: 0 auto;
-  border-radius: 16px;
-  border: 2px solid var(--borde);
-  overflow: hidden;
-  background:
-    radial-gradient(ellipse at 50% 120%, #2f7a3e 0%, #2f7a3e 35%, transparent 36%),
-    linear-gradient(180deg, #12306b 0%, #2c5fa8 55%, #6fb3d9 100%);
-}
-.ficha {
-  position: absolute; width: 150px;
-  display: flex; flex-direction: column; align-items: center; gap: 3px;
-  padding: 10px 8px; text-align: center;
-  background: rgba(8, 16, 46, 0.88); color: var(--texto);
-  border: 3px solid var(--borde); border-radius: 16px;
-  animation: flotar 3.4s ease-in-out infinite;
-}
-.ficha:nth-child(2n) { animation-delay: 0.8s; }
-.ficha:nth-child(3n) { animation-delay: 1.5s; }
-.ficha:hover { border-color: #fff; }
-.ficha.obligatoria { border-color: var(--verde); }
-.ficha.optativa { border-color: var(--azul); }
-.ficha.voluntaria { border-color: var(--amarillo); }
-.ficha.hecha { background: rgba(20, 70, 40, 0.92); }
-.ficha-icono { font-size: 2.2rem; line-height: 1; }
-.ficha-titulo { font-size: 0.95rem; font-weight: bold; }
-.estrellas { letter-spacing: 2px; color: var(--oro); }
-.marca-hecha { font-size: 0.8rem; color: #9dffc3; }
-
 /* ===== Juego ===== */
 .contenedor-juego {
   max-width: 900px; margin: 0 auto; padding: 16px;
@@ -140,13 +108,3 @@ body.modo-juego .contenedor-juego {
 .evaluador { margin: 8px 0; }
 .evaluador-botones { display: flex; flex-wrap: wrap; gap: 8px; }
 
-@media (max-width: 700px) {
-  /* En pantallas pequeñas las fichas se ordenan en cuadrícula para no taparse */
-  .escena {
-    height: auto; display: grid; grid-template-columns: repeat(2, 1fr);
-    gap: 14px; padding: 14px;
-  }
-  .ficha { position: static; width: auto; padding: 8px 4px; }
-  .ficha-icono { font-size: 1.8rem; }
-  .ficha-titulo { font-size: 0.85rem; }
-}

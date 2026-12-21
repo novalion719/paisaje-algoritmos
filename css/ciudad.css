@@ -1,0 +1,90 @@
+/* La Ciudad de los Algoritmos */
+body.modo-algo { overflow: hidden; }
+body.modo-algo .barra { display: none; }
+body.modo-algo #contenido, body.modo-algo .pantalla { padding: 0; }
+body.modo-algo #pantalla-algoritmos { position: fixed; inset: 0; z-index: 1; background: #060a1a; }
+.ciudad-scroll { position: absolute; inset: 0; display: flex; overflow: auto; }
+.ciudad { position: relative; flex: none; margin: auto; width: min(100vw, calc(100vh * 1344 / 756)); aspect-ratio: 1344 / 756; }
+.ciu-noche, .ciu-luz { position: absolute; inset: 0; background: url("../assets/ciudad/fondo.webp") center / 100% 100%; pointer-events: none; }
+.ciu-noche { filter: brightness(.3) saturate(.45); }
+.ciu-luz { filter: brightness(1.12) saturate(1.1); }
+.ciudad.completa .ciu-luz { filter: brightness(1.3) saturate(1.2); }
+#escena { position: absolute; inset: 0; }
+
+/* Edificios (cada uno es una actividad) */
+#escena .ficha { position: absolute; padding: 0; border: 0; background: transparent; color: #fff; cursor: pointer; display: block; z-index: 2; --color: #2fb26a; }
+#escena .ficha.optativa { --color: #3b95ff; }
+#escena .ficha.voluntaria { --color: #ffc326; }
+#escena .ficha img { display: block; width: 100%; height: auto; filter: brightness(.74) saturate(.8) drop-shadow(0 0 5px var(--color)) drop-shadow(0 0 12px var(--color)); transition: filter .4s, transform .2s; }
+#escena .ficha.hecha img { filter: brightness(1.1) saturate(1.1) drop-shadow(0 0 8px #ffe08a) drop-shadow(0 0 22px #ffb52e); }
+#escena .ficha:hover img, #escena .ficha:focus-visible img { transform: scale(1.07); filter: brightness(1.15) drop-shadow(0 0 8px var(--color)) drop-shadow(0 0 22px var(--color)); }
+#escena .cartel {
+  position: absolute; left: 50%; bottom: -6%; transform: translateX(-50%); display: flex; align-items: center; gap: .4em; white-space: nowrap;
+  background: rgba(8, 16, 46, .9); border: 3px solid var(--color); border-radius: 999px; padding: .1em .7em; font-size: clamp(.7rem, 1.25vw, 1.35rem);
+}
+#escena [data-id="arbol"] .cartel { bottom: auto; top: -5%; }
+#escena .cartel .estrellas { color: var(--oro); letter-spacing: 1px; }
+#escena .ficha.hecha .cartel { background: var(--color); color: #06122e; }
+#escena .ficha.hecha .cartel .estrellas { color: #06122e; }
+#escena .ficha.hecha .cartel::before { content: "✓"; font-weight: bold; }
+
+/* El núcleo: dormido hasta encontrar a Nodo */
+.nucleo { position: absolute; z-index: 3; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.nucleo img { display: block; width: 100%; height: auto; }
+.nucleo .cuerpo { opacity: 0; transition: opacity 1.4s, filter 1.2s; }
+.nucleo .torre { position: absolute; left: 0; bottom: 0; opacity: 0; transition: opacity 1.6s; }
+.nucleo[data-etapa="1"] .t1, .nucleo[data-etapa="2"] .t2, .nucleo[data-etapa="3"] .t3 { opacity: 1; }
+.nucleo.repara { animation: repara 1.8s ease-out; }
+@keyframes repara { 0%, 100% { filter: none; } 35% { filter: drop-shadow(0 0 26px #ffe08a) drop-shadow(0 0 60px #7ff5ff) brightness(1.25); } }
+.nucleo .cristal { position: absolute; left: 0; bottom: 99%; opacity: 0; pointer-events: none; }
+.nucleo .haz { position: absolute; left: 44%; bottom: 100%; width: 12%; height: 90%; pointer-events: none; opacity: 0; background: linear-gradient(to top, rgba(127, 245, 255, .85), transparent); filter: blur(6px); }
+.ciudad .nucleo.despierto .cuerpo { opacity: 1; filter: brightness(1.15) saturate(1.2) drop-shadow(0 0 14px #7ff5ff) drop-shadow(0 0 34px #2f86f0); }
+.nucleo.despierto .cristal { opacity: 1; animation: cristal 2.6s ease-in-out infinite; filter: drop-shadow(0 0 12px #ffd54a); }
+.nucleo.despierto .haz { opacity: 1; animation: haz 2s ease-in-out infinite; }
+@keyframes cristal { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-8%) scale(1.08); } }
+@keyframes haz { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+
+/* Nodo */
+#nodo { position: absolute; z-index: 4; width: 6.4%; transform: translate(-50%, -50%); background: transparent; border: 0; padding: 0; cursor: pointer; filter: drop-shadow(0 0 10px #7ff5ff); animation: asoma 2.6s ease both; }
+#nodo svg { display: block; width: 100%; height: auto; }
+@keyframes asoma { 0% { scale: 0; } 18%, 82% { scale: 1; } 100% { scale: 0; } }
+
+/* Aurora (4 actividades) y fuegos (6) */
+.ciu-aurora { position: absolute; left: 0; right: 0; top: 0; height: 26%; pointer-events: none; opacity: 0; background: linear-gradient(100deg, transparent 10%, rgba(70, 255, 190, .4) 30%, rgba(90, 160, 255, .45) 55%, rgba(200, 110, 255, .35) 75%, transparent 92%); filter: blur(16px); background-size: 200% 100%; mix-blend-mode: screen; }
+.ciudad.aurora .ciu-aurora { opacity: 1; animation: aurora 9s ease-in-out infinite alternate; }
+@keyframes aurora { from { background-position: 0% 0; } to { background-position: 100% 0; } }
+#fuegos { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
+.fuego { position: absolute; width: 8px; height: 8px; border-radius: 50%; background: var(--c); animation: explota 1.4s ease-out forwards; }
+@keyframes explota {
+  0% { transform: scale(1); opacity: 1; box-shadow: 0 0 0 0 var(--c), 0 0 0 0 var(--c), 0 0 0 0 var(--c), 0 0 0 0 var(--c), 0 0 0 0 var(--c), 0 0 0 0 var(--c); }
+  100% { transform: scale(.6); opacity: 0; box-shadow: 46px 0 0 0 var(--c), -46px 0 0 0 var(--c), 23px 40px 0 0 var(--c), -23px 40px 0 0 var(--c), 23px -40px 0 0 var(--c), -23px -40px 0 0 var(--c); }
+}
+
+/* Rótulos, botones y Melo */
+body.modo-algo .panel-progreso { position: fixed; left: 1.5vmin; top: 1.2vmin; z-index: 6; margin: 0; max-width: none; background: rgba(8, 16, 46, .82); border: 3px solid #3b95ff; border-radius: 18px; padding: .3em .9em; text-align: left; }
+body.modo-algo .panel-progreso h2 { margin: 0; font-size: clamp(1rem, 2.6vmin, 1.7rem); }
+body.modo-algo .progreso-texto { margin: 0; font-size: clamp(.8rem, 2vmin, 1.25rem); }
+body.modo-algo .leyenda { position: fixed; right: 1.5vmin; top: 1.2vmin; z-index: 6; margin: 0; background: rgba(8, 16, 46, .82); border-radius: 999px; padding: .2em .5em; }
+body.modo-algo .leyenda .insignia { font-size: clamp(.7rem, 1.8vmin, 1.1rem); }
+.algo-botones { position: fixed; left: 2vmin; bottom: 2vmin; display: flex; gap: 1.6vmin; z-index: 6; }
+.algo-melo { position: fixed; right: 2vmin; bottom: 1vmin; z-index: 6; display: flex; align-items: flex-end; gap: 12px; pointer-events: none; }
+.algo-melo .mascota-boton svg { width: clamp(84px, 15vmin, 170px); }
+.algo-melo .burbuja { max-width: min(32vw, 360px); margin-bottom: 4vmin; }
+
+/* Vertical: la ciudad se recorre deslizando a los lados */
+@media (orientation: portrait) {
+  .ciudad { width: calc(72vh * 1344 / 756); margin: auto 0; }
+  #escena .cartel { font-size: clamp(.7rem, 1.7vh, 1.2rem); }
+  body.modo-algo .leyenda { top: auto; right: auto; left: 50%; transform: translateX(-50%); bottom: calc(14vmin + 4vmin); white-space: nowrap; }
+  .algo-melo .burbuja { max-width: 60vw; margin-bottom: 14vmin; }
+}
+
+/* ===== Juego secreto: la serpiente ===== */
+.sn-zona { display: flex; align-items: center; justify-content: center; gap: 3vmin; flex-wrap: wrap; }
+.sn-tablero { display: grid; grid-template-columns: repeat(13, 1fr); width: min(92vw, 88vh); aspect-ratio: 13 / 9; background: #0f2a1c; border: 5px solid #fff; border-radius: 14px; overflow: hidden; touch-action: none; }
+.sn-celda { display: flex; align-items: center; justify-content: center; font-size: clamp(.9rem, 3.6vmin, 2.4rem); aspect-ratio: 1; }
+.sn-celda.par { background: rgba(255, 255, 255, .05); }
+.sn-celda.cuerpo { background: #35c46a; border-radius: 30%; box-shadow: inset 0 0 0 2px #1d7a40; }
+.sn-celda.cabeza { background: #8dffb0; border-radius: 45%; }
+.sn-flechas { display: grid; grid-template-columns: repeat(3, auto); grid-template-areas: ". a ." "i b d"; gap: 1.2vmin; }
+.sn-flechas button { font-size: clamp(1.8rem, 6vmin, 3.6rem); background: #fff; border: 4px solid #7aa7e0; border-radius: 16px; padding: .1em .35em; box-shadow: 0 5px 0 #6f95d8; }
