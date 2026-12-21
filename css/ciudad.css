@@ -5,7 +5,7 @@ body.modo-algo #contenido, body.modo-algo .pantalla { padding: 0; }
 body.modo-algo #pantalla-algoritmos { position: fixed; inset: 0; z-index: 1; background: #060a1a; }
 .ciudad-scroll { position: absolute; inset: 0; display: flex; overflow: auto; }
 .ciudad { position: relative; flex: none; margin: auto; width: min(100vw, calc(100vh * 1344 / 756)); aspect-ratio: 1344 / 756; }
-.ciu-noche, .ciu-luz { position: absolute; inset: 0; background: url("../assets/ciudad/fondo.webp") center / 100% 100%; pointer-events: none; }
+.ciu-noche, .ciu-luz { position: absolute; inset: 0; background: url("../assets/ciudad/fondo-ciudad.webp") center / 100% 100%; pointer-events: none; }
 .ciu-noche { filter: brightness(.3) saturate(.45); }
 .ciu-luz { filter: brightness(1.12) saturate(1.1); }
 .ciudad.completa .ciu-luz { filter: brightness(1.3) saturate(1.2); }
