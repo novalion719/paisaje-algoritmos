@@ -70,10 +70,11 @@
       var el = document.querySelector('#escena [data-id="' + id + '"]');
       if (el) colocar(el, SITIOS[id].cx, SITIOS[id].cy, SITIOS[id].w);
     });
-    ciudad.className = 'ciudad' + (minimo ? ' minimo' : '') + (hechas.length >= 4 ? ' aurora' : '') + (hechas.length >= 6 ? ' completa' : '');
+    ciudad.className = 'ciudad' + (minimo ? ' minimo' : '') + (hechas.length >= 4 ? ' aurora' : '') + (hechas.length >= 6 ? ' completa' : '') + (Almacen.retosHechos() >= 3 ? ' amanecer' : '') +
+      (Almacen.estado.retos.energia ? ' ret-energia' : '') + (Almacen.estado.retos.siembra ? ' ret-siembra' : '') + (Almacen.estado.retos.cielo ? ' ret-cielo-hecho' : '');
     var zonas = [[672, 395, minimo ? 390 : 175, minimo ? 230 : 110]].concat(hechas.map(function (id) { return SITIOS[id].luz; }));
     var luz = $('#ciuLuz');
-    var mascara = hechas.length >= 6 ? 'none' : zonas.map(mancha).join(',');
+    var mascara = (hechas.length >= 6 || Almacen.retosHechos() >= 3) ? 'none' : zonas.map(mancha).join(',');
     luz.style.maskImage = mascara; luz.style.webkitMaskImage = mascara;
     var nucleo = $('#nucleo');
     colocar(nucleo, 672, 398, 232);

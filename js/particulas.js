@@ -29,9 +29,10 @@
     var x = c.getContext('2d'), rgb = mezcla(hex, blanco), col = rgb.join(',');
     var g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
     g.addColorStop(0, 'rgba(255,255,255,1)');
-    g.addColorStop(0.14, 'rgba(255,255,255,.95)');
-    g.addColorStop(0.3, 'rgba(' + col + ',.85)');
-    g.addColorStop(0.6, 'rgba(' + col + ',.28)');
+    g.addColorStop(0.26, 'rgba(255,255,255,1)');
+    g.addColorStop(0.4, 'rgba(' + col + ',.95)');
+    g.addColorStop(0.55, 'rgba(' + col + ',.4)');
+    g.addColorStop(0.75, 'rgba(' + col + ',.1)');
     g.addColorStop(1, 'rgba(' + col + ',0)');
     x.fillStyle = g; x.fillRect(0, 0, 64, 64);
     sprites[k] = c;
@@ -55,13 +56,13 @@
       y: abajo - Math.random() * alto * 0.55,
       vy: -(14 + Math.random() * 32), vx: 0,
       amp: 4 + Math.random() * 12, fr: 0.7 + Math.random() * 1.6, fase: Math.random() * 6.28,
-      vida: 2.4 + Math.random() * 2, edad: 0, r: 2.2 + Math.random() * 3.4
+      vida: 2.4 + Math.random() * 2, edad: 0, r: 0.9 + Math.pow(Math.random(), 2.2) * 3.2
     };
     p.x = p.x0;
     if (rafaga) {
       var a = Math.random() * 6.28, rap = 50 + Math.random() * 130;
       p.x0 = s.cx + (Math.random() - 0.5) * s.w * 0.4; p.x = p.x0; p.y = abajo - alto * (0.2 + Math.random() * 0.4);
-      p.vx = Math.cos(a) * rap; p.vy = Math.sin(a) * rap - 40; p.amp = 0; p.vida = 1.1 + Math.random() * 1.3; p.r += 1.2;
+      p.vx = Math.cos(a) * rap; p.vy = Math.sin(a) * rap - 40; p.amp = 0; p.vida = 1.1 + Math.random() * 1.3; p.r += 0.5;
     }
     parts.push(p);
   }
@@ -100,7 +101,7 @@
       var x = p.x0 + Math.sin(p.edad * p.fr + p.fase) * p.amp;
       var f = p.edad / p.vida;
       var a = Math.min(1, p.edad / 0.35) * Math.pow(1 - f, 1.3) * (0.78 + 0.22 * Math.sin(p.edad * 9 + p.fase));
-      var d = p.r * 6.5 * (1 - 0.35 * f) * escala;
+      var d = p.r * 4.6 * (1 - 0.3 * f) * escala;
       cx.globalAlpha = a;
       cx.drawImage(sprite(p.color, p.v), x * escala - d / 2, p.y * escala - d / 2, d, d);
       vivas.push(p);

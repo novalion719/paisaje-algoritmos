@@ -113,7 +113,27 @@
     }
   };
 
+  /* Efectos de los retos del paisaje */
+  var EFECTOS = {
+    estrella: function (d, t) { [1568, 2093, 2637, 3136].forEach(function (f, i) { tono(d, t + i * 0.07, f, 0.7, 'sine', 0.12); }); soplo(d, t, 0.5, 6000, 2000, 1, 0.06, 'bandpass'); },
+    ovni: function (d, t) { for (var i = 0; i < 5; i++) tono(d, t + i * 0.09, 500 + (i % 2) * 260, 0.12, 'sine', 0.1, 700 + (i % 2) * 300); tono(d, t + 0.45, 900, 0.5, 'triangle', 0.08, 300); },
+    globo: function (d, t) { soplo(d, t, 0.6, 400, 1600, 0.8, 0.12, 'bandpass'); tono(d, t + 0.1, 659, 0.7, 'triangle', 0.1); tono(d, t + 0.25, 988, 0.7, 'triangle', 0.09); },
+    error: function (d, t) { tono(d, t, 220, 0.18, 'triangle', 0.1, 150); },
+    barrera: function (d, t) { tono(d, t, 150, 0.16, 'square', 0.1, 70); soplo(d, t, 0.12, 900, 300, 2, 0.2, 'bandpass'); },
+    semilla: function (d, t) { tono(d, t, 300, 0.12, 'sine', 0.14, 700); },
+    planta: function (d, t) { soplo(d, t, 0.25, 800, 3000, 1, 0.1, 'bandpass'); [523, 659, 784].forEach(function (f, i) { tono(d, t + 0.1 + i * 0.1, f, 0.6, 'triangle', 0.12); }); },
+    carga: function (d, t) { for (var i = 0; i < 6; i++) tono(d, t + i * 0.12, 440 * Math.pow(1.122, i * 2), 0.5, 'triangle', 0.1); },
+    final: function (d, t) { [523, 659, 784, 1047, 1319].forEach(function (f, i) { tono(d, t + i * 0.16, f, 1.6, 'triangle', 0.11); tono(d, t + i * 0.16, f * 2, 1.0, 'sine', 0.04); }); soplo(d, t, 1.8, 400, 2400, 0.6, 0.06, 'bandpass'); }
+  };
+
   window.Sonidos = {
+    efecto: function (nombre, cfg) {
+      if (!cfg || !cfg.sonido || !EFECTOS[nombre] || !contexto()) return;
+      try {
+        var s = ac.createGain(); s.gain.value = 1; s.connect(maestro);
+        EFECTOS[nombre](s, ac.currentTime + 0.01);
+      } catch (e) { /* sin audio */ }
+    },
     edificio: function (id, largo, cfg) {
       if (!cfg || !cfg.sonido || !SON[id] || !contexto()) return;
       try {

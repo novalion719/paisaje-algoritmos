@@ -1,0 +1,81 @@
+/* Retos del paisaje: cielo, energía (vías y carrito), siembra y amanecer */
+.ciu-noche, .ciu-luz { transition: filter 6s ease; }
+#retosCanvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 4; }
+#retosCapa { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
+#retosCapa > * { pointer-events: auto; }
+#retosCapa > .ret-parcela, #retosCapa > .ret-guia, #retosCapa > .ret-destello { pointer-events: none; }
+.secretos { color: #ffe08a; }
+.secretos[hidden] { display: none; }
+
+/* ----- El cielo ----- */
+.ret-cielo { position: absolute; translate: -50% -50%; padding: 0; border: 0; background: transparent; cursor: pointer; filter: drop-shadow(0 0 8px rgba(255, 255, 255, .75)); }
+.ret-cielo svg { display: block; width: 100%; height: auto; }
+.ret-cielo::before { content: ""; position: absolute; inset: -25%; }
+.ret-cielo:hover { filter: drop-shadow(0 0 14px #fff) brightness(1.15); }
+.ret-cielo.mal, .ret-parcela.mal { animation: ret-sacude .45s; }
+@keyframes ret-sacude { 0%, 100% { rotate: 0deg; } 25% { rotate: -12deg; } 75% { rotate: 12deg; } }
+.ret-destello { position: absolute; width: 16%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: radial-gradient(circle, #fff 0%, var(--c) 28%, transparent 68%); animation: ret-destello .9s ease-out forwards; }
+@keyframes ret-destello { from { scale: .15; opacity: 1; } to { scale: 3.2; opacity: 0; } }
+.ret-guia { position: absolute; left: 50%; top: 2.5%; translate: -50% 0; z-index: 6; display: flex; align-items: center; gap: .5em; background: rgba(8, 16, 46, .9); border: 3px solid #7ff5ff; border-radius: 999px; padding: .15em .9em; color: #fff; font-size: clamp(.75rem, 1.5vw, 1.4rem); box-shadow: 0 0 18px rgba(127, 245, 255, .45); }
+.ret-guia[hidden] { display: none; }
+.ret-guia .t { font-weight: bold; margin-right: .3em; }
+.ret-guia .slot { font-size: 1.9em; line-height: 1; opacity: .4; filter: grayscale(.9); border-radius: 50%; padding: .05em .15em; }
+.ret-guia .slot.ok { opacity: 1; filter: none; box-shadow: 0 0 14px #ffe680; }
+.ret-guia .slot.pide { animation: ret-pide .6s 2; }
+@keyframes ret-pide { 50% { scale: 1.35; opacity: 1; filter: none; } }
+
+/* ----- La energía ----- */
+.ret-rieles { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; overflow: visible; }
+.ret-via-base { fill: none; stroke: rgba(4, 12, 34, .5); stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; }
+.ret-via-neon { fill: none; stroke: #7ff5ff; stroke-width: 2.4; stroke-dasharray: 2 9; stroke-linecap: round; opacity: .55; filter: drop-shadow(0 0 3px #7ff5ff); animation: ret-flujo 2.4s linear infinite; }
+@keyframes ret-flujo { to { stroke-dashoffset: -22; } }
+.ret-via-lit { fill: none; stroke: #fff6a0; stroke-width: 3.6; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 5px #ffd54a) drop-shadow(0 0 12px #ffb52e); }
+.ciudad.ret-energia .ret-via-neon { opacity: .95; }
+.ret-barrera { opacity: .92; }
+.ret-barrera .luz { animation: ret-parpadeo 1.6s ease-in-out infinite; }
+.ret-barrera.choque .luz { animation: ret-parpadeo .22s 6; }
+@keyframes ret-parpadeo { 50% { opacity: .25; } }
+.ret-farola { fill: #ffe9a0; opacity: 0; transition: opacity 1s; filter: drop-shadow(0 0 5px #ffcf5a) drop-shadow(0 0 14px #ffb52e); }
+.ret-farola.on { opacity: 1; }
+.ret-estacion .haz { opacity: .5; animation: ret-haz 2.6s ease-in-out infinite; }
+.ret-estacion .orbe { filter: drop-shadow(0 0 6px #fff6a0) drop-shadow(0 0 16px #ffd54a); animation: ret-parpadeo 1.8s ease-in-out infinite; }
+.ciudad.ret-energia .ret-estacion .haz { opacity: .95; }
+@keyframes ret-haz { 0%, 100% { opacity: .35; } 50% { opacity: .75; } }
+.ret-carro { filter: drop-shadow(0 0 4px rgba(255, 213, 74, .8)); }
+.ret-carro .farol { animation: ret-parpadeo 1.4s ease-in-out infinite; filter: drop-shadow(0 0 6px #ffe66b); }
+
+/* ----- La siembra ----- */
+.ret-parcela { position: absolute; width: 5.6%; aspect-ratio: 1; translate: -50% -50%; z-index: 3; }
+.ret-parcela .aro { position: absolute; inset: 0; border-radius: 50%; border: 2px dashed rgba(157, 255, 138, .85); box-shadow: 0 0 9px rgba(157, 255, 138, .55), inset 0 0 9px rgba(157, 255, 138, .4); animation: ret-giro 14s linear infinite; }
+@keyframes ret-giro { to { rotate: 360deg; } }
+.ret-parcela .sim { position: absolute; inset: 0; display: grid; place-items: center; font-size: clamp(.9rem, 2.2vw, 2.3rem); opacity: .5; }
+.ret-parcela.cerca .aro { background: rgba(157, 255, 138, .28); }
+.ret-parcela.plantada .aro { border-style: solid; animation: none; }
+.ret-parcela.plantada .sim { opacity: 1; }
+.ret-parcela.florecida .sim { font-size: clamp(1.3rem, 3.4vw, 3.6rem); filter: drop-shadow(0 0 8px #9dff8a) drop-shadow(0 0 18px #6bff9a); animation: ret-brisa 3s ease-in-out infinite; }
+@keyframes ret-brisa { 50% { rotate: 5deg; translate: 0 -4%; } }
+.ret-bolsa { position: absolute; width: 3.9%; translate: -50% -50%; padding: 0; border: 0; background: transparent; cursor: grab; touch-action: none; z-index: 5; filter: drop-shadow(0 0 7px #ffd54a); animation: ret-flota 2.6s ease-in-out infinite; }
+.ret-bolsa svg { display: block; width: 100%; height: auto; }
+.ret-bolsa .sim { position: absolute; left: 50%; top: 64%; translate: -50% -50%; font-size: clamp(.7rem, 1.6vw, 1.8rem); pointer-events: none; }
+.ret-bolsa.lleva { cursor: grabbing; scale: 1.25; animation: none; z-index: 9; filter: drop-shadow(0 0 12px #fff); }
+.ret-bolsa.vuelve { transition: left .35s ease, top .35s ease; }
+@keyframes ret-flota { 50% { rotate: 6deg; } }
+
+/* ----- Amanecer (con los 3 secretos) ----- */
+.ciu-amanecer { position: absolute; inset: 0; opacity: 0; transition: opacity 6s ease; pointer-events: none; overflow: hidden; }
+.ciu-amanecer::before { content: ""; position: absolute; inset: 0; mix-blend-mode: screen;
+  background: radial-gradient(ellipse 64% 34% at 50% 14%, rgba(255, 196, 110, .95) 0%, rgba(255, 128, 84, .6) 38%, rgba(255, 100, 120, .18) 62%, transparent 78%),
+              linear-gradient(to bottom, rgba(120, 90, 200, .28) 0%, rgba(255, 150, 100, .32) 16%, transparent 34%); }
+.ciu-sol { position: absolute; left: 50%; top: 15%; width: 7.5%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; mix-blend-mode: screen;
+  background: radial-gradient(circle, #fffbe8 0%, #ffe08a 46%, rgba(255, 190, 80, 0) 72%); box-shadow: 0 0 70px 34px rgba(255, 200, 100, .55); transform: translateY(40px); transition: transform 9s ease-out; }
+.ave { position: absolute; width: 2.4%; aspect-ratio: 2 / 1; left: -5%; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 16'%3E%3Cpath d='M1 10 Q8 -1 16 9 Q24 -1 31 10' fill='none' stroke='%232a1a3a' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat; }
+.ave.a1 { top: 17%; animation: ret-vuelo 16s linear infinite; }
+.ave.a2 { top: 22%; animation: ret-vuelo 21s linear infinite 3s; scale: .8; }
+.ave.a3 { top: 12%; animation: ret-vuelo 19s linear infinite 7s; scale: 1.2; }
+.ave.a4 { top: 27%; animation: ret-vuelo 24s linear infinite 11s; scale: .7; }
+@keyframes ret-vuelo { 0% { left: -5%; translate: 0 0; } 25% { translate: 0 -12px; } 50% { translate: 0 6px; } 75% { translate: 0 -8px; } 100% { left: 105%; translate: 0 0; } }
+.ciudad.amanecer .ciu-amanecer { opacity: 1; }
+.ciudad.amanecer .ciu-sol { transform: translateY(-6px); }
+.ciudad.amanecer .ciu-noche { filter: brightness(.6) saturate(.85); }
+.ciudad.amanecer .ciu-luz { filter: brightness(1.45) saturate(1.3); }
+@media (prefers-reduced-motion: reduce) { .ave, .ret-via-neon, .ret-bolsa { animation: none; } }

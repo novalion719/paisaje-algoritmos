@@ -20,6 +20,7 @@
     return {
       actividades: acts,
       avisoMostrado: false,
+      retos: { cielo: false, energia: false, siembra: false }, // secretos del paisaje (no puntúan)
       vistas: {},      // actividades cuya entrada animada ya se vio (solo ocurre la primera vez)
       secreto: false, // ya encontró a Nodo
       config: {
@@ -58,6 +59,7 @@
       base.avisoMostrado = !!(p && p.avisoMostrado);
       base.secreto = !!(p && p.secreto);
       if (p && p.vistas && typeof p.vistas === 'object') base.vistas = p.vistas;
+      if (p && p.retos && typeof p.retos === 'object') Object.keys(base.retos).forEach(function (k) { base.retos[k] = !!p.retos[k]; });
     } catch (e) { /* datos dañados: se parte de cero */ }
     return base;
   }
@@ -93,7 +95,17 @@
   }
 
   // Solo para el modo evaluador: fija un estado de progreso de demostración.
+  function retosHechos() {
+    return Object.keys(estado.retos).filter(function (k) { return estado.retos[k]; }).length;
+  }
+  function marcarReto(id) {
+    if (!(id in estado.retos) || estado.retos[id]) return false;
+    estado.retos[id] = true; guardar(); return true;
+  }
+
   function demo(modo) {
+    if (modo === 'ninguno') Object.keys(estado.retos).forEach(function (k) { estado.retos[k] = false; });
+    if (modo === 'retos') { Object.keys(estado.retos).forEach(function (k) { estado.retos[k] = true; }); guardar(); return; }
     IDS_TODAS.forEach(function (id) {
       var a = estado.actividades[id];
       a.hecha = false; a.estrellas = 0;
@@ -122,6 +134,8 @@
     get estado() { return estado; },
     IDS_OBLIGATORIAS: IDS_OBLIGATORIAS,
     IDS_TODAS: IDS_TODAS,
+    retosHechos: retosHechos,
+    marcarReto: marcarReto,
     MAX_ESTRELLAS: MAX_ESTRELLAS,
     guardar: guardar,
     hechas: hechas,

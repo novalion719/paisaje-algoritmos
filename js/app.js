@@ -265,6 +265,7 @@
       escena.appendChild(b);
     });
     Ciudad.actualizar();
+    if (window.Retos) Retos.actualizar();
     $('#meloAlgo').innerHTML = Marco.mascotaSVG(Almacen.obligatoriasHechas() >= Almacen.IDS_OBLIGATORIAS.length ? 'feliz' : 'normal');
     $('#textoProgreso').textContent =
       'Obligatorias: ' + Almacen.obligatoriasHechas() + ' de ' + Almacen.IDS_OBLIGATORIAS.length +
@@ -364,10 +365,11 @@
       if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(function () {});
     });
     $('#meloAlgo').addEventListener('click', function () { meloAlgo(consejoAlgo()); });
-    $('#algoAyuda').addEventListener('click', function () { meloAlgo('Cada edificio es un juego. Verde: necesarios. Azul y amarillo: extra. ' + consejoAlgo()); });
+    $('#algoAyuda').addEventListener('click', function () { meloAlgo('Cada edificio es un juego. Verde: necesarios. Azul y amarillo: extra. Hay secretos en el paisaje: mira el cielo, las calles y el mercado. ' + consejoAlgo()); });
     $('#algoCasa').addEventListener('click', function () { mostrar('inicio'); });
     $('#algoAjustes').addEventListener('click', function () { $('#btnAjustes').click(); });
     Ciudad.iniciar({ abrir: abrirActividad, melo: meloAlgo });
+    Retos.iniciar({ melo: meloAlgo });
     document.body.classList.add('modo-menu');
     $('#btnInicio').addEventListener('click', function () { mostrar('inicio'); });
     $('#btnLeer').addEventListener('click', function () { hablar(textoDePantalla(), true); });
