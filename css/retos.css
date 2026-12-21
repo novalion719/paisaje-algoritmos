@@ -41,8 +41,7 @@
 .ret-estacion .orbe { filter: drop-shadow(0 0 6px #fff6a0) drop-shadow(0 0 16px #ffd54a); animation: ret-parpadeo 1.8s ease-in-out infinite; }
 .ciudad.ret-energia .ret-estacion .haz { opacity: .95; }
 @keyframes ret-haz { 0%, 100% { opacity: .35; } 50% { opacity: .75; } }
-.ret-carro { filter: drop-shadow(0 0 4px rgba(255, 213, 74, .8)); }
-.ret-carro .farol { animation: ret-parpadeo 1.4s ease-in-out infinite; filter: drop-shadow(0 0 6px #ffe66b); }
+.ret-carro { filter: drop-shadow(0 0 3px rgba(127, 245, 255, .55)); }
 
 /* ----- La siembra ----- */
 .ret-parcela { position: absolute; width: 5.6%; aspect-ratio: 1; translate: -50% -50%; z-index: 3; }

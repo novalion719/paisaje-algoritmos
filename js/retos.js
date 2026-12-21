@@ -146,7 +146,7 @@
     { id: 'colina', desde: 'noroeste', en: [493, 260], pts: [[540, 240], [580, 216], [612, 190]] }
   ];
   var red = { n: [], ady: [], ramas: {}, inicio: 0, meta: 0, ruta: [], listo: false };
-  var carro = { n: 0, sig: null, rec: 0, dist: 0, x: 0, y: 0, dir: 1, objetivo: null, choques: 0, ultimoChoque: -1, auto: false, pausa: 0, el: null };
+  var carro = { n: 0, sig: null, rec: 0, dist: 0, x: 0, y: 0, dir: 1, objetivo: null, choques: 0, ultimoChoque: -1, auto: false, pausa: 0, el: null, ang: null, frame: -1, vista: null };
   var GAMA = { luz: '#7ff5ff', apagado: 'rgba(127,245,255,.28)' };
 
   function nodo(x, y) { red.n.push({ x: x, y: y }); red.ady.push([]); return red.n.length - 1; }
@@ -235,16 +235,27 @@
     var est = svg('g', { class: 'ret-estacion', transform: 'translate(' + m.x.toFixed(0) + ' ' + m.y.toFixed(0) + ')' });
     est.innerHTML = '<polygon class="haz" points="-9,-14 9,-14 46,-210 -46,-210" fill="url(#gHaz)"/><ellipse cx="0" cy="8" rx="30" ry="11" fill="#1c2a55" stroke="#7ff5ff" stroke-width="2"/><rect x="-20" y="-12" width="40" height="20" rx="3" fill="#33477f" stroke="#cfe6ff" stroke-width="1.6"/><polygon points="-24,-12 0,-30 24,-12" fill="#e5483a" stroke="#ffd0c8" stroke-width="1.6"/><rect x="-5" y="-4" width="10" height="12" rx="2" fill="#ffe66b"/><rect x="-2" y="-46" width="4" height="18" fill="#cfe6ff"/><circle class="orbe" cx="0" cy="-50" r="6" fill="#fff6a0"/>';
     rieles.appendChild(est); red.estacion = est;
-    // carrito
+    // carrito 3D low poly: 24 vistas (cada 15°) en una tira; se elige la que mira hacia donde avanza
     var c = svg('g', { class: 'ret-carro' });
-    c.innerHTML = '<g class="cuerpo"><rect x="-17" y="-13" width="34" height="17" rx="3" fill="#c9792b" stroke="#ffe7b0" stroke-width="1.6"/><rect x="-13" y="-17" width="26" height="6" rx="2" fill="#8d5a1e"/><circle cx="-10" cy="7" r="5" fill="#1c2340" stroke="#cdd6ff" stroke-width="1.4"/><circle cx="10" cy="7" r="5" fill="#1c2340" stroke="#cdd6ff" stroke-width="1.4"/><circle class="farol" cx="0" cy="-22" r="4.5" fill="#ffe66b"/><path d="M0 -17 L0 -20" stroke="#ffe7b0" stroke-width="2"/></g>';
+    c.innerHTML = '<ellipse cx="0" cy="7" rx="19" ry="6" fill="rgba(0,0,0,.28)"/><svg class="vista" x="-30" y="-34" width="60" height="60" viewBox="0 0 128 128" overflow="hidden"><image href="assets/ciudad/carrito.webp?v=6" width="3072" height="128"/></svg>';
+    carro.vista = c.querySelector('.vista');
     rieles.appendChild(c); carro.el = c;
   }
-  function posCarro() {
-    var a = red.n[carro.n], x = a.x, y = a.y;
-    if (carro.sig !== null) { var b = red.n[carro.sig], k = carro.dist ? carro.rec / carro.dist : 0; x = a.x + (b.x - a.x) * k; y = a.y + (b.y - a.y) * k; if (Math.abs(b.x - a.x) > 0.1) carro.dir = b.x > a.x ? 1 : -1; }
+  var ELEV = Math.sin(50 * Math.PI / 180);  // la ciudad se ve desde unos 50° de altura
+  function posCarro(dt) {
+    var a = red.n[carro.n], x = a.x, y = a.y, objetivo = null;
+    if (carro.sig !== null) {
+      var b = red.n[carro.sig], k = carro.dist ? carro.rec / carro.dist : 0; x = a.x + (b.x - a.x) * k; y = a.y + (b.y - a.y) * k;
+      objetivo = Math.atan2(-(b.y - a.y) / ELEV, b.x - a.x) * 180 / Math.PI;   // rumbo sobre el suelo
+    }
+    if (objetivo !== null) {
+      if (carro.ang === null || !dt) carro.ang = objetivo;
+      else { var d = ((objetivo - carro.ang + 540) % 360) - 180; carro.ang += d * Math.min(1, dt * 9); }
+    }
+    var ang = carro.ang === null ? 0 : ((carro.ang % 360) + 360) % 360, f = Math.round(ang / 15) % 24;
+    if (f !== carro.frame) { carro.frame = f; carro.vista.setAttribute('viewBox', (f * 128) + ' 0 128 128'); }
     carro.x = x; carro.y = y;
-    carro.el.setAttribute('transform', 'translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ') scale(' + carro.dir + ' 1)');
+    carro.el.setAttribute('transform', 'translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ')');
   }
   function iluminar(n) {
     Object.keys(red.ramas).forEach(function (k) {
@@ -268,7 +279,7 @@
       if (v >= falta) { v -= falta; carro.n = carro.sig; carro.sig = null; if (!carro.auto) iluminar(carro.n); }
       else { carro.rec += v; v = 0; }
     }
-    posCarro();
+    posCarro(dt);
   }
   function llegada() {
     var n = carro.n;
@@ -457,7 +468,7 @@
   window.Retos = {
     iniciar: function (a) {
       app = a; ciudad = $('#ciudad'); capa = $('#retosCapa'); cv = $('#retosCanvas'); cx = cv.getContext('2d'); rieles = $('#retosRieles');
-      construirRed(); carro.n = red.inicio; dibujarRieles(); posCarro();
+      construirRed(); carro.n = red.inicio; dibujarRieles(); posCarro(0);
       crearCielo(); crearSiembra();
       medir(); if (window.ResizeObserver) new ResizeObserver(medir).observe(cv); else window.addEventListener('resize', medir);
       ciudad.addEventListener('pointermove', apuntar);
