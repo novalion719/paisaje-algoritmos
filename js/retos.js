@@ -53,79 +53,98 @@
     escala = (cv.clientWidth || 1) / AN * dpr;
   }
 
-  /* ================= 1. EL CIELO ================= */
+  /* ================= 1. EL CIELO =================
+     Tres objetos lejanos cruzan el cielo de vez en cuando (estrella fugaz, ovni, globo). No parecen objetivos:
+     al tocar cada uno destella y se apaga dejando chispas; con los tres sale una ventana de descubrimiento. */
   var CIELO = {
-    estrella: { icono: '⭐', nombre: 'la estrella', color: '#ffe680', ancho: 78, dur: 6.5, per: 13, dir: 1, y0: 30, amp: 0, caida: 70, off: 1 },
-    ovni:     { icono: '🛸', nombre: 'el ovni', color: '#7dffb0', ancho: 96, dur: 15, per: 21, dir: -1, y0: 78, amp: 12, caida: 0, off: 5 },
-    globo:    { icono: '🎈', nombre: 'el globo', color: '#ff9a70', ancho: 70, dur: 26, per: 31, dir: 1, y0: 122, amp: 8, caida: 0, off: 12 }
+    estrella: { color: '#fff3c4', nombre: 'una estrella fugaz', dur: 3.4, per: 17, off: 5 },
+    ovni:     { color: '#9fffe0', nombre: 'un ovni', ancho: 58, dur: 26, per: 34, off: 9, dir: -1, y0: 64 },
+    globo:    { color: '#ffb08a', nombre: 'un globo', ancho: 30, dur: 46, per: 56, off: 16, dir: 1, y0: 114 }
   };
-  var cielo = { orden: [], paso: 0, objs: {}, guia: null, errores: 0, test: null };
-  var SPR = {
-    estrella: '<svg viewBox="0 0 120 60"><defs><linearGradient id="gEst" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff6c0"/></linearGradient></defs><path d="M2 37 L86 28 L86 38 Z" fill="url(#gEst)"/><polygon points="98,6 103,21 119,21 106,31 111,47 98,38 85,47 90,31 77,21 93,21" fill="#ffe680" stroke="#fff" stroke-width="2"/></svg>',
-    ovni: '<svg viewBox="0 0 120 80"><ellipse cx="60" cy="34" rx="23" ry="21" fill="#9ff3ff" fill-opacity=".85" stroke="#e9ffff" stroke-width="2"/><circle cx="60" cy="38" r="10" fill="#7dff9a"/><circle cx="56" cy="36" r="2.4" fill="#12301c"/><circle cx="64" cy="36" r="2.4" fill="#12301c"/><ellipse cx="60" cy="52" rx="54" ry="16" fill="#8b7fd6" stroke="#d6cfff" stroke-width="3"/><ellipse cx="60" cy="47" rx="50" ry="8" fill="#b9b0f4" opacity=".6"/><circle cx="22" cy="54" r="4.5" fill="#ffd54a"/><circle cx="44" cy="61" r="4.5" fill="#7dffb0"/><circle cx="76" cy="61" r="4.5" fill="#ff8fb0"/><circle cx="98" cy="54" r="4.5" fill="#ffd54a"/></svg>',
-    globo: '<svg viewBox="0 0 90 120"><path d="M45 4C10 4 0 42 22 70L68 70C90 42 80 4 45 4Z" fill="#ff7a59"/><path d="M45 4C28 12 26 50 34 70L56 70C64 50 62 12 45 4Z" fill="#ffd23f"/><path d="M45 4C40 20 40 50 42 70L48 70C50 50 50 20 45 4Z" fill="#7ee0ff"/><path d="M22 70L36 96M68 70L54 96M45 70L45 96" stroke="#7a4a1c" stroke-width="2"/><rect x="34" y="96" width="22" height="16" rx="3" fill="#a8672a" stroke="#ffe0b0" stroke-width="2"/></svg>'
-  };
+  var cielo = { objs: {} };
+  function azar(n) { var x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
   function crearCielo() {
-    cielo.orden = Object.keys(CIELO).sort(function () { return Math.random() - 0.5; });
-    cielo.paso = 0;
     Object.keys(CIELO).forEach(function (id) {
       var o = CIELO[id], b = document.createElement('button');
-      b.type = 'button'; b.className = 'ret-cielo ret-' + id; b.setAttribute('aria-label', 'Objeto del cielo: ' + o.nombre);
-      b.style.width = (o.ancho / AN * 100) + '%'; b.style.display = 'none';
-      b.innerHTML = SPR[id];
+      b.type = 'button'; b.className = 'ret-cielo ret-' + id; b.setAttribute('aria-label', 'Algo en el cielo: ' + o.nombre);
+      b.style.display = 'none';
+      if (id === 'estrella') b.style.width = (78 / AN * 100) + '%';
+      else {
+        b.style.width = ((o.ancho + 34) / AN * 100) + '%';
+        b.innerHTML = '<img alt="" src="assets/ciudad/' + id + '.webp" style="width:' + (o.ancho / (o.ancho + 34) * 100) + '%">';
+      }
       b.addEventListener('click', function () { tocarCielo(id); });
       capa.appendChild(b);
-      cielo.objs[id] = { el: b, quitado: false, x: 0, y: 0, fijo: null };
+      cielo.objs[id] = { el: b, quitado: false, x: 0, y: 0, vx: 0, fijo: null, apagando: 0 };
     });
-    var g = document.createElement('div');
-    g.className = 'ret-guia'; g.hidden = true;
-    g.innerHTML = '<span class="t">Secuencia del cielo</span>' + cielo.orden.map(function (id) { return '<span class="slot" data-id="' + id + '">' + CIELO[id].icono + '</span>'; }).join('<span class="fl">➜</span>');
-    capa.appendChild(g); cielo.guia = g;
   }
-  function moverCielo(t) {
+  function moverCielo(t, dt) {
     Object.keys(cielo.objs).forEach(function (id) {
-      var ob = cielo.objs[id], o = CIELO[id];
+      var ob = cielo.objs[id], o = CIELO[id], x, y, u, ciclo;
       if (ob.quitado) return;
-      var x, y;
-      if (ob.fijo) { x = ob.fijo[0]; y = ob.fijo[1]; }
-      else {
-        var u = (((t / 1000) + o.off) % o.per) / o.dur;
-        if (u > 1) { ob.el.style.display = 'none'; return; }
-        x = o.dir > 0 ? -o.ancho + u * (AN + 2 * o.ancho) : AN + o.ancho - u * (AN + 2 * o.ancho);
-        y = o.y0 + o.caida * u + o.amp * Math.sin(u * 14);
-        if (id === 'ovni') x += Math.sin(u * 40) * 6;
+      var seg = (t / 1000) + o.off;
+      ciclo = Math.floor(seg / o.per); u = (seg - ciclo * o.per) / o.dur;
+      if (ob.fijo) { x = ob.fijo[0]; y = ob.fijo[1]; u = 0.5; }
+      else if (u < 0 || u > 1) { if (!ob.apagando) ob.el.style.display = 'none'; return; }
+      else if (id === 'estrella') {
+        // trayectoria diagonal distinta en cada pasada
+        var sentido = azar(ciclo) < 0.5 ? 1 : -1, x0 = sentido > 0 ? 80 + azar(ciclo + 1) * 500 : 1260 - azar(ciclo + 1) * 500, y0 = 6 + azar(ciclo + 2) * 30;
+        x = x0 + sentido * u * 520; y = y0 + u * (60 + azar(ciclo + 3) * 40);
+      } else if (id === 'ovni') {
+        // flota, se desvía y se detiene un momento, como algo que vigila
+        var avance = u < 0.42 ? u * 0.9 : (u < 0.55 ? 0.378 + (u - 0.42) * 0.12 : 0.394 + (u - 0.55) * 1.35);
+        x = AN + 40 - Math.min(1, avance) * (AN + 80) + 38 * Math.sin(u * 6.5); y = o.y0 + 15 * Math.sin(u * 10) + 8 * Math.sin(u * 23);
+      } else {
+        x = -20 + u * (AN + 40); y = o.y0 + 6 * Math.sin(u * 22) - 10 * Math.sin(u * 3.1);
       }
-      ob.x = x; ob.y = y;
+      ob.vx = dt ? (x - ob.x) / dt : 0; ob.x = x; ob.y = y;
       ob.el.style.display = '';
       ob.el.style.left = (x / AN * 100) + '%'; ob.el.style.top = (y / AL * 100) + '%';
+      if (id === 'ovni') ob.el.style.rotate = Math.max(-9, Math.min(9, ob.vx * 0.05)) + 'deg';
+      if (id === 'estrella' && cfg().animaciones) {
+        // cabeza brillante y cola de chispas
+        parts.push({ x: x, y: y, vx: 0, vy: 0, vida: 0.06, edad: 0, r: 3.6, c: '#ffffff', g: 0 });
+        for (var k = 0; k < 3; k++) parts.push({ x: x - (Math.random() - 0.5) * 3, y: y + (Math.random() - 0.5) * 3, vx: (Math.random() - 0.5) * 14, vy: 6 + Math.random() * 12, vida: 0.7 + Math.random() * 0.6, edad: 0, r: 0.8 + Math.random() * 1.9, c: Math.random() < 0.5 ? '#fff3c4' : '#a8d4ff', g: 0 });
+      }
+    });
+    // el objeto tocado se apaga durante unos 3 segundos soltando chispas
+    Object.keys(cielo.objs).forEach(function (id) {
+      var ob = cielo.objs[id];
+      if (!ob.apagando) return;
+      var ms = t - ob.apagando;
+      if (ms < 3000) {
+        ob.x += ob.vx * dt * 0.3;
+        for (var k = 0; k < 2; k++) parts.push({ x: ob.x + (Math.random() - 0.5) * 26, y: ob.y + (Math.random() - 0.5) * 16, vx: (Math.random() - 0.5) * 30, vy: -4 - Math.random() * 20, vida: 0.9 + Math.random() * 1.3, edad: 0, r: 0.8 + Math.random() * 2.2, c: CIELO[id].color, g: 8 });
+        ob.el.style.left = (ob.x / AN * 100) + '%';
+      } else { ob.el.style.display = 'none'; ob.apagando = 0; ob.quitado = true; }
     });
   }
   function tocarCielo(id) {
     if (hecho('cielo')) return;
     var ob = cielo.objs[id], o = CIELO[id];
-    cielo.guia.hidden = false;
-    if (cielo.orden[cielo.paso] === id) {
-      // acierto: destello y chispas que se apagan en unos 3 segundos
-      ob.quitado = true; ob.el.style.display = 'none';
-      var cxp = ob.x, cyp = ob.y + 20;
-      estallido(cxp, cyp, o.color, 46);
-      var f = document.createElement('div'); f.className = 'ret-destello'; f.style.cssText = pct(cxp, cyp) + '--c:' + o.color; capa.appendChild(f);
-      setTimeout(function () { f.remove(); }, 900);
-      Sonidos.efecto(id, cfg());
-      var slot = cielo.guia.querySelector('[data-id="' + id + '"]'); slot.classList.add('ok');
-      cielo.paso++;
-      if (cielo.paso >= cielo.orden.length) {
-        setTimeout(function () { cielo.guia.hidden = true; }, 1600);
-        completar('cielo', '¡Lo lograste! Ahora caen estrellas fugaces en el cielo.');
-      } else melo('¡Muy bien! Ahora toca ' + CIELO[cielo.orden[cielo.paso]].nombre + '.');
-    } else {
-      // otro orden: no cuenta
-      cielo.errores++;
-      ob.el.classList.remove('mal'); void ob.el.offsetWidth; ob.el.classList.add('mal');
-      var sl = cielo.guia.querySelector('[data-id="' + cielo.orden[cielo.paso] + '"]'); sl.classList.remove('pide'); void sl.offsetWidth; sl.classList.add('pide');
-      Sonidos.efecto('error', cfg());
-      if (cielo.errores % 2 === 1) melo('Ese todavía no. Mira la secuencia de arriba: ahora toca ' + CIELO[cielo.orden[cielo.paso]].nombre + '.');
+    if (ob.apagando || ob.quitado) return;
+    ob.apagando = performance.now();
+    ob.el.style.pointerEvents = 'none'; ob.el.style.transition = 'opacity 3s linear'; ob.el.style.opacity = '0';
+    estallido(ob.x, ob.y, o.color, 40);
+    var f = document.createElement('div'); f.className = 'ret-destello'; f.style.cssText = pct(ob.x, ob.y) + '--c:' + o.color; capa.appendChild(f);
+    setTimeout(function () { f.remove(); }, 900);
+    Sonidos.efecto(id, cfg());
+    Almacen.hallazgo('cielo', id);
+    if (Almacen.estado.hallazgos.cielo.length >= Object.keys(CIELO).length) {
+      setTimeout(function () { completar('cielo', null, { icono: '🌠', titulo: '¡Descubriste algo!', texto: 'Encontraste los 3 objetos del cielo: una estrella fugaz, un ovni y un globo. Ahora la noche está llena de estrellas fugaces.' }); }, 1300);
     }
+  }
+  // Ventana de notificación de un descubrimiento
+  function aviso(v) {
+    var d = document.createElement('div');
+    d.className = 'ret-aviso'; d.setAttribute('role', 'alertdialog'); d.setAttribute('aria-label', v.titulo);
+    d.innerHTML = '<div class="caja"><div class="ico">' + v.icono + '</div><h3>' + v.titulo + '</h3><p>' + v.texto + '</p><button type="button" class="btn principal">Continuar</button></div>';
+    document.body.appendChild(d);
+    var b = d.querySelector('button');
+    function cerrar() { d.classList.add('sale'); setTimeout(function () { d.remove(); }, 350); document.removeEventListener('keydown', tecla); }
+    function tecla(e) { if (e.key === 'Escape' || e.key === 'Enter') cerrar(); }
+    b.addEventListener('click', cerrar); document.addEventListener('keydown', tecla); b.focus();
+    Sonidos.efecto('carga', cfg());
   }
   function nuevaLluvia() {
     lluvia.push({ x: 150 + Math.random() * (AN + 100), y: -10, v: 300 + Math.random() * 260, l: 90 + Math.random() * 120, a: 0.8 + Math.random() * 0.2, r: 1.1 + Math.random() * 1.6 });
@@ -327,71 +346,97 @@
     }
   }
 
-  /* ================= 3. LA SIEMBRA: arrastrar semillas ================= */
-  var SEMILLAS = [
-    { id: 'tomate', icono: '🍅', adulto: '🍅', bolsa: [455, 712], parcela: [1232, 236] },
-    { id: 'zanahoria', icono: '🥕', adulto: '🥕', bolsa: [528, 716], parcela: [1276, 312] },
-    { id: 'maiz', icono: '🌽', adulto: '🌽', bolsa: [600, 712], parcela: [1214, 374] }
-  ];
-  var siembra = { puestas: 0, arrastre: null };
+  /* ================= 3. LA SIEMBRA: llevar el cajón con cuidado =================
+     El cajón con frutas se arrastra despacio. Si lo mueves bruscamente fuera del campo, se cae todo y se pierde.
+     Solo en el campo (marcado con carteles) hay que sacudirlo con fuerza para sembrar. */
+  var HOME = { x: 520, y: 716 };
+  var ZONA = { x: 1240, y: 300, r: 108 };
+  var V_DERRAME = 700, V_SACUDIR = 650;   // velocidad del puntero en px de la imagen por segundo
+  var PARCELAS = [[1232, 236], [1276, 312], [1214, 374]];
+  var LETREROS = [[1190, 392], [1314, 352], [1300, 214]];
+  var FRUTAS = ['🍅', '🥕', '🌽', '🍅', '🌽'];
+  var siembra = { x: HOME.x, y: HOME.y, tx: HOME.x, ty: HOME.y, v: 0, arr: null, sac: 0, ultimo: null, hecha: false, derrames: 0, el: null, parcelas: [], letreros: [] };
+  var frutas = [];
   function crearSiembra() {
-    SEMILLAS.forEach(function (s) {
-      var p = document.createElement('div');
-      p.className = 'ret-parcela'; p.setAttribute('data-id', s.id); p.style.cssText = pct(s.parcela[0], s.parcela[1]);
-      p.innerHTML = '<span class="aro"></span><span class="sim">' + s.icono + '</span>';
-      capa.appendChild(p); s.elParcela = p;
-      var b = document.createElement('button');
-      b.type = 'button'; b.className = 'ret-bolsa'; b.setAttribute('data-id', s.id); b.setAttribute('aria-label', 'Bolsa de semillas de ' + s.id);
-      b.style.cssText = pct(s.bolsa[0], s.bolsa[1]);
-      b.innerHTML = '<svg viewBox="0 0 50 60"><path d="M8 14 L42 14 L46 56 L4 56 Z" fill="#c8964f" stroke="#ffe3b0" stroke-width="2"/><path d="M8 14 L14 4 L36 4 L42 14 Z" fill="#a8742f" stroke="#ffe3b0" stroke-width="2"/><circle cx="25" cy="36" r="13" fill="#fff6e0"/></svg><span class="sim">' + s.icono + '</span>';
-      b.addEventListener('pointerdown', function (e) { empezarArrastre(e, s, b); });
-      capa.appendChild(b); s.elBolsa = b;
+    LETREROS.forEach(function (p) {
+      var l = document.createElement('div'); l.className = 'ret-letrero'; l.style.cssText = pct(p[0], p[1]);
+      l.innerHTML = '<svg viewBox="0 0 40 52"><rect x="18" y="22" width="4" height="30" fill="#7a4a1c"/><rect x="3" y="5" width="34" height="22" rx="3" fill="#c8964f" stroke="#ffe3b0" stroke-width="2"/><path d="M13 22 q7 -3 14 0 M20 22 v-8 M20 17 q-5 -5 -9 -2 q4 5 9 2 M20 17 q5 -5 9 -2 q-4 5 -9 2" fill="none" stroke="#2f8a3a" stroke-width="2.2" stroke-linecap="round"/></svg>';
+      capa.appendChild(l); siembra.letreros.push(l);
     });
+    PARCELAS.forEach(function (p, i) {
+      var e = document.createElement('div'); e.className = 'ret-parcela'; e.style.cssText = pct(p[0], p[1]);
+      e.innerHTML = '<span class="aro"></span><span class="sim">🌱</span>'; capa.appendChild(e); siembra.parcelas.push(e);
+    });
+    var c = document.createElement('button'); c.type = 'button'; c.className = 'ret-caja'; c.setAttribute('aria-label', 'Cajón con frutas y semillas: arrástralo despacio');
+    c.innerHTML = '<img alt="" src="assets/ciudad/caja.webp">';
+    c.style.left = (HOME.x / AN * 100) + '%'; c.style.top = (HOME.y / AL * 100) + '%';
+    c.addEventListener('pointerdown', empezarArrastre);
+    capa.appendChild(c); siembra.el = c;
   }
-  function empezarArrastre(e, s, b) {
-    if (hecho('siembra') || s.puesta) return;
+  function empezarArrastre(e) {
+    if (hecho('siembra') || siembra.hecha || siembra.arr) return;
     e.preventDefault();
     var p = aBase(e);
-    siembra.arrastre = { s: s, b: b, dx: s.bolsa[0] - p.x, dy: s.bolsa[1] - p.y };
-    b.classList.add('lleva'); b.setPointerCapture && b.setPointerCapture(e.pointerId);
-    Sonidos.efecto('semilla', cfg());
+    siembra.arr = { dx: siembra.x - p.x, dy: siembra.y - p.y };
+    siembra.ultimo = { x: p.x, y: p.y, t: performance.now() }; siembra.v = 0; siembra.sac = 0;
+    siembra.el.classList.add('lleva'); try { siembra.el.setPointerCapture(e.pointerId); } catch (er) {}
   }
+  function enZona(x, y) { return Math.hypot(x - ZONA.x, y - ZONA.y) < ZONA.r; }
   function mueveArrastre(e) {
-    var a = siembra.arrastre; if (!a) return;
-    var p = aBase(e); a.b.style.left = ((p.x + a.dx) / AN * 100) + '%'; a.b.style.top = ((p.y + a.dy) / AL * 100) + '%';
-    a.x = p.x + a.dx; a.y = p.y + a.dy;
-    SEMILLAS.forEach(function (s) { var c = Math.hypot((a.x) - s.parcela[0], (a.y) - s.parcela[1]) < 46; s.elParcela.classList.toggle('cerca', c && !s.puesta); });
+    var a = siembra.arr; if (!a) return;
+    var p = aBase(e), ahora = performance.now(), u = siembra.ultimo;
+    var dt = Math.max(0.006, Math.min(0.1, (ahora - u.t) / 1000)), inst = Math.hypot(p.x - u.x, p.y - u.y) / dt;
+    siembra.ultimo = { x: p.x, y: p.y, t: ahora };
+    siembra.v = 0.45 * siembra.v + 0.55 * inst;
+    siembra.tx = p.x + a.dx; siembra.ty = p.y + a.dy;
+    var dentro = enZona(siembra.tx, siembra.ty);
+    siembra.letreros.forEach(function (l) { l.classList.toggle('cerca', dentro); });
+    if (!dentro && siembra.v > V_DERRAME) { derramar(); return; }
+    if (dentro && siembra.v > V_SACUDIR) { siembra.sac += dt; if (siembra.sac > 0.4) sembrar(); }
   }
   function sueltaArrastre() {
-    var a = siembra.arrastre; if (!a) return;
-    siembra.arrastre = null;
-    a.b.classList.remove('lleva');
-    SEMILLAS.forEach(function (s) { s.elParcela.classList.remove('cerca'); });
-    var sobre = SEMILLAS.filter(function (s) { return !s.puesta && Math.hypot(a.x - s.parcela[0], a.y - s.parcela[1]) < 50; })[0];
-    if (sobre && sobre === a.s) {
-      a.s.puesta = true; a.b.style.display = 'none';
-      a.s.elParcela.classList.add('plantada');
-      a.s.elParcela.querySelector('.sim').textContent = '🌱';
-      estallido(a.s.parcela[0], a.s.parcela[1], '#9dff8a', 16);
+    if (!siembra.arr) return;
+    siembra.arr = null; siembra.v = 0; siembra.el.classList.remove('lleva');
+    siembra.letreros.forEach(function (l) { l.classList.remove('cerca'); });
+  }
+  function lanzarFrutas(x, y, n, opciones) {
+    for (var i = 0; i < n; i++) frutas.push({ ch: FRUTAS[i % FRUTAS.length], x: x + (Math.random() - 0.5) * 20, y: y - 10 - Math.random() * 14,
+      vx: (Math.random() - 0.5) * (opciones.dispersion || 360), vy: -(opciones.salto || 160) - Math.random() * 220, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 10,
+      suelo: (opciones.suelo || y + 36) + (Math.random() - 0.5) * 14, edad: 0, vida: opciones.vida || 2.2, rebotes: 0 });
+    despertar();
+  }
+  function derramar() {
+    siembra.derrames++;
+    lanzarFrutas(siembra.x, siembra.y, 14, { dispersion: 380 });
+    siembra.arr = null; siembra.v = 0; siembra.el.classList.remove('lleva'); siembra.el.style.display = 'none';
+    siembra.letreros.forEach(function (l) { l.classList.remove('cerca'); });
+    Sonidos.efecto('error', cfg());
+    if (siembra.derrames === 1 || siembra.derrames % 3 === 0) melo('¡Se cayó todo! Lleva el cajón despacito.');
+    setTimeout(function () {
+      siembra.x = siembra.tx = HOME.x; siembra.y = siembra.ty = HOME.y;
+      siembra.el.style.left = (HOME.x / AN * 100) + '%'; siembra.el.style.top = (HOME.y / AL * 100) + '%'; siembra.el.style.rotate = '0deg';
+      siembra.el.style.display = ''; siembra.el.classList.remove('reaparece'); void siembra.el.offsetWidth; siembra.el.classList.add('reaparece');
+    }, 1500);
+  }
+  function sembrar() {
+    siembra.hecha = true; siembra.arr = null; siembra.el.classList.remove('lleva'); siembra.el.style.display = 'none';
+    siembra.letreros.forEach(function (l) { l.classList.remove('cerca'); });
+    PARCELAS.forEach(function (p) { lanzarFrutas(p[0] + (Math.random() - 0.5) * 20, p[1] - 90, 5, { dispersion: 60, salto: 0, suelo: p[1] + 8, vida: 1.5 }); });
+    Sonidos.efecto('semilla', cfg());
+    setTimeout(function () {
+      siembra.parcelas.forEach(function (e, i) { setTimeout(function () { e.classList.add('plantada'); estallido(PARCELAS[i][0], PARCELAS[i][1], '#9dff8a', 14); }, i * 220); });
       Sonidos.efecto('planta', cfg());
-      siembra.puestas++;
-      if (siembra.puestas >= SEMILLAS.length) completar('siembra', '¡Los cultivos florecieron y salieron luciérnagas!');
-      else melo('¡Bien sembrado! Faltan ' + (SEMILLAS.length - siembra.puestas) + '.');
-    } else {
-      // parcela equivocada o suelta en cualquier parte: la bolsa vuelve y no pasa nada
-      if (sobre) { sobre.elParcela.classList.remove('mal'); void sobre.elParcela.offsetWidth; sobre.elParcela.classList.add('mal'); melo('Esa parcela es de otra semilla. Mira el dibujo.'); }
-      Sonidos.efecto('error', cfg());
-      a.b.style.left = (a.s.bolsa[0] / AN * 100) + '%'; a.b.style.top = (a.s.bolsa[1] / AL * 100) + '%';
-      a.b.classList.add('vuelve'); setTimeout(function () { a.b.classList.remove('vuelve'); }, 400);
-    }
+    }, 1300);
+    setTimeout(function () { completar('siembra', '¡Sembraste el campo! Los cultivos florecieron y salieron luciérnagas.'); }, 2700);
   }
   function estadoSiembra() {
     var h = hecho('siembra');
     ciudad.classList.toggle('ret-siembra', h);
-    if (h) SEMILLAS.forEach(function (s) {
-      s.puesta = true; s.elBolsa.style.display = 'none';
-      s.elParcela.classList.add('plantada', 'florecida'); s.elParcela.querySelector('.sim').textContent = s.adulto;
-    });
+    if (h) {
+      siembra.hecha = true; siembra.el.style.display = 'none';
+      siembra.letreros.forEach(function (l) { l.style.display = 'none'; });
+      siembra.parcelas.forEach(function (e, i) { e.classList.add('plantada', 'florecida'); e.querySelector('.sim').textContent = ['🍅', '🥕', '🌽'][i]; });
+    }
     if (h && !luciernagas.length) for (var i = 0; i < 26; i++) luciernagas.push({ x: 1120 + Math.random() * 210, y: 180 + Math.random() * 230, fase: Math.random() * 6.28, v: 6 + Math.random() * 12, ang: Math.random() * 6.28, r: 1 + Math.random() * 1.6 });
   }
 
@@ -407,11 +452,11 @@
     }
     if (window.Ciudad) Ciudad.actualizar();
   }
-  function completar(id, mensaje) {
+  function completar(id, mensaje, ventana) {
     if (!Almacen.marcarReto(id)) return;
     if (id === 'cielo') ciudad.classList.add('ret-cielo-hecho');
     if (id === 'siembra') estadoSiembra();
-    melo(mensaje);
+    if (ventana) aviso(ventana); else if (mensaje) melo(mensaje);
     resultado();
   }
 
@@ -421,7 +466,8 @@
     var pant = $('#pantalla-algoritmos');
     if (!pant || pant.hidden) { activo = false; return; }
     var dt = Math.min(0.05, Math.max(0.001, (t - ultimo) / 1000)); ultimo = t;
-    if (!hecho('cielo')) moverCielo(t);
+    if (!hecho('cielo')) moverCielo(t, dt);
+    moverCajon(dt);
     moverCarro(dt);
     // dibujo
     cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, cv.width, cv.height);
@@ -459,8 +505,31 @@
         cx.globalAlpha = b; cx.drawImage(sprite('#d6ff6b'), l.x * escala - d / 2, l.y * escala - d / 2, d, d);
       });
     }
+    // frutas que caen del cajón (con rebote y desvanecimiento)
+    cx.globalCompositeOperation = 'source-over';
+    var fv = [];
+    frutas.forEach(function (f) {
+      f.edad += dt; if (f.edad >= f.vida) return;
+      f.vy += 900 * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.rot += f.vr * dt;
+      if (f.y > f.suelo) { f.y = f.suelo; if (f.rebotes < 2) { f.vy = -f.vy * 0.38; f.vx *= 0.6; f.rebotes++; } else { f.vy = 0; f.vx *= 0.8; f.vr *= 0.8; } }
+      cx.globalAlpha = Math.min(1, (f.vida - f.edad) / 0.5);
+      cx.save(); cx.translate(f.x * escala, f.y * escala); cx.rotate(f.rot); cx.font = Math.round(22 * escala) + 'px serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(f.ch, 0, 0); cx.restore();
+      fv.push(f);
+    });
+    frutas = fv;
     cx.globalAlpha = 1;
     requestAnimationFrame(paso);
+  }
+  // el cajón sigue al puntero con un poco de inercia y se balancea; la velocidad se va apagando si el puntero se detiene
+  function moverCajon(dt) {
+    if (!siembra.arr) return;
+    siembra.v *= Math.pow(0.04, dt);
+    siembra.sac = Math.max(0, siembra.sac - dt * 0.6);
+    var k = Math.min(1, 15 * dt), dx = siembra.tx - siembra.x;
+    siembra.x += dx * k; siembra.y += (siembra.ty - siembra.y) * k;
+    var tembl = Math.min(1.3, siembra.v / V_DERRAME) * 5 * Math.sin(performance.now() / 55);
+    siembra.el.style.left = (siembra.x / AN * 100) + '%'; siembra.el.style.top = (siembra.y / AL * 100) + '%';
+    siembra.el.style.rotate = (Math.max(-20, Math.min(20, dx * 0.6)) + tembl).toFixed(1) + 'deg';
   }
   function despertar() { if (activo || !cv) return; activo = true; ultimo = performance.now(); requestAnimationFrame(paso); }
 
@@ -477,7 +546,7 @@
       document.addEventListener('pointerup', sueltaArrastre);
       document.addEventListener('pointercancel', sueltaArrastre);
       window.__retos = {
-        cielo: cielo, carro: carro, red: red, siembra: siembra, SEMILLAS: SEMILLAS, CIELO: CIELO,
+        cielo: cielo, carro: carro, red: red, siembra: siembra, CIELO: CIELO, ZONA: ZONA, HOME: HOME, frutas: function () { return frutas; },
         fijar: function (id, x, y) { cielo.objs[id].fijo = [x, y]; },
         nodoCerca: function (x, y) { var m = 0, md = 1e9; red.n.forEach(function (p, i) { var d = Math.hypot(p.x - x, p.y - y); if (d < md) { md = d; m = i; } }); return m; }
       };
@@ -485,7 +554,9 @@
     actualizar: function () {
       if (!ciudad) return;
       estadoEnergia(false); estadoSiembra();
-      if (hecho('cielo')) { ciudad.classList.add('ret-cielo-hecho'); Object.keys(cielo.objs).forEach(function (k) { cielo.objs[k].quitado = true; cielo.objs[k].el.style.display = 'none'; }); }
+      var vistos = Almacen.estado.hallazgos.cielo;
+      Object.keys(cielo.objs).forEach(function (k) { if (hecho('cielo') || vistos.indexOf(k) >= 0) { cielo.objs[k].quitado = true; cielo.objs[k].el.style.display = 'none'; } });
+      if (hecho('cielo')) ciudad.classList.add('ret-cielo-hecho');
       var n = Almacen.retosHechos(), t = $('#textoSecretos');
       if (t) { t.hidden = n === 0; t.textContent = '✨ Secretos del paisaje: ' + n + ' de 3'; }
       ciudad.classList.toggle('amanecer', n >= 3);
