@@ -343,6 +343,7 @@
   }
 
   /* ---------- Refrescar todo ---------- */
+  window.Refrescar = function () { refrescar(); };
   function refrescar() {
     renderInicio();
     renderAlgoritmos();
@@ -376,6 +377,7 @@
     Meteoros.iniciar();
     Carros.iniciar({ melo: meloAlgo });
     Torre.iniciar({ melo: meloAlgo });
+    Escenarios.iniciar();
     document.body.classList.add('modo-menu');
     $('#btnInicio').addEventListener('click', function () { mostrar('inicio'); });
     $('#btnLeer').addEventListener('click', function () { hablar(textoDePantalla(), true); });

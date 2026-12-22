@@ -110,3 +110,23 @@
 .car-obj.principal { translate: -50% calc(-50% - 15%); }
 .car-obj.fijo { pointer-events: none !important; cursor: default; z-index: 5; }
 .car-obj.fijo img { filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .6)); }
+
+/* ===== Detrás de los edificios: silueta resaltada; al seleccionar pasa al frente ===== */
+#carrosAtras { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+#carrosAtras .car-obj { pointer-events: none !important; }
+#siluetasCanvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none !important; }
+#carrosCapa > .car-obj { pointer-events: none !important; }
+.car-hit { position: absolute; width: 5.4%; aspect-ratio: 1.15; translate: -50% -62%; cursor: grab; touch-action: none; z-index: 8; background: transparent; }
+.car-hit.lleva { cursor: grabbing; }
+
+/* ===== Panel de escenarios: queda en un costado y deja ver el mapa ===== */
+#algoEsc { width: clamp(52px, 9.5vmin, 88px); aspect-ratio: 1; border-radius: 50%; border: 5px solid #fff; background: #b04a8a; font-size: clamp(1.4rem, 4.4vmin, 2.4rem); cursor: pointer; box-shadow: 0 5px 0 rgba(0, 0, 0, .25); }
+#panelEsc { position: fixed; left: 1.2vmin; top: 9.5vmin; width: min(212px, 24vw); max-height: calc(100vh - 25vmin); overflow: auto; z-index: 70; background: rgba(6, 12, 34, .88); border: 2px solid #b04a8a; border-radius: 14px; padding: .4rem .5rem .6rem; color: #fff; font-size: .78rem; -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+#panelEsc[hidden] { display: none; }
+#panelEsc .pe-cab { display: flex; justify-content: space-between; align-items: center; margin-bottom: .2rem; font-size: .95rem; }
+#panelEsc .pe-x { background: transparent; border: 0; color: #fff; font-size: 1rem; cursor: pointer; }
+#panelEsc .pe-grupo { display: flex; flex-direction: column; gap: .25rem; margin-top: .45rem; }
+#panelEsc .pe-tit { color: #ffd27a; font-weight: bold; font-size: .72rem; text-transform: uppercase; letter-spacing: .03em; }
+#panelEsc button[data-g] { text-align: left; background: #16265c; color: #fff; border: 1px solid #3b55a8; border-radius: 8px; padding: .28rem .5rem; font-size: .78rem; cursor: pointer; }
+#panelEsc button[data-g]:hover { background: #2a4fc0; }
+#panelEsc input[type=range] { width: 100%; }

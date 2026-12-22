@@ -90,7 +90,7 @@
     // Intensidad por defecto de cada edificio según sus estrellas (5 estrellas = máximo)
     Particulas.configurar(Array.prototype.map.call(document.querySelectorAll('#escena .ficha'), function (el) {
       var d = est.actividades[el.getAttribute('data-id')];
-      return { id: el.getAttribute('data-id'), el: el, base: d.hecha ? Math.min(1, d.estrellas / Almacen.MAX_ESTRELLAS) : 0, color: NEON[tipoDe(el)] };
+      return { id: el.getAttribute('data-id'), el: el, base: d.hecha ? Math.min(1, d.estrellas / 3) : 0, color: NEON[tipoDe(el)] };
     }), animar());
   }
 

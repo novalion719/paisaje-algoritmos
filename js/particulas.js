@@ -78,13 +78,16 @@
       if (animar && e.sobre) e.nivel = Math.min(1, e.nivel + dt / SUBIDA);
       else e.nivel = Math.max(0, e.nivel - dt / BAJADA);
       var eff = animar ? Math.max(e.base, e.nivel) : e.base;
-      if (Math.abs(eff - e.eff) > 0.004) { e.eff = eff; if (e.el) e.el.style.setProperty('--i', eff.toFixed(3)); }
+      // resplandor: sube en medio segundo al pasar el ratón y baja despacio al quitarlo; sin estrellas empiezan apagados
+      e.glowH = Math.max(0, Math.min(1, (e.glowH || 0) + (e.sobre ? dt / 0.5 : -dt / 1.4)));
+      var luz = Math.max(e.base, e.glowH); if (luz < 0.003) luz = 0;
+      if (Math.abs(luz - e.eff) > 0.004) { e.eff = luz; if (e.el) e.el.style.setProperty('--i', luz.toFixed(3)); }
       if (animar && eff > 0.001) {
         e.acum += TASA_MAX * eff * dt;
         while (e.acum >= 1) { e.acum -= 1; aparecer(id, e, false); }
         algo = true;
       }
-      if (e.nivel > 0 || e.sobre) algo = true;
+      if (e.nivel > 0 || e.sobre || e.glowH > 0) algo = true;
     });
     // Física suave: sube con ligera aceleración, ondula de lado a lado y se apaga
     cx.setTransform(1, 0, 0, 1, 0, 0);
@@ -130,7 +133,7 @@
       lista.forEach(function (o) {
         var e = em[o.id] || (em[o.id] = { sobre: false, nivel: 0, acum: 0, eff: -1 });
         e.el = o.el; e.base = o.base; e.color = o.color;
-        var eff = animar ? Math.max(e.base, e.nivel) : e.base;
+        var eff = Math.max(e.base, e.glowH || 0);
         e.eff = eff; if (e.el) e.el.style.setProperty('--i', eff.toFixed(3));
       });
       medir(); despertar();

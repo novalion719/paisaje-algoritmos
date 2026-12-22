@@ -9,7 +9,7 @@
 (function () {
   'use strict';
   var AN = 1344, AL = 756, ELEV = Math.sin(50 * Math.PI / 180);
-  var ciudad = null, capa = null, lineas = null, fx = null, activo = false, ultimo = 0, sinConsejo = true;
+  var capaAtras = null, cvSil = null, cxSil = null, escSil = 1, fondoSil = null, tiras = {}, ciudad = null, capa = null, lineas = null, fx = null, activo = false, ultimo = 0, sinConsejo = true;
   var DIST_VEH = 40, R_OBST = 24, VEL = 320;
   function $(s) { return document.querySelector(s); }
   function H() { return Almacen.estado.historia; }
@@ -104,11 +104,12 @@
     el.className = 'car-obj coche' + (tipo === 'principal' ? ' principal' : ''); el.setAttribute('data-id', id); el.style.width = pct(62, AN);
     el.setAttribute('aria-label', tipo === 'principal' ? 'Carro de mina con cristal: arrástralo por las vías hasta cada edificio' : 'Carro ' + id + ': arrástralo por la calle');
     capa.appendChild(el);
-    var v = { id: id, tipo: tipo, n: n, sig: null, rec: 0, dist: 0, x: red.n[n].x, y: red.n[n].y, ang: null, el: el, puntero: null, camino: [], fijo: false, roto: false, frame: -1, spr: '' };
+    var hit = document.createElement('div'); hit.className = 'car-hit'; hit.setAttribute('data-id', id); capa.appendChild(hit);
+    var v = { hit: hit, id: id, tipo: tipo, n: n, sig: null, rec: 0, dist: 0, x: red.n[n].x, y: red.n[n].y, ang: null, el: el, puntero: null, camino: [], fijo: false, roto: false, frame: -1, spr: '' };
     veh[id] = v;
     if (tipo !== 'principal') { el.style.backgroundImage = 'url(assets/ciudad/coche-' + id + '.webp)'; v.spr = 'coche-' + id; }
     ponerFrame(v, rumboNodo(n)); v.ang = v.frame * 15; posV(v, 0);
-    el.addEventListener('pointerdown', function (e) { empezar(e, v); });
+    hit.addEventListener('pointerdown', function (e) { empezar(e, v); });
     return v;
   }
   function refrescarSprite() {
@@ -124,7 +125,7 @@
     if (obj !== null) { if (v.ang === null || !dt) v.ang = obj; else { var d = ((obj - v.ang + 540) % 360) - 180; v.ang += d * Math.min(1, dt * 9); } }
     var f = Math.round((((v.ang || 0) % 360) + 360) % 360 / 15) % 24;
     if (f !== v.frame) ponerFrame(v, f);
-    v.x = x; v.y = y; v.el.style.left = pct(x, AN); v.el.style.top = pct(y, AL);
+    v.x = x; v.y = y; v.el.style.left = pct(x, AN); v.el.style.top = pct(y, AL); v.hit.style.left = pct(x, AN); v.hit.style.top = pct(y, AL);
   }
   // nodos que este vehículo no puede pisar: junto a obstáculos fijos o a otros carros
   function bloqueadosPara(v) {
@@ -181,11 +182,11 @@
   /* ---------- arrastrar: el carro sigue la calle hacia el puntero ---------- */
   function empezar(e, v) {
     if (ctl || v.fijo || v.roto) return;
-    e.preventDefault(); ctl = v; v.puntero = aBase(e); planear(v); v.el.classList.add('lleva');
-    try { v.el.setPointerCapture(e.pointerId); } catch (er) {}
+    e.preventDefault(); ctl = v; v.puntero = aBase(e); planear(v); v.el.classList.add('lleva'); v.hit.classList.add('lleva');
+    try { v.hit.setPointerCapture(e.pointerId); } catch (er) {}
   }
   function mueve(e) { if (!ctl) return; ctl.puntero = aBase(e); planear(ctl); }
-  function suelta() { if (!ctl) return; ctl.el.classList.remove('lleva'); ctl.puntero = null; ctl.camino = []; ctl = null; }
+  function suelta() { if (!ctl) return; ctl.el.classList.remove('lleva'); ctl.hit.classList.remove('lleva'); ctl.puntero = null; ctl.camino = []; ctl = null; }
 
   /* ---------- obstáculos fijos ---------- */
   function crearObstaculo(d) {
@@ -271,7 +272,7 @@
       o.roto = true; o.el.classList.add('rompe');
       fx.bola(o.x, o.y - 8, grande ? 52 : 34, 0.8, '#ffb347'); fx.onda(o.x, o.y, grande ? 120 : 70, 0.7, '#ffd27a', 3);
       fx.estallido(o.x, o.y - 6, grande ? '#ffdf9a' : (o.tipo === 'coche' || o.tipo === 'principal' ? '#ff9a5a' : '#b08a5a'), grande ? 36 : 22);
-      Sonidos.efecto('explosion', cfg()); setTimeout(function () { o.el.remove(); }, 500);
+      Sonidos.efecto('explosion', cfg()); if (o.hit) o.hit.style.display = 'none'; setTimeout(function () { o.el.remove(); if (o.hit) o.hit.remove(); }, 500);
     }
     var t = 0;
     coches.forEach(function (o, i) {
@@ -281,7 +282,7 @@
     setTimeout(function () { fijos.forEach(function (q, i) { if (!q.roto) setTimeout(function () { romper(q); }, 90 * i); }); }, t + 250);
     setTimeout(function () {
       var x = car.x, y = car.y;
-      if (car.bomba) car.bomba.remove(); car.el.style.display = 'none';
+      if (car.bomba) car.bomba.remove(); car.el.style.display = 'none'; car.hit.style.display = 'none';
       fx.destello('#fffbe0', 1800); fx.temblor(1900);
       fx.bola(x, y, 190, 1.8, '#fff0b0'); fx.bola(x, y, 120, 1.4, '#ffb347');
       fx.onda(x, y, 620, 1.7, '#fffbe0', 8); fx.onda(x, y, 900, 2.3, '#ffd27a', 5); fx.onda(x, y, 1250, 3, '#ff9a5a', 3);
@@ -292,6 +293,72 @@
     var h = H(); h.objetos = false; h.pos = {}; Almacen.guardar();
   }
 
+  /* ---------- detrás de los edificios: se ve solo la silueta resaltada; al seleccionarlo pasa al frente ---------- */
+  function rectasEdificios() {
+    var cr = ciudad.getBoundingClientRect(), out = [];
+    var imgs = document.querySelectorAll('#escena .ficha img, #nucleo img.torre, #nucleo img.cuerpo');
+    for (var i = 0; i < imgs.length; i++) {
+      var im = imgs[i];
+      if (im.closest('#nucleo') && parseFloat(getComputedStyle(im).opacity) < 0.5) continue;
+      var r = im.getBoundingClientRect(); if (!r.width) continue;
+      out.push({ img: im, x0: (r.left - cr.left) / cr.width * AN, x1: (r.right - cr.left) / cr.width * AN, y0: (r.top - cr.top) / cr.height * AL, y1: (r.bottom - cr.top) / cr.height * AL });
+    }
+    return out;
+  }
+  function estaDetras(o, rs) {
+    for (var i = 0; i < rs.length; i++) {
+      var b = rs[i], h = b.y1 - b.y0, w = b.x1 - b.x0;
+      if (o.x > b.x0 + w * 0.04 && o.x < b.x1 - w * 0.04 && o.y > b.y0 + h * 0.12 && o.y < b.y1 - h * 0.15) return true;
+    }
+    return false;
+  }
+  function tira(spr) { if (!tiras[spr]) { var i = new Image(); i.src = 'assets/ciudad/' + spr + '.webp'; tiras[spr] = i; } return tiras[spr]; }
+  function medirSil() {
+    if (!cvSil) return; var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cvSil.width = Math.round((cvSil.clientWidth || 1) * dpr); cvSil.height = Math.round((cvSil.clientHeight || 1) * dpr); escSil = (cvSil.clientWidth || 1) / AN * dpr;
+    fondoSil = document.createElement('canvas'); fondoSil.width = cvSil.width; fondoSil.height = cvSil.height;
+  }
+  function actualizarCapas() {
+    if (!cvSil) return;
+    var rs = rectasEdificios(), detras = [], todos = Object.keys(veh).map(function (k) { return veh[k]; }).concat(Object.keys(obst).map(function (k) { return obst[k]; }));
+    todos.forEach(function (o) {
+      if (o.roto) return;
+      var atras = o !== ctl && estaDetras(o, rs), destino = atras ? capaAtras : capa;
+      if (o.el.parentNode !== destino) destino.appendChild(o.el);
+      o.atras = atras; if (atras) detras.push(o);
+    });
+    cxSil.setTransform(1, 0, 0, 1, 0, 0); cxSil.clearRect(0, 0, cvSil.width, cvSil.height);
+    if (!detras.length) return;
+    var f = fondoSil.getContext('2d'); f.setTransform(1, 0, 0, 1, 0, 0); f.globalCompositeOperation = 'source-over'; f.clearRect(0, 0, fondoSil.width, fondoSil.height);
+    detras.forEach(function (o) {
+      var tmp = document.createElement('canvas'), tw = Math.max(2, Math.round(62 * escSil)), tx = tmp.getContext('2d');
+      if (o.tipo === 'coche' || o.tipo === 'principal') {
+        var im = tira(o.spr); if (!im.complete || !im.naturalWidth) return;
+        tmp.width = tmp.height = tw; tx.drawImage(im, (o.frame || 0) * 128, 0, 128, 128, 0, 0, tw, tw);
+        f.globalAlpha = 1; var dx = (o.x - 31) * escSil, dy = (o.y - 31 - 6.8) * escSil;
+        tx.globalCompositeOperation = 'source-in'; tx.fillStyle = '#7ff5ff'; tx.fillRect(0, 0, tw, tw); f.drawImage(tmp, dx, dy);
+      } else {
+        var ie = o.el.querySelector('img'); if (!ie || !ie.complete) return;
+        var r = o.el.getBoundingClientRect(), cr = ciudad.getBoundingClientRect(), k = escSil / (cr.width / AN);
+        tmp.width = Math.max(2, Math.round(r.width * k)); tmp.height = Math.max(2, Math.round(r.height * k)); tx.drawImage(ie, 0, 0, tmp.width, tmp.height);
+        tx.globalCompositeOperation = 'source-in'; tx.fillStyle = '#ffd27a'; tx.fillRect(0, 0, tmp.width, tmp.height);
+        f.drawImage(tmp, (r.left - cr.left) * k, (r.top - cr.top) * k);
+      }
+    });
+    // solo se ve donde el edificio los tapa
+    f.globalCompositeOperation = 'destination-in';
+    var cr2 = ciudad.getBoundingClientRect(), kk = escSil / (cr2.width / AN);
+    var mask = document.createElement('canvas'); mask.width = fondoSil.width; mask.height = fondoSil.height; var mx = mask.getContext('2d');
+    rs.forEach(function (b) { mx.drawImage(b.img, b.x0 * escSil, b.y0 * escSil, (b.x1 - b.x0) * escSil, (b.y1 - b.y0) * escSil); });
+    f.drawImage(mask, 0, 0); f.globalCompositeOperation = 'source-over';
+    // contorno luminoso (la silueta engrosada menos la silueta) con un relleno muy tenue
+    var ar = document.createElement('canvas'); ar.width = fondoSil.width; ar.height = fondoSil.height; var ax = ar.getContext('2d'), g = Math.max(1.4, 1.8 * escSil);
+    [[g, 0], [-g, 0], [0, g], [0, -g], [g, g], [-g, -g], [g, -g], [-g, g]].forEach(function (d) { ax.drawImage(fondoSil, d[0], d[1]); });
+    ax.globalCompositeOperation = 'destination-out'; ax.drawImage(fondoSil, 0, 0);
+    cxSil.globalAlpha = 0.2; cxSil.drawImage(fondoSil, 0, 0);
+    cxSil.shadowColor = '#7ff5ff'; cxSil.shadowBlur = 8 * escSil; cxSil.globalAlpha = 1; cxSil.drawImage(ar, 0, 0); cxSil.shadowBlur = 0; cxSil.globalAlpha = 1;
+  }
+
   /* ---------- bucle ---------- */
   function bucle(t) {
     if (!activo) return;
@@ -299,6 +366,7 @@
     if (!pant || pant.hidden) { activo = false; return; }
     var dt = Math.min(0.05, Math.max(0.001, (t - ultimo) / 1000)); ultimo = t;
     Object.keys(veh).forEach(function (k) { moverV(veh[k], dt); });
+    actualizarCapas();
     if (car && botonQuitar) { botonQuitar.style.left = pct(car.x, AN); botonQuitar.style.top = pct(car.y - 40, AL); }
     var f = Math.floor(t / 110) % 24;
     Object.keys(cristales).forEach(function (k) { cristales[k].style.backgroundPosition = (f / 23 * 100) + '% 0'; });
@@ -316,7 +384,7 @@
 
   /* ---------- montaje ---------- */
   function limpiar() {
-    Object.keys(veh).forEach(function (k) { veh[k].el.remove(); if (veh[k].bomba) veh[k].bomba.remove(); }); veh = {}; car = null; ctl = null;
+    Object.keys(veh).forEach(function (k) { veh[k].el.remove(); veh[k].hit.remove(); if (veh[k].bomba) veh[k].bomba.remove(); }); veh = {}; car = null; ctl = null;
     Object.keys(obst).forEach(function (k) { obst[k].el.remove(); }); obst = {};
     Object.keys(cristales).forEach(function (k) { cristales[k].remove(); }); cristales = {};
     if (botonQuitar) { botonQuitar.remove(); botonQuitar = null; }
@@ -331,14 +399,16 @@
     }
     var pp = pos.principal; car = crearVehiculo('principal', 'principal', pp ? nodoCerca(pp[0], pp[1]) : red.inicio);
     refrescarSprite();
-    if (h.objetos === false) { car.el.style.display = 'none'; car.fijo = true; }
+    if (h.objetos === false) { car.el.style.display = 'none'; car.hit.style.display = 'none'; car.fijo = true; }
     h.energizados.forEach(function (id) { mostrarCristal(id, false); });
     if (h.bomba === 'armada' && h.objetos !== false) armar(true);
     botonBomba();
   }
   window.Carros = {
     iniciar: function () {
-      ciudad = $('#ciudad'); capa = $('#carrosCapa'); lineas = $('#carrosLineas'); fx = Retos.fx;
+      ciudad = $('#ciudad'); capa = $('#carrosCapa'); capaAtras = $('#carrosAtras'); lineas = $('#carrosLineas'); fx = Retos.fx;
+      cvSil = document.createElement('canvas'); cvSil.id = 'siluetasCanvas'; cvSil.setAttribute('aria-hidden', 'true'); capa.insertBefore(cvSil, capa.firstChild); cxSil = cvSil.getContext('2d'); medirSil();
+      if (window.ResizeObserver) new ResizeObserver(medirSil).observe(cvSil); else window.addEventListener('resize', medirSil);
       construirRed(); montar();
       document.addEventListener('pointermove', mueve); document.addEventListener('pointerup', suelta); document.addEventListener('pointercancel', suelta);
       window.__carros = { red: red, vehiculos: function () { return veh; }, obstaculos: function () { return obst; }, car: function () { return car; }, EDIF: EDIF, nodoCerca: nodoCerca, cadena: cadena, pad: function () { return red.pad; },
@@ -353,6 +423,16 @@
       else { refrescarSprite(); botonBomba(); }
       if (sinConsejo && h.energizados.length === 0 && h.objetos !== false) { sinConsejo = false; setTimeout(function () { fx.melo('Lleva el carro de mina con cristal a cada edificio por las calles. Mueve los otros carros a las bahías sin salida para dejarle paso.'); }, 1200); }
       despertar();
+    },
+    // deja listo un escenario para el panel de pruebas
+    preparar: function (n) {
+      var h = H();
+      if (n === 'cadena') {
+        var nodos = red.ramas.cima.nodos, pos = {}, ids = ['rojo', 'azul', 'morado', 'verde', 'naranja'];
+        for (var i = 0, k = nodos.length - 1 - 7; i < ids.length; i++, k -= 7) pos[ids[i]] = [Math.round(red.n[nodos[k]].x), Math.round(red.n[nodos[k]].y)];
+        h.energizados = Object.keys(EDIF); h.bomba = 'armada'; h.objetos = true; h.pos = pos; h.cadenaLista = false; Almacen.estado.retos.energia = true;
+      } else if (n === 'inicio') { h.energizados = []; h.bomba = 'no'; h.objetos = true; h.pos = {}; h.cadenaLista = false; }
+      Almacen.guardar();
     },
     detonar: detonar,
     pad: function () { return { x: red.n[red.pad].x, y: red.n[red.pad].y }; }

@@ -319,6 +319,17 @@
       if (!lista()) return true;
       fx.melo('Mantén el ratón sobre la torre hasta el momento justo, y quítalo cuando brille.'); return true;
     },
-    lista: lista
+    lista: lista,
+    // atajos para el panel de escenarios
+    demo: function (n) {
+      var h = H();
+      if (n === 'corrupcion') { if (h.energizados.length < 6) { Almacen.demo('seis'); } enFinal = false; corromper(); }
+      else if (n === 'critica') { if (h.energizados.length < 6) { Almacen.demo('seis'); } h.corrupcion = 'critica'; Almacen.guardar(); tCorr = T_CRITICO; if (!metIniciado) iniciarMeteoros(); estado(); }
+      else if (n === 'caer') { if (h.corrupcion !== 'critica') { h.corrupcion = 'critica'; Almacen.guardar(); } enFinal = false; peligro.hidden = false; caer(); }
+      else if (n === 'bueno') { if (h.energizados.length < 6) Almacen.demo('seis'); Almacen.estado.retos.cielo = true; Almacen.estado.retos.siembra = true; Almacen.guardar(); finalBueno(); }
+      else if (n === 'detener') { if (h.corrupcion) detener(); }
+      else if (n === 'curacion') { return; }
+      estado();
+    }
   };
 })();
