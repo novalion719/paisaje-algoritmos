@@ -4,14 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Del algoritmo al deshidratador automático</title>
-  <link rel="stylesheet" href="css/estilos.css?v=7">
-  <link rel="stylesheet" href="css/juegos.css?v=7">
-  <link rel="stylesheet" href="css/piano.css?v=7">
-  <link rel="stylesheet" href="css/juegos2.css?v=7">
-  <link rel="stylesheet" href="css/menu.css?v=7">
-  <link rel="stylesheet" href="css/juegos3.css?v=7">
-  <link rel="stylesheet" href="css/ciudad.css?v=7">
-  <link rel="stylesheet" href="css/retos.css?v=7">
+  <link rel="stylesheet" href="css/estilos.css?v=9">
+  <link rel="stylesheet" href="css/juegos.css?v=9">
+  <link rel="stylesheet" href="css/piano.css?v=9">
+  <link rel="stylesheet" href="css/juegos2.css?v=9">
+  <link rel="stylesheet" href="css/menu.css?v=9">
+  <link rel="stylesheet" href="css/juegos3.css?v=9">
+  <link rel="stylesheet" href="css/ciudad.css?v=9">
+  <link rel="stylesheet" href="css/retos.css?v=9">
+  <link rel="stylesheet" href="css/historia.css?v=9">
 </head>
 <body>
   <header class="barra">
@@ -74,11 +75,13 @@
           <div class="ciu-luz" id="ciuLuz" aria-hidden="true"></div>
           <div class="ciu-aurora" aria-hidden="true"></div>
           <div class="ciu-amanecer" aria-hidden="true"><span class="ciu-sol"></span><span class="ave a1"></span><span class="ave a2"></span><span class="ave a3"></span><span class="ave a4"></span></div>
-          <svg id="retosRieles" class="ret-rieles" viewBox="0 0 1344 756" aria-hidden="true"></svg>
+          <div class="ciu-marchito" aria-hidden="true"></div>
           <div id="escena"></div>
           <canvas id="ciuParticulas" aria-hidden="true"></canvas>
           <canvas id="retosCanvas" aria-hidden="true"></canvas>
           <div id="retosCapa"></div>
+          <div id="carrosCapa"><svg id="carrosLineas" viewBox="0 0 1344 756" aria-hidden="true"></svg></div>
+          <div id="torreCapa"></div>
           <button type="button" id="nucleo" class="nucleo" aria-label="Una torre dormida">
             <span class="haz" aria-hidden="true"></span>
             <img class="cristal" src="assets/ciudad/nucleo-cristal.webp" alt="">
@@ -139,6 +142,7 @@
         <button type="button" data-demo="ninguno">Sin progreso</button>
         <button type="button" data-demo="obligatorias">3 obligatorias</button>
         <button type="button" data-demo="azul">4 actividades (azul)</button>
+        <button type="button" data-demo="seis">Los 6 edificios energizados (la torre lista)</button>
         <button type="button" data-demo="retos">Los 3 secretos del paisaje (amanecer)</button>
         <button type="button" data-demo="oro">6 con cinco estrellas (máximo y secreto)</button>
         <button type="button" id="btnReiniciar">Reiniciar progreso</button>
@@ -159,21 +163,23 @@
     </div>
   </dialog>
 
-  <script src="js/almacen.js?v=7"></script>
-  <script src="js/juegos/comun.js?v=7"></script>
-  <script src="js/juegos/marco.js?v=7"></script>
-  <script src="js/juegos/piano.js?v=7"></script>
-  <script src="js/juegos/receta.js?v=7"></script>
-  <script src="js/juegos/tablero.js?v=7"></script>
-  <script src="js/juegos/robot.js?v=7"></script>
-  <script src="js/juegos/robots.js?v=7"></script>
-  <script src="js/juegos/arbol.js?v=7"></script>
-  <script src="js/juegos/libro.js?v=7"></script>
-  <script src="js/juegos/serpiente.js?v=7"></script>
-  <script src="js/sonidos.js?v=7"></script>
-  <script src="js/particulas.js?v=7"></script>
-  <script src="js/ciudad.js?v=7"></script>
-  <script src="js/retos.js?v=7"></script>
-  <script src="js/app.js?v=7"></script>
+  <script src="js/almacen.js?v=9"></script>
+  <script src="js/juegos/comun.js?v=9"></script>
+  <script src="js/juegos/marco.js?v=9"></script>
+  <script src="js/juegos/piano.js?v=9"></script>
+  <script src="js/juegos/receta.js?v=9"></script>
+  <script src="js/juegos/tablero.js?v=9"></script>
+  <script src="js/juegos/robot.js?v=9"></script>
+  <script src="js/juegos/robots.js?v=9"></script>
+  <script src="js/juegos/arbol.js?v=9"></script>
+  <script src="js/juegos/libro.js?v=9"></script>
+  <script src="js/juegos/serpiente.js?v=9"></script>
+  <script src="js/sonidos.js?v=9"></script>
+  <script src="js/particulas.js?v=9"></script>
+  <script src="js/ciudad.js?v=9"></script>
+  <script src="js/retos.js?v=9"></script>
+  <script src="js/carros.js?v=9"></script>
+  <script src="js/torre.js?v=9"></script>
+  <script src="js/app.js?v=9"></script>
 </body>
 </html>

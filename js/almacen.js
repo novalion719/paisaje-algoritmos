@@ -12,6 +12,22 @@
   // Reglas del resplandor de la pieza "Algoritmos" en el menú inicial.
   var MIN_AZUL = 4; // actividades hechas (de 6) para el brillo azul
 
+  // Estado de la historia de la ciudad (carros, bomba, torre, finales y premios)
+  function nuevaHistoria() {
+    return {
+      energizados: [],            // edificios ya energizados por el carro con cristal
+      bomba: 'no',                // no | cargada | descartada | armada | perdida
+      cadenaLista: false,
+      corrupcion: null,           // null | curso | critica
+      finales: { malo: false, bueno: false },
+      torreRota: false,           // la torre perdió su progreso (solo se ve)
+      objetos: true,              // false cuando los carros y obstáculos ya explotaron
+      pos: {},                    // posición de carros y obstáculos entre visitas
+      curacion: 0,                // 0 a 1: cuánto ha sanado el cráter
+      monedas: 0, premios: 0      // alertas recogidas y plantas ganadas
+    };
+  }
+
   function porDefecto() {
     var acts = {};
     IDS_TODAS.forEach(function (id) {
@@ -21,6 +37,7 @@
       actividades: acts,
       avisoMostrado: false,
       retos: { cielo: false, energia: false, siembra: false }, // secretos del paisaje (no puntúan)
+      historia: nuevaHistoria(),
       hallazgos: { cielo: [] },  // objetos del cielo ya tocados
       vistas: {},      // actividades cuya entrada animada ya se vio (solo ocurre la primera vez)
       secreto: false, // ya encontró a Nodo
@@ -60,6 +77,16 @@
       base.avisoMostrado = !!(p && p.avisoMostrado);
       base.secreto = !!(p && p.secreto);
       if (p && p.vistas && typeof p.vistas === 'object') base.vistas = p.vistas;
+      if (p && p.historia && typeof p.historia === 'object') {
+        var h = p.historia, hb = base.historia;
+        if (Array.isArray(h.energizados)) hb.energizados = h.energizados.filter(function (id) { return IDS_TODAS.indexOf(id) >= 0; });
+        ['bomba', 'corrupcion'].forEach(function (k) { if (typeof h[k] === 'string') hb[k] = h[k]; });
+        ['cadenaLista', 'torreRota'].forEach(function (k) { hb[k] = !!h[k]; });
+        hb.objetos = h.objetos !== false;
+        if (h.pos && typeof h.pos === 'object') hb.pos = h.pos;
+        ['curacion', 'monedas', 'premios'].forEach(function (k) { if (typeof h[k] === 'number') hb[k] = h[k]; });
+        if (h.finales) { hb.finales.malo = !!h.finales.malo; hb.finales.bueno = !!h.finales.bueno; }
+      }
       if (p && p.hallazgos && Array.isArray(p.hallazgos.cielo)) base.hallazgos.cielo = p.hallazgos.cielo.slice();
       if (p && p.retos && typeof p.retos === 'object') Object.keys(base.retos).forEach(function (k) { base.retos[k] = !!p.retos[k]; });
     } catch (e) { /* datos dañados: se parte de cero */ }
@@ -111,6 +138,8 @@
   }
 
   function demo(modo) {
+    if (modo === 'ninguno') { estado.historia = nuevaHistoria(); }
+    if (modo === 'seis') { IDS_TODAS.forEach(function (id) { if (estado.historia.energizados.indexOf(id) < 0) estado.historia.energizados.push(id); }); if (estado.historia.bomba === 'no') estado.historia.bomba = 'cargada'; estado.retos.energia = true; guardar(); return; }
     if (modo === 'ninguno') { Object.keys(estado.retos).forEach(function (k) { estado.retos[k] = false; }); estado.hallazgos.cielo = []; }
     if (modo === 'retos') { Object.keys(estado.retos).forEach(function (k) { estado.retos[k] = true; }); guardar(); return; }
     IDS_TODAS.forEach(function (id) {

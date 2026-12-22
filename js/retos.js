@@ -7,7 +7,7 @@
 (function () {
   'use strict';
   var AN = 1344, AL = 756;
-  var app = null, ciudad = null, capa = null, cv = null, cx = null, rieles = null;
+  var app = null, ciudad = null, capa = null, cv = null, cx = null;
   var dpr = 1, escala = 1, activo = false, ultimo = 0, sprites = {};
 
   function $(s) { return document.querySelector(s); }
@@ -27,7 +27,7 @@
   function melo(t) { if (app && app.melo) app.melo(t); }
 
   /* ================= Partículas del paisaje (destellos, luciérnagas) ================= */
-  var parts = [], lluvia = [], luciernagas = [];
+  var parts = [], lluvia = [], luciernagas = [], bolas = [], ondas = [], rayos = [], humos = [];
   function sprite(hex) {
     if (sprites[hex]) return sprites[hex];
     var c = document.createElement('canvas'); c.width = c.height = 48;
@@ -38,6 +38,12 @@
     x.fillStyle = g; x.fillRect(0, 0, 48, 48);
     return (sprites[hex] = c);
   }
+  function spriteHumo() {
+    if (sprites.humo) return sprites.humo;
+    var c = document.createElement('canvas'); c.width = c.height = 48; var x = c.getContext('2d');
+    var g = x.createRadialGradient(24, 24, 0, 24, 24, 24); g.addColorStop(0, 'rgba(30,0,12,.95)'); g.addColorStop(0.5, 'rgba(25,0,10,.55)'); g.addColorStop(1, 'rgba(20,0,8,0)');
+    x.fillStyle = g; x.fillRect(0, 0, 48, 48); return (sprites.humo = c);
+  }
   // Estallido de chispas que se apagan en unos 3 segundos
   function estallido(x, y, color, n) {
     for (var i = 0; i < n; i++) {
@@ -45,6 +51,16 @@
       parts.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 25, vida: 1.6 + Math.random() * 1.5, edad: 0, r: 0.9 + Math.pow(Math.random(), 2) * 3, c: color, g: 22 });
     }
     despertar();
+  }
+  function particula(x, y, vx, vy, color, vida, r) { parts.push({ x: x, y: y, vx: vx, vy: vy, vida: vida || 1, edad: 0, r: r || 1.6, c: color || '#fff', g: 0 }); }
+  function humo(x, y, vx, vy, r, vida) { humos.push({ x: x, y: y, vx: vx, vy: vy, r: r || 14, vida: vida || 2, edad: 0 }); despertar(); }
+  function lluviaIntensa(n) { for (var i = 0; i < n; i++) setTimeout(nuevaLluvia, i * 120); }
+  function bola(x, y, rad, dur, color) { bolas.push({ x: x, y: y, r: rad, dur: dur, edad: 0, c: color || '#ffb347' }); despertar(); }
+  function onda(x, y, rmax, dur, color, ancho) { ondas.push({ x: x, y: y, rmax: rmax, dur: dur, edad: 0, c: color || '#fff6c0', w: ancho || 4 }); despertar(); }
+  function rayo(x1, y1, x2, y2, color) {
+    var pts = [[x1, y1]], n = 7;
+    for (var i = 1; i < n; i++) { var k = i / n; pts.push([x1 + (x2 - x1) * k + (Math.random() - 0.5) * 34, y1 + (y2 - y1) * k + (Math.random() - 0.5) * 34]); }
+    pts.push([x2, y2]); rayos.push({ pts: pts, edad: 0, vida: 0.16, c: color || '#ff5a5a' }); despertar();
   }
   function medir() {
     if (!cv) return;
@@ -134,6 +150,21 @@
       setTimeout(function () { completar('cielo', null, { icono: '🌠', titulo: '¡Descubriste algo!', texto: 'Encontraste los 3 objetos del cielo: una estrella fugaz, un ovni y un globo. Ahora la noche está llena de estrellas fugaces.' }); }, 1300);
     }
   }
+  function confirmar(v, siFn, noFn) {
+    var d = document.createElement('div');
+    d.className = 'ret-aviso'; d.setAttribute('role', 'alertdialog'); d.setAttribute('aria-label', v.titulo);
+    d.innerHTML = '<div class="caja"><div class="ico">' + v.icono + '</div><h3>' + v.titulo + '</h3><p>' + v.texto + '</p><div class="dos"><button type="button" class="btn principal si">' + (v.si || 'Sí') + '</button> <button type="button" class="btn no">' + (v.no || 'No') + '</button></div></div>';
+    document.body.appendChild(d);
+    function cerrar(fn) { d.classList.add('sale'); setTimeout(function () { d.remove(); }, 350); if (fn) fn(); }
+    d.querySelector('.si').addEventListener('click', function () { cerrar(siFn); });
+    d.querySelector('.no').addEventListener('click', function () { cerrar(noFn); });
+    d.querySelector('.no').focus();
+  }
+  function destelloPantalla(color, ms) {
+    var f = document.createElement('div'); f.className = 'hist-flash'; f.style.background = color || '#fff'; f.style.animationDuration = (ms || 900) + 'ms';
+    document.body.appendChild(f); setTimeout(function () { f.remove(); }, (ms || 900) + 50);
+  }
+  function temblor(ms) { ciudad.classList.add('tiembla'); setTimeout(function () { ciudad.classList.remove('tiembla'); }, ms || 800); }
   // Ventana de notificación de un descubrimiento
   function aviso(v) {
     var d = document.createElement('div');
@@ -150,201 +181,7 @@
     lluvia.push({ x: 150 + Math.random() * (AN + 100), y: -10, v: 300 + Math.random() * 260, l: 90 + Math.random() * 120, a: 0.8 + Math.random() * 0.2, r: 1.1 + Math.random() * 1.6 });
   }
 
-  /* ================= 2. LA ENERGÍA: carrito por las vías ================= */
-  var CENTRO = { x: 672, y: 400 }, RX = 150, RY = 66;
-  // Cada rama sale de la rotonda en un ángulo y sigue una calle; la que tiene meta:true llega a la estación
-  var RAMAS = [
-    { id: 'sur',  ang: 90,  pts: [[672, 520], [672, 570], [672, 744]] },
-    { id: 'este-sur', ang: 45, meta: true, pts: [[850, 510], [910, 565], [970, 620], [1030, 675], [1088, 733]] },
-    { id: 'oeste-sur', ang: 135, pts: [[495, 510], [435, 565], [375, 620], [315, 675], [255, 735]] },
-    { id: 'oeste', ang: 180, pts: [[470, 404], [300, 404], [150, 404], [60, 404]] },
-    { id: 'este', ang: 0,   pts: [[880, 404], [1050, 404], [1200, 404], [1290, 404]] },
-    { id: 'noroeste', ang: 225, pts: [[545, 300], [493, 260], [441, 220], [389, 180], [360, 158]] },
-    { id: 'noreste', ang: 315, pts: [[806, 290], [858, 250], [911, 210], [963, 170], [983, 155]] },
-    { id: 'pista', desde: 'este-sur', en: [970, 620], pts: [[1020, 603], [1070, 586], [1118, 588]] },
-    { id: 'colina', desde: 'noroeste', en: [493, 260], pts: [[540, 240], [580, 216], [612, 190]] }
-  ];
-  var red = { n: [], ady: [], ramas: {}, inicio: 0, meta: 0, ruta: [], listo: false };
-  var carro = { n: 0, sig: null, rec: 0, dist: 0, x: 0, y: 0, dir: 1, objetivo: null, choques: 0, ultimoChoque: -1, auto: false, pausa: 0, el: null, ang: null, frame: -1, vista: null };
-  var GAMA = { luz: '#7ff5ff', apagado: 'rgba(127,245,255,.28)' };
-
-  function nodo(x, y) { red.n.push({ x: x, y: y }); red.ady.push([]); return red.n.length - 1; }
-  function enlazar(a, b) { red.ady[a].push(b); red.ady[b].push(a); }
-  function dist(a, b) { return Math.hypot(red.n[a].x - red.n[b].x, red.n[a].y - red.n[b].y); }
-  function trazar(desdeNodo, puntos) {
-    var ant = desdeNodo, lista = [desdeNodo];
-    puntos.forEach(function (p) {
-      var a = red.n[ant], d = Math.hypot(p[0] - a.x, p[1] - a.y), k = Math.max(1, Math.round(d / 6));
-      for (var i = 1; i <= k; i++) { var n = nodo(a.x + (p[0] - a.x) * i / k, a.y + (p[1] - a.y) * i / k); enlazar(ant, n); ant = n; lista.push(n); }
-    });
-    return lista;
-  }
-  function construirRed() {
-    // rotonda (un nodo por grado)
-    var anillo = [];
-    for (var g = 0; g < 360; g += 1) {
-      var r = g * Math.PI / 180;
-      anillo.push(nodo(CENTRO.x + RX * Math.cos(r), CENTRO.y + RY * Math.sin(r)));
-      if (g) enlazar(anillo[anillo.length - 2], anillo[anillo.length - 1]);
-    }
-    enlazar(anillo[anillo.length - 1], anillo[0]);
-    RAMAS.forEach(function (rm) {
-      var ini;
-      if (rm.ang !== undefined) ini = anillo[rm.ang];
-      else {
-        var padre = red.ramas[rm.desde].nodos, mejor = padre[0], md = 1e9;
-        padre.forEach(function (i) { var d = Math.hypot(red.n[i].x - rm.en[0], red.n[i].y - rm.en[1]); if (d < md) { md = d; mejor = i; } });
-        ini = mejor;
-      }
-      var nodos = trazar(ini, rm.pts);
-      red.ramas[rm.id] = { nodos: nodos, meta: !!rm.meta, fin: nodos[nodos.length - 1], hasta: 0, def: rm };
-      if (rm.meta) red.meta = nodos[nodos.length - 1];
-    });
-    red.inicio = anillo[90];
-    red.finales = {}; Object.keys(red.ramas).forEach(function (k) { red.finales[red.ramas[k].fin] = k; });
-    // ruta correcta: del inicio a la estación
-    red.ruta = camino(red.inicio, red.meta);
-    red.listo = true;
-  }
-  function camino(a, b) {
-    if (a === b) return [];
-    var prev = {}, cola = [a]; prev[a] = -1;
-    while (cola.length) {
-      var u = cola.shift();
-      if (u === b) break;
-      for (var i = 0; i < red.ady[u].length; i++) { var v = red.ady[u][i]; if (prev[v] === undefined) { prev[v] = u; cola.push(v); } }
-    }
-    if (prev[b] === undefined) return [];
-    var res = [], c = b;
-    while (c !== a) { res.unshift(c); c = prev[c]; }
-    return res;
-  }
-  function trazoD(nodos, hasta) {
-    var d = '';
-    for (var i = 0; i < nodos.length && i <= hasta; i++) d += (i ? 'L' : 'M') + red.n[nodos[i]].x.toFixed(1) + ' ' + red.n[nodos[i]].y.toFixed(1);
-    return d;
-  }
-  function dibujarRieles() {
-    rieles.innerHTML = '';
-    var defs = svg('defs', {}, [
-      svg('linearGradient', { id: 'gHaz', x1: 0, y1: 1, x2: 0, y2: 0 }, [svg('stop', { offset: 0, 'stop-color': '#fff6a0', 'stop-opacity': .95 }), svg('stop', { offset: 1, 'stop-color': '#7ff5ff', 'stop-opacity': 0 })])
-    ]);
-    rieles.appendChild(defs);
-    Object.keys(red.ramas).forEach(function (k) {
-      var rm = red.ramas[k], d = trazoD(rm.nodos, 1e9);
-      rieles.appendChild(svg('path', { d: d, class: 'ret-via-base' }));
-      rieles.appendChild(svg('path', { d: d, class: 'ret-via-neon', 'data-r': k }));
-      rm.lit = svg('path', { d: '', class: 'ret-via-lit', 'data-r': k }); rieles.appendChild(rm.lit);
-      var rotulo = rm.nodos.length > 3 && !rm.meta;
-      if (rotulo) {   // barrera al final de las vías sin salida
-        var f = red.n[rm.fin], a = red.n[rm.nodos[rm.nodos.length - 4]], ang = Math.atan2(f.y - a.y, f.x - a.x) * 180 / Math.PI;
-        var g = svg('g', { class: 'ret-barrera', transform: 'translate(' + f.x.toFixed(1) + ' ' + f.y.toFixed(1) + ') rotate(' + (ang + 90).toFixed(0) + ')' });
-        g.innerHTML = '<rect x="-15" y="-3" width="30" height="7" rx="2" fill="#fff" stroke="#c0392b" stroke-width="1.4"/><path d="M-12 -3 l6 7 M-3 -3 l6 7 M6 -3 l6 7" stroke="#e5483a" stroke-width="3"/><rect x="-14" y="2" width="3" height="11" fill="#9aa"/><rect x="11" y="2" width="3" height="11" fill="#9aa"/><circle class="luz" cx="0" cy="-8" r="3.2" fill="#ff5a4a"/>';
-        rieles.appendChild(g); rm.barrera = g;
-      }
-    });
-    // farolas a lo largo de la ruta correcta (se encienden al llegar a la estación)
-    red.farolas = [];
-    for (var i = 12; i < red.ruta.length; i += 14) {
-      var p = red.n[red.ruta[i]], c = svg('circle', { cx: p.x.toFixed(1), cy: (p.y - 6).toFixed(1), r: 3, class: 'ret-farola' });
-      rieles.appendChild(c); red.farolas.push(c);
-    }
-    // estación con baliza
-    var m = red.n[red.meta];
-    var est = svg('g', { class: 'ret-estacion', transform: 'translate(' + m.x.toFixed(0) + ' ' + m.y.toFixed(0) + ')' });
-    est.innerHTML = '<polygon class="haz" points="-9,-14 9,-14 46,-210 -46,-210" fill="url(#gHaz)"/><ellipse cx="0" cy="8" rx="30" ry="11" fill="#1c2a55" stroke="#7ff5ff" stroke-width="2"/><rect x="-20" y="-12" width="40" height="20" rx="3" fill="#33477f" stroke="#cfe6ff" stroke-width="1.6"/><polygon points="-24,-12 0,-30 24,-12" fill="#e5483a" stroke="#ffd0c8" stroke-width="1.6"/><rect x="-5" y="-4" width="10" height="12" rx="2" fill="#ffe66b"/><rect x="-2" y="-46" width="4" height="18" fill="#cfe6ff"/><circle class="orbe" cx="0" cy="-50" r="6" fill="#fff6a0"/>';
-    rieles.appendChild(est); red.estacion = est;
-    // carrito 3D low poly: 24 vistas (cada 15°) en una tira; se elige la que mira hacia donde avanza
-    var c = svg('g', { class: 'ret-carro' });
-    c.innerHTML = '<ellipse cx="0" cy="7" rx="19" ry="6" fill="rgba(0,0,0,.28)"/><svg class="vista" x="-30" y="-34" width="60" height="60" viewBox="0 0 128 128" overflow="hidden"><image href="assets/ciudad/carrito.webp?v=6" width="3072" height="128"/></svg>';
-    carro.vista = c.querySelector('.vista');
-    rieles.appendChild(c); carro.el = c;
-  }
-  var ELEV = Math.sin(50 * Math.PI / 180);  // la ciudad se ve desde unos 50° de altura
-  function posCarro(dt) {
-    var a = red.n[carro.n], x = a.x, y = a.y, objetivo = null;
-    if (carro.sig !== null) {
-      var b = red.n[carro.sig], k = carro.dist ? carro.rec / carro.dist : 0; x = a.x + (b.x - a.x) * k; y = a.y + (b.y - a.y) * k;
-      objetivo = Math.atan2(-(b.y - a.y) / ELEV, b.x - a.x) * 180 / Math.PI;   // rumbo sobre el suelo
-    }
-    if (objetivo !== null) {
-      if (carro.ang === null || !dt) carro.ang = objetivo;
-      else { var d = ((objetivo - carro.ang + 540) % 360) - 180; carro.ang += d * Math.min(1, dt * 9); }
-    }
-    var ang = carro.ang === null ? 0 : ((carro.ang % 360) + 360) % 360, f = Math.round(ang / 15) % 24;
-    if (f !== carro.frame) { carro.frame = f; carro.vista.setAttribute('viewBox', (f * 128) + ' 0 128 128'); }
-    carro.x = x; carro.y = y;
-    carro.el.setAttribute('transform', 'translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ')');
-  }
-  function iluminar(n) {
-    Object.keys(red.ramas).forEach(function (k) {
-      var rm = red.ramas[k], i = rm.nodos.indexOf(n);
-      if (i > rm.hasta) { rm.hasta = i; rm.lit.setAttribute('d', trazoD(rm.nodos, i)); }
-    });
-  }
-  function moverCarro(dt) {
-    if (!red.listo) return;
-    var v = (carro.auto ? 230 : 330) * dt;
-    if (carro.pausa > 0) { carro.pausa -= dt; return; }
-    var guardia = 40;
-    while (v > 0 && guardia-- > 0) {
-      if (carro.sig === null) {
-        if (carro.objetivo === null || carro.objetivo === carro.n) { llegada(); break; }
-        var cam = camino(carro.n, carro.objetivo);
-        if (!cam.length) break;
-        carro.sig = cam[0]; carro.dist = dist(carro.n, carro.sig); carro.rec = 0;
-      }
-      var falta = carro.dist - carro.rec;
-      if (v >= falta) { v -= falta; carro.n = carro.sig; carro.sig = null; if (!carro.auto) iluminar(carro.n); }
-      else { carro.rec += v; v = 0; }
-    }
-    posCarro(dt);
-  }
-  function llegada() {
-    var n = carro.n;
-    if (carro.auto) {
-      carro.pausa = 1.4; carro.objetivo = (n === red.meta) ? red.inicio : red.meta; return;
-    }
-    if (n === red.meta && !hecho('energia')) {
-      carro.objetivo = null; encenderEnergia(); return;
-    }
-    if (red.finales[n] && !(red.ramas[red.finales[n]].meta) && carro.ultimoChoque !== n) {
-      carro.ultimoChoque = n; carro.choques++;
-      var rm = red.ramas[red.finales[n]];
-      Sonidos.efecto('barrera', cfg());
-      rm.barrera.classList.remove('choque'); void rm.barrera.getBoundingClientRect(); rm.barrera.classList.add('choque');
-      estallido(red.n[n].x, red.n[n].y - 6, '#ff7a59', 14);
-      if (carro.choques === 1) melo('¡Camino cerrado! Prueba otra calle. Mira la luz que brilla a lo lejos.');
-      else if (carro.choques === 4) melo('Sigue la luz que sale de la estación: llega por una sola calle.');
-    }
-    carro.objetivo = null;
-  }
-  function apuntar(ev) {
-    if (!red.listo || hecho('energia') || carro.auto) return;
-    var p = aBase(ev), mejor = null, md = 46 * 46;
-    for (var i = 0; i < red.n.length; i++) { var dx = red.n[i].x - p.x, dy = red.n[i].y - p.y, d = dx * dx + dy * dy; if (d < md) { md = d; mejor = i; } }
-    carro.objetivo = mejor;
-  }
-  function encenderEnergia() {
-    Almacen.marcarReto('energia');
-    Sonidos.efecto('carga', cfg());
-    estallido(red.n[red.meta].x, red.n[red.meta].y - 40, '#fff6a0', 60);
-    estadoEnergia(true);
-    melo('¡Llegó la energía! Las farolas y las vías se encendieron.');
-    resultado();
-  }
-  function estadoEnergia(animado) {
-    var hechoE = hecho('energia');
-    ciudad.classList.toggle('ret-energia', hechoE);
-    if (hechoE) {
-      // quedan encendidas las vías de la ruta y las farolas; el carrito sigue yendo y viniendo
-      var ruta = red.ruta;
-      Object.keys(red.ramas).forEach(function (k) { var rm = red.ramas[k]; if (rm.meta) { rm.hasta = rm.nodos.length; rm.lit.setAttribute('d', trazoD(rm.nodos, 1e9)); } else { rm.hasta = 0; rm.lit.setAttribute('d', ''); } });
-      red.farolas.forEach(function (c, i) { c.style.transitionDelay = animado ? (i * 0.12) + 's' : '0s'; c.classList.add('on'); });
-      carro.auto = true; carro.pausa = animado ? 1.5 : 0;
-      if (animado) carro.objetivo = red.inicio; else { carro.n = red.inicio; carro.sig = null; carro.objetivo = red.meta; }
-    }
-  }
+  /* (La energía ahora es el puzle de carros: js/carros.js) */
 
   /* ================= 3. LA SIEMBRA: llevar el cajón con cuidado =================
      El cajón con frutas se arrastra despacio. Si lo mueves bruscamente fuera del campo, se cae todo y se pierde.
@@ -468,7 +305,6 @@
     var dt = Math.min(0.05, Math.max(0.001, (t - ultimo) / 1000)); ultimo = t;
     if (!hecho('cielo')) moverCielo(t, dt);
     moverCajon(dt);
-    moverCarro(dt);
     // dibujo
     cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, cv.width, cv.height);
     cx.globalCompositeOperation = 'lighter';
@@ -480,6 +316,16 @@
       cx.globalAlpha = a; cx.drawImage(sprite(p.c), p.x * escala - d / 2, p.y * escala - d / 2, d, d); vivas.push(p);
     });
     parts = vivas;
+    // bolas de fuego, ondas de choque y rayos
+    var bv = [];
+    bolas.forEach(function (b) { b.edad += dt; if (b.edad >= b.dur) return; var f = b.edad / b.dur, d = b.r * 2 * (0.25 + 0.75 * Math.sqrt(f)) * escala; cx.globalAlpha = Math.max(0, 1 - f * f); cx.drawImage(sprite(b.c), b.x * escala - d / 2, b.y * escala - d / 2, d, d); bv.push(b); });
+    bolas = bv;
+    var ov = [];
+    ondas.forEach(function (o) { o.edad += dt; if (o.edad >= o.dur) return; var f = o.edad / o.dur, e = 1 - Math.pow(1 - f, 2.2); cx.globalAlpha = 1 - f; cx.strokeStyle = o.c; cx.lineWidth = Math.max(1, o.w * (1 - f) * escala); cx.beginPath(); cx.ellipse(o.x * escala, o.y * escala, o.rmax * e * escala, o.rmax * e * 0.55 * escala, 0, 0, 6.2832); cx.stroke(); ov.push(o); });
+    ondas = ov;
+    var rv = [];
+    rayos.forEach(function (q) { q.edad += dt; if (q.edad >= q.vida) return; cx.globalAlpha = 1 - q.edad / q.vida; cx.strokeStyle = q.c; cx.lineWidth = 2.6 * escala; cx.lineJoin = 'round'; cx.beginPath(); q.pts.forEach(function (p, i) { if (i) cx.lineTo(p[0] * escala, p[1] * escala); else cx.moveTo(p[0] * escala, p[1] * escala); }); cx.stroke(); cx.lineWidth = 6 * escala; cx.globalAlpha *= 0.25; cx.stroke(); rv.push(q); });
+    rayos = rv;
     if (hecho('cielo') && cfg().animaciones) {
       if (Math.random() < dt * 2.4) nuevaLluvia();
       var vl = [];
@@ -505,8 +351,12 @@
         cx.globalAlpha = b; cx.drawImage(sprite('#d6ff6b'), l.x * escala - d / 2, l.y * escala - d / 2, d, d);
       });
     }
-    // frutas que caen del cajón (con rebote y desvanecimiento)
+    // humo oscuro (se dibuja sin brillo aditivo)
     cx.globalCompositeOperation = 'source-over';
+    var hv = [];
+    humos.forEach(function (m) { m.edad += dt; if (m.edad >= m.vida) return; m.x += m.vx * dt; m.y += m.vy * dt; var f = m.edad / m.vida, d = m.r * (1 + f) * 2 * escala; cx.globalAlpha = Math.sin(Math.PI * Math.min(1, f * 1.2)) * 0.5; cx.drawImage(spriteHumo(), m.x * escala - d / 2, m.y * escala - d / 2, d, d); hv.push(m); });
+    humos = hv;
+    // frutas que caen del cajón (con rebote y desvanecimiento)
     var fv = [];
     frutas.forEach(function (f) {
       f.edad += dt; if (f.edad >= f.vida) return;
@@ -536,24 +386,21 @@
   /* ================= API ================= */
   window.Retos = {
     iniciar: function (a) {
-      app = a; ciudad = $('#ciudad'); capa = $('#retosCapa'); cv = $('#retosCanvas'); cx = cv.getContext('2d'); rieles = $('#retosRieles');
-      construirRed(); carro.n = red.inicio; dibujarRieles(); posCarro(0);
+      app = a; ciudad = $('#ciudad'); capa = $('#retosCapa'); cv = $('#retosCanvas'); cx = cv.getContext('2d');
       crearCielo(); crearSiembra();
       medir(); if (window.ResizeObserver) new ResizeObserver(medir).observe(cv); else window.addEventListener('resize', medir);
-      ciudad.addEventListener('pointermove', apuntar);
-      ciudad.addEventListener('pointerdown', apuntar);
       document.addEventListener('pointermove', mueveArrastre);
       document.addEventListener('pointerup', sueltaArrastre);
       document.addEventListener('pointercancel', sueltaArrastre);
       window.__retos = {
-        cielo: cielo, carro: carro, red: red, siembra: siembra, CIELO: CIELO, ZONA: ZONA, HOME: HOME, frutas: function () { return frutas; },
-        fijar: function (id, x, y) { cielo.objs[id].fijo = [x, y]; },
-        nodoCerca: function (x, y) { var m = 0, md = 1e9; red.n.forEach(function (p, i) { var d = Math.hypot(p.x - x, p.y - y); if (d < md) { md = d; m = i; } }); return m; }
+        cielo: cielo, siembra: siembra, CIELO: CIELO, ZONA: ZONA, HOME: HOME, frutas: function () { return frutas; },
+        fijar: function (id, x, y) { cielo.objs[id].fijo = [x, y]; }
       };
     },
+    fx: { particula: particula, humo: humo, lluvia: lluviaIntensa, estallido: estallido, bola: bola, onda: onda, rayo: rayo, melo: melo, aviso: aviso, confirmar: confirmar, destello: destelloPantalla, temblor: temblor, completar: function () { return completar.apply(null, arguments); }, aBase: aBase, resultado: function () { return resultado(); }, hecho: hecho },
     actualizar: function () {
       if (!ciudad) return;
-      estadoEnergia(false); estadoSiembra();
+      estadoSiembra();
       var vistos = Almacen.estado.hallazgos.cielo;
       Object.keys(cielo.objs).forEach(function (k) { if (hecho('cielo') || vistos.indexOf(k) >= 0) { cielo.objs[k].quitado = true; cielo.objs[k].el.style.display = 'none'; } });
       if (hecho('cielo')) ciudad.classList.add('ret-cielo-hecho');

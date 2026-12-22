@@ -266,6 +266,8 @@
     });
     Ciudad.actualizar();
     if (window.Retos) Retos.actualizar();
+    if (window.Carros) Carros.actualizar();
+    if (window.Torre) Torre.actualizar();
     $('#meloAlgo').innerHTML = Marco.mascotaSVG(Almacen.obligatoriasHechas() >= Almacen.IDS_OBLIGATORIAS.length ? 'feliz' : 'normal');
     $('#textoProgreso').textContent =
       'Obligatorias: ' + Almacen.obligatoriasHechas() + ' de ' + Almacen.IDS_OBLIGATORIAS.length +
@@ -370,6 +372,8 @@
     $('#algoAjustes').addEventListener('click', function () { $('#btnAjustes').click(); });
     Ciudad.iniciar({ abrir: abrirActividad, melo: meloAlgo });
     Retos.iniciar({ melo: meloAlgo });
+    Carros.iniciar({ melo: meloAlgo });
+    Torre.iniciar({ melo: meloAlgo });
     document.body.classList.add('modo-menu');
     $('#btnInicio').addEventListener('click', function () { mostrar('inicio'); });
     $('#btnLeer').addEventListener('click', function () { hablar(textoDePantalla(), true); });

@@ -70,8 +70,9 @@
       var el = document.querySelector('#escena [data-id="' + id + '"]');
       if (el) colocar(el, SITIOS[id].cx, SITIOS[id].cy, SITIOS[id].w);
     });
-    ciudad.className = 'ciudad' + (minimo ? ' minimo' : '') + (hechas.length >= 4 ? ' aurora' : '') + (hechas.length >= 6 ? ' completa' : '') + (Almacen.retosHechos() >= 3 ? ' amanecer' : '') +
-      (Almacen.estado.retos.energia ? ' ret-energia' : '') + (Almacen.estado.retos.siembra ? ' ret-siembra' : '') + (Almacen.estado.retos.cielo ? ' ret-cielo-hecho' : '');
+    var clases = { minimo: minimo, aurora: hechas.length >= 4, completa: hechas.length >= 6, amanecer: Almacen.retosHechos() >= 3,
+      'ret-siembra': est.retos.siembra, 'ret-cielo-hecho': est.retos.cielo };
+    Object.keys(clases).forEach(function (k) { ciudad.classList.toggle(k, !!clases[k]); });
     var zonas = [[672, 395, minimo ? 390 : 175, minimo ? 230 : 110]].concat(hechas.map(function (id) { return SITIOS[id].luz; }));
     var luz = $('#ciuLuz');
     var mascara = (hechas.length >= 6 || Almacen.retosHechos() >= 3) ? 'none' : zonas.map(mancha).join(',');
@@ -79,7 +80,7 @@
     var nucleo = $('#nucleo');
     colocar(nucleo, 672, 398, 232);
     // la torre se repara a medida que se completan actividades: 1 ruinas, 2 muy dañada, 3 casi reparada, 4 esplendorosa
-    var etapa = est.secreto ? 4 : (hechas.length >= 4 ? 3 : (hechas.length >= 2 ? 2 : 1));
+    var hi = est.historia, etapa = (est.secreto || hi.finales.bueno) ? 4 : (hi.torreRota ? 1 : (hechas.length >= 4 ? 3 : (hechas.length >= 2 ? 2 : 1)));
     var antes = parseInt(nucleo.dataset.etapa, 10) || 0;
     nucleo.dataset.etapa = etapa;
     if (antes && etapa > antes && est.config.animaciones) { nucleo.classList.add('repara'); chispas(6); setTimeout(function () { nucleo.classList.remove('repara'); }, 1900); }
@@ -178,6 +179,7 @@
       chispas(14);
     });
     $('#nucleo').addEventListener('click', function () {
+      if (window.Torre && !Almacen.estado.secreto && Torre.manejaClic()) return;
       if (Almacen.estado.secreto) app.abrir('serpiente');
       else app.melo(condicionSecreto() ? 'Algo se mueve entre los edificios. ¡Atrápalo!' : 'Está dormido… le falta algo.');
     });

@@ -123,6 +123,12 @@
     semilla: function (d, t) { tono(d, t, 300, 0.12, 'sine', 0.14, 700); },
     planta: function (d, t) { soplo(d, t, 0.25, 800, 3000, 1, 0.1, 'bandpass'); [523, 659, 784].forEach(function (f, i) { tono(d, t + 0.1 + i * 0.1, f, 0.6, 'triangle', 0.12); }); },
     carga: function (d, t) { for (var i = 0; i < 6; i++) tono(d, t + i * 0.12, 440 * Math.pow(1.122, i * 2), 0.5, 'triangle', 0.1); },
+    explosion: function (d, t) { soplo(d, t, 0.7, 1800, 120, 0.5, 0.5, 'lowpass'); tono(d, t, 150, 0.45, 'sine', 0.5, 40); tono(d, t, 90, 0.3, 'sawtooth', 0.12, 40); },
+    gran: function (d, t) { soplo(d, t, 2.6, 2600, 60, 0.4, 0.7, 'lowpass'); tono(d, t, 110, 1.6, 'sine', 0.65, 28); tono(d, t + 0.1, 70, 1.2, 'sawtooth', 0.14, 25); soplo(d, t + 0.4, 2.0, 900, 80, 0.5, 0.25, 'lowpass'); },
+    pulso: function (d, t) { tono(d, t, 60, 1.6, 'sine', 0.5, 220); tono(d, t + 0.05, 120, 1.4, 'triangle', 0.2, 500); soplo(d, t, 1.4, 300, 4000, 0.7, 0.18, 'bandpass'); },
+    campana: function (d, t) { [880, 1320, 1760, 2640].forEach(function (f, i) { tono(d, t, f, 1.6 - i * 0.2, 'sine', 0.2 / (i + 1)); }); },
+    moneda: function (d, t) { tono(d, t, 988, 0.12, 'square', 0.06); tono(d, t + 0.09, 1319, 0.4, 'square', 0.06); },
+    melodia: function (d, t) { [523, 587, 659, 784, 880, 1047, 1319].forEach(function (f, i) { tono(d, t + i * 0.3, f, 1.4, 'triangle', 0.13); tono(d, t + i * 0.3, f * 2, 0.8, 'sine', 0.04); }); [262, 330, 392, 523].forEach(function (f, i) { tono(d, t + 0.1 + i * 0.5, f, 2.2, 'sine', 0.1); }); },
     final: function (d, t) { [523, 659, 784, 1047, 1319].forEach(function (f, i) { tono(d, t + i * 0.16, f, 1.6, 'triangle', 0.11); tono(d, t + i * 0.16, f * 2, 1.0, 'sine', 0.04); }); soplo(d, t, 1.8, 400, 2400, 0.6, 0.06, 'bandpass'); }
   };
 
