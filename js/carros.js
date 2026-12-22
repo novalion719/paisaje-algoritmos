@@ -30,7 +30,7 @@
     { id: 'sur', ang: 90, pts: [[672, 520], [672, 600], [672, 650], [672, 700], [672, 752]] },    // el final es una bahía
     { id: 'receta', desde: 'sur', en: [672, 640], pts: [[640, 650], [612, 660]] },
     { id: 'arbol', desde: 'sur', en: [672, 640], pts: [[704, 650], [740, 660]] },
-    { id: 'cima', ang: 240, pts: [[552, 312], [524, 268], [530, 224], [562, 186], [612, 160], [672, 150]] },
+    { id: 'cima', ang: 270, pts: [[672, 300], [664, 280], [632, 262], [580, 238], [546, 210], [543, 192]] },
     { id: 'bahiaO', ang: 180, pts: [[480, 402], [440, 404], [412, 404]] },                         // bahías de estacionamiento
     { id: 'bahiaE', ang: 0, pts: [[864, 402], [904, 404], [932, 404]] }
   ];
@@ -139,20 +139,44 @@
     }
     return bl;
   }
-  function planear(v, destino, radio) {
+  // El puntero tira del FRENTE del carro: el carro avanza hasta que su frente llega al puntero (no su centro),
+  // así no vibra al estar el puntero sobre él. Se planea desde el tramo en el que ya va, y puede dar marcha atrás.
+  var FRENTE = 21;
+  function bfs(origen, bl) {
+    var prev = {}, cola = [origen]; prev[origen] = -1;
+    while (cola.length) { var u = cola.shift(); for (var i = 0; i < red.ady[u].length; i++) { var w = red.ady[u][i]; if (prev[w] === undefined && !bl[w]) { prev[w] = u; cola.push(w); } } }
+    return prev;
+  }
+  function trazarCamino(prev, origen, destino) { var c = [], k = destino; while (k !== origen) { c.unshift(k); k = prev[k]; } return c; }
+  function largoCamino(c, desde) { var d = 0, p = desde; c.forEach(function (n) { d += dist(p, n); p = n; }); return d; }
+  var extremos = null;
+  function esExtremo(n) {
+    if (!extremos) { extremos = {}; Object.keys(red.ramas).forEach(function (k) { extremos[red.ramas[k].fin] = 1; }); }
+    return !!extremos[n];
+  }
+  function planear(v, destino, radio, sinFrente) {
     v.camino = [];
     var p = destino || v.puntero; if (!p) return;
-    var bl = bloqueadosPara(v), prev = {}, cola = [v.n], mejor = null, md = 1e9;
-    prev[v.n] = -1;
-    while (cola.length) {
-      var u = cola.shift(), d = Math.pow(red.n[u].x - p.x, 2) + Math.pow(red.n[u].y - p.y, 2);
-      if (d < md) { md = d; mejor = u; }
-      for (var i = 0; i < red.ady[u].length; i++) { var w = red.ady[u][i]; if (prev[w] === undefined && !bl[w]) { prev[w] = u; cola.push(w); } }
-    }
+    var bl = bloqueadosPara(v), a = v.n, b = v.sig, medio = b !== null;
+    var pa = bfs(a, bl), pb = medio ? bfs(b, bl) : null, mejor = null, md = 1e9;
+    function evalua(prev) { for (var k in prev) { var i = +k, d = Math.pow(red.n[i].x - p.x, 2) + Math.pow(red.n[i].y - p.y, 2); if (d < md) { md = d; mejor = i; } } }
+    evalua(pa); if (medio) evalua(pb);
     var lim = radio || 75; if (mejor === null || md > lim * lim) return;
-    var c = [], k = mejor;
-    while (k !== v.n) { c.unshift(k); k = prev[k]; }
-    v.camino = c;
+    var cam;
+    if (!medio) cam = trazarCamino(pa, a, mejor);
+    else {
+      var enB = pb[mejor] !== undefined ? trazarCamino(pb, b, mejor) : null, enA = pa[mejor] !== undefined ? trazarCamino(pa, a, mejor) : null;
+      var lenB = enB ? (v.dist - v.rec) + largoCamino(enB, b) : 1e9, lenA = enA ? v.rec + largoCamino(enA, a) : 1e9;
+      if (enA && enA[0] !== b && lenA + 10 < lenB) { v.n = b; v.sig = a; v.rec = v.dist - v.rec; cam = enA; }     // marcha atrás
+      else cam = enB || [];
+    }
+    // el frente llega al puntero: se recorta la última parte, salvo en los extremos de las calles (edificios, bahías, carretera de arriba)
+    if (!sinFrente && cam.length && !esExtremo(mejor)) {
+      var rec = 0, i = cam.length - 1;
+      while (i > 0 && rec < FRENTE) { rec += dist(cam[i], cam[i - 1]); i--; }
+      cam = rec >= FRENTE ? cam.slice(0, i + 1) : [];
+    }
+    v.camino = cam;
   }
   function moverV(v, dt) {
     if (v.fijo || v.roto) return;
@@ -283,7 +307,7 @@
     setTimeout(function () {
       var x = car.x, y = car.y;
       if (car.bomba) car.bomba.remove(); car.el.style.display = 'none'; car.hit.style.display = 'none';
-      fx.destello('#fffbe0', 1800); fx.temblor(1900);
+      fx.destello('#fffbe0', 1800); fx.temblor(1900); if (window.Explosion) { Explosion.hongo(x, y); setTimeout(Explosion.vidrio, 350); }
       fx.bola(x, y, 190, 1.8, '#fff0b0'); fx.bola(x, y, 120, 1.4, '#ffb347');
       fx.onda(x, y, 620, 1.7, '#fffbe0', 8); fx.onda(x, y, 900, 2.3, '#ffd27a', 5); fx.onda(x, y, 1250, 3, '#ff9a5a', 3);
       fx.estallido(x, y, '#ffe9a0', 120); fx.estallido(x, y, '#ff9a5a', 80);
@@ -368,8 +392,6 @@
     Object.keys(veh).forEach(function (k) { moverV(veh[k], dt); });
     actualizarCapas();
     if (car && botonQuitar) { botonQuitar.style.left = pct(car.x, AN); botonQuitar.style.top = pct(car.y - 40, AL); }
-    var f = Math.floor(t / 110) % 24;
-    Object.keys(cristales).forEach(function (k) { cristales[k].style.backgroundPosition = (f / 23 * 100) + '% 0'; });
     var c = cadena(), h = H(), s = '';
     c.enlaces.forEach(function (e) { s += '<line x1="' + e[0].x.toFixed(0) + '" y1="' + e[0].y.toFixed(0) + '" x2="' + e[1].x.toFixed(0) + '" y2="' + e[1].y.toFixed(0) + '"/>'; });
     if (s !== clasesCad) { lineas.innerHTML = s; clasesCad = s; }
@@ -414,7 +436,7 @@
       window.__carros = { red: red, vehiculos: function () { return veh; }, obstaculos: function () { return obst; }, car: function () { return car; }, EDIF: EDIF, nodoCerca: nodoCerca, cadena: cadena, pad: function () { return red.pad; },
         bloqueadosPara: bloqueadosPara, ramas: red.ramas, frameDe: frameDe,
         // para pruebas: lleva un vehículo hacia un punto de la imagen como si se arrastrara hasta allí
-        ir: function (id, x, y, radio) { var v = veh[id]; planear(v, { x: x, y: y }, radio); }, rumbo: rumboNodo };
+        ir: function (id, x, y, radio) { var v = veh[id]; planear(v, { x: x, y: y }, radio, true); }, rumbo: rumboNodo };
     },
     actualizar: function () {
       if (!ciudad) return;
@@ -434,6 +456,7 @@
       } else if (n === 'inicio') { h.energizados = []; h.bomba = 'no'; h.objetos = true; h.pos = {}; h.cadenaLista = false; }
       Almacen.guardar();
     },
+    arrastrando: function () { return !!ctl; },
     detonar: detonar,
     pad: function () { return { x: red.n[red.pad].x, y: red.n[red.pad].y }; }
   };

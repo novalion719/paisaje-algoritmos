@@ -160,6 +160,11 @@
   }
   function despertar() { if (activo || !cv) return; activo = true; ultimo = performance.now(); requestAnimationFrame(bucle); }
 
+  function fuegoCrater(x, y, rx, ry, k, dt) {
+    if (Math.random() < dt * 28 * k) { var a = Math.random() * 6.28, rr = Math.sqrt(Math.random()); chispas.push({ x: x + Math.cos(a) * rx * rr * 0.8, y: y + Math.sin(a) * ry * rr * 0.8, vx: (Math.random() - 0.5) * 14, vy: -26 - Math.random() * 40, vida: 0.6 + Math.random() * 0.9, edad: 0, r: 1 + Math.random() * 2.4, c: Math.random() < 0.6 ? '#ff7a2a' : '#ffcf70' }); }
+    [[-0.76, -0.62], [0.8, -0.66]].forEach(function (v) { if (Math.random() < dt * 5.5 * k) humos.push({ x: x + v[0] * rx, y: y + v[1] * ry, vx: (Math.random() - 0.5) * 10, vy: -18 - Math.random() * 14, r: 9 + Math.random() * 8, vida: 3.4, edad: 0, g: 185 }); });
+    despertar();
+  }
   window.Meteoros = {
     iniciar: function () {
       ciudad = $('#ciudad'); capa = $('#retosCapa'); fx = Retos.fx;
@@ -174,7 +179,7 @@
       if (agujeros.length !== lista.length) { agujeros.forEach(function (a) { a.el.remove(); }); agujeros = []; lista.forEach(function (p) { crearAgujero(p[0], p[1], false); }); }
       despertar();
     },
-    objetos: objetos, lanzar: lanzar, arido: arido, sanar: sanar, progreso: progreso, vaciar: vaciar,
+    fuegoCrater: fuegoCrater, objetos: objetos, lanzar: lanzar, arido: arido, sanar: sanar, progreso: progreso, vaciar: vaciar,
     cuantos: function () { return agujeros.length; }
   };
 })();

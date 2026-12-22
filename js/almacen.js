@@ -23,6 +23,7 @@
       torreRota: false,           // la torre perdió su progreso (solo se ve)
       objetos: true,              // false cuando los carros y obstáculos ya explotaron
       agujeros: [],               // meteoros que cayeron durante la corrupción ([x, y])
+      craterXY: null,             // dónde quedó el cráter de la explosión
       pos: {},                    // posición de carros y obstáculos entre visitas
       curacion: 0,                // 0 a 1: cuánto ha sanado el cráter
       monedas: 0, premios: 0      // alertas recogidas y plantas ganadas
@@ -85,6 +86,7 @@
         ['cadenaLista', 'torreRota'].forEach(function (k) { hb[k] = !!h[k]; });
         hb.objetos = h.objetos !== false;
         if (Array.isArray(h.agujeros)) hb.agujeros = h.agujeros.slice(0, 11);
+        if (Array.isArray(h.craterXY) && h.craterXY.length === 2) hb.craterXY = h.craterXY.slice();
         if (h.pos && typeof h.pos === 'object') hb.pos = h.pos;
         ['curacion', 'monedas', 'premios'].forEach(function (k) { if (typeof h[k] === 'number') hb[k] = h[k]; });
         if (h.finales) { hb.finales.malo = !!h.finales.malo; hb.finales.bueno = !!h.finales.bueno; }

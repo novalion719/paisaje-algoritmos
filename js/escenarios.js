@@ -28,7 +28,11 @@
       ['Lanzar un meteoro', function () { Meteoros.lanzar(); }],
       ['Detener corrupción', function () { Torre.demo('detener'); }],
       ['Caer el cristal (final malo)', function () { Torre.demo('caer'); }],
-      ['Final bueno', function () { Torre.demo('bueno'); }]]]
+      ['Final bueno', function () { Torre.demo('bueno'); }]]],
+    ['Efectos', [
+      ['Hongo de la explosión', function () { var p = Carros.pad(); Explosion.hongo(p.x, p.y); }],
+      ['Vidrio roto en la pantalla', function () { Explosion.vidrio(); }],
+      ['Bandada de aves', function () { Aves.bandada(); }]]]
   ];
   function crear() {
     panel = document.createElement('aside'); panel.id = 'panelEsc'; panel.hidden = true; panel.setAttribute('aria-label', 'Escenarios de prueba');

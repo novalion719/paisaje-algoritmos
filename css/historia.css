@@ -27,21 +27,6 @@
 /* La torre */
 #torreCapa { position: absolute; inset: 0; pointer-events: none; z-index: 7; }
 #torreCapa > .torre-peligro, #torreCapa > .moneda { pointer-events: auto; }
-.torre-hud { position: absolute; width: 9.5%; aspect-ratio: 1; translate: -50% -50%; opacity: 0; transition: opacity .25s; --prog: 0; }
-.torre-hud.visible { opacity: 1; }
-.torre-hud svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.torre-hud .base { fill: none; stroke: rgba(127, 245, 255, .28); stroke-width: 7; }
-.torre-hud .prog { fill: none; stroke: #7ff5ff; stroke-width: 7; stroke-linecap: round; stroke-dasharray: var(--prog) 100; filter: drop-shadow(0 0 6px #7ff5ff); }
-.torre-hud.neg .prog { stroke: #ff5a5a; filter: drop-shadow(0 0 6px #ff3a3a); }
-.torre-hud.ahora .prog { stroke: #ffe680; stroke-width: 12; filter: drop-shadow(0 0 14px #ffd23f); animation: ret-pide .32s ease-in-out infinite alternate; }
-.torre-hud.mal .prog { stroke: #ff3030; animation: ret-sacude .4s; }
-.torre-hud .txt { position: absolute; left: 50%; top: 50%; translate: -50% -50%; font-weight: 900; font-size: clamp(.7rem, 1.4vw, 1.4rem); color: #fff6a0; text-shadow: 0 0 8px #000; opacity: 0; white-space: nowrap; }
-.torre-hud.ahora .txt { opacity: 1; animation: ret-pide .32s ease-in-out infinite alternate; }
-.nucleo .tcristal { position: absolute; left: 0; bottom: 99%; width: 100%; pointer-events: none; z-index: 2; }
-.nucleo.tc .cristal { display: none; }
-.nucleo .tcristal.lista { filter: drop-shadow(0 0 12px #7ff5ff) drop-shadow(0 0 26px #2f86f0); animation: cristal 2.6s ease-in-out infinite; }
-.nucleo .tcristal.roja { filter: hue-rotate(172deg) saturate(1.8) brightness(.95) drop-shadow(0 0 14px #ff2a3a) drop-shadow(0 0 30px #a00014); animation: cristal 1s ease-in-out infinite; }
-.nucleo .tcristal.cae { animation: cristal-cae .9s cubic-bezier(.55, 0, 1, .55) forwards; }
 @keyframes cristal-cae { to { translate: 0 500%; rotate: 25deg; } }
 .ciudad.torre-lista #nucleo { filter: drop-shadow(0 0 calc(6px + var(--carga, 0) * 30px) rgba(127, 245, 255, .85)); }
 .ciudad.corrupta #nucleo { filter: drop-shadow(0 0 16px rgba(255, 42, 58, .9)); }
@@ -70,19 +55,7 @@
 .premio-planta.nace { animation: ret-brota .9s cubic-bezier(.2, 1.6, .4, 1); }
 
 /* Cráter que sana */
-.crater { position: absolute; width: 15%; aspect-ratio: 2.2 / 1; translate: -50% -50%; z-index: 1; pointer-events: none; --p: 0; }
-.crater .hoyo { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(ellipse at 50% 55%, #0a0504 0 34%, #2b1a10 55%, #5a3a1c 74%, rgba(90, 60, 30, 0) 100%); box-shadow: inset 0 8px 18px rgba(0, 0, 0, .7), 0 0 28px rgba(255, 120, 40, .35); opacity: calc(1 - var(--p) * .92); animation: crater-nace 1.3s ease-out both; }
 @keyframes crater-nace { from { scale: 0; } to { scale: 1; } }
-.crater .raices { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.crater .raiz { fill: none; stroke: #4cd05a; stroke-width: 2.2; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; vector-effect: non-scaling-stroke; filter: drop-shadow(0 0 3px #9dff8a); }
-.crater .flores { position: absolute; inset: 0; }
-.crater .flor { position: absolute; translate: -50% -50%; font-size: clamp(.7rem, 1.6vw, 1.7rem); opacity: 0; scale: .2; transition: opacity .9s, scale .9s; }
-.crater .flor.on { opacity: 1; scale: 1; }
-.cartel-paz { position: absolute; width: 6.6%; translate: -50% -85%; z-index: 2; pointer-events: none; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .55)); }
-.cartel-paz.nace { animation: ret-brota .9s cubic-bezier(.2, 1.6, .4, 1); }
-.cartel-paz svg { display: block; width: 100%; height: auto; }
-.cartel-paz .sim { position: absolute; left: 50%; top: 20%; translate: -50% -50%; white-space: nowrap; font-size: clamp(.8rem, 1.7vw, 1.8rem); }
-.cartel-paz .txt { position: absolute; left: 50%; top: 43%; translate: -50% -50%; font-size: clamp(.45rem, .95vw, 1rem); font-weight: 900; color: #5a3a12; white-space: nowrap; }
 .ret-aviso .dos { display: flex; gap: .6rem; justify-content: center; flex-wrap: wrap; }
 .ret-aviso .btn.no { background: #fff; color: #1a2a60; }
 
@@ -130,3 +103,31 @@
 #panelEsc button[data-g] { text-align: left; background: #16265c; color: #fff; border: 1px solid #3b55a8; border-radius: 8px; padding: .28rem .5rem; font-size: .78rem; cursor: pointer; }
 #panelEsc button[data-g]:hover { background: #2a4fc0; }
 #panelEsc input[type=range] { width: 100%; }
+
+/* ===== Cristal 3D giratorio sobre la torre (bueno / corrupto) ===== */
+.nucleo .tcristal { position: absolute; left: 50%; bottom: 99%; width: 94%; aspect-ratio: 256 / 224; translate: -50% 20%; pointer-events: none; z-index: 2; }
+.tcristal i { position: absolute; inset: 0; background-repeat: no-repeat; background-size: 2400% 100%; animation: gira-c 4.4s steps(24, jump-none) infinite; transition: opacity 1.2s; }
+.tcristal .cb { background-image: url("../assets/ciudad/cristal-bueno.webp"); filter: drop-shadow(0 0 14px rgba(100, 195, 255, .85)) drop-shadow(0 0 34px rgba(40, 110, 255, .5)); }
+.tcristal .cc { background-image: url("../assets/ciudad/cristal-corrupto.webp"); opacity: 0; filter: drop-shadow(0 0 16px rgba(255, 40, 40, .95)) drop-shadow(0 0 38px rgba(190, 0, 20, .65)); animation-duration: 3s; }
+.tcristal.roja .cb { opacity: 0; } .tcristal.roja .cc { opacity: 1; }
+@keyframes gira-c { from { background-position: 0 0; } to { background-position: 100% 0; } }
+.nucleo .tcristal.cae { animation: cristal-cae .9s cubic-bezier(.55, 0, 1, .55) forwards; }
+@keyframes cristal-cae { to { translate: -50% 520%; rotate: 25deg; } }
+.nucleo.tc .cristal { display: none; }
+/* la torre se pone rojiza con la corrupción */
+.nucleo img.cuerpo, .nucleo img.torre { transition: filter 2.4s; }
+.ciudad.corrupta .nucleo img.torre, .ciudad.corrupta .nucleo img.cuerpo { filter: sepia(.5) hue-rotate(-40deg) saturate(1.9) brightness(.8); }
+
+/* ===== Cristales giratorios de los edificios energizados ===== */
+.cristal-edif { aspect-ratio: 128 / 112; background: url("../assets/ciudad/cristal-giro.webp") 0 0 / 2400% 100% no-repeat; animation: gira-c 3.8s steps(24, jump-none) infinite, car-flota 3s ease-in-out infinite; }
+.cristal-edif.nace { animation: car-nace 1.1s cubic-bezier(.2, 1.5, .4, 1), gira-c 3.8s steps(24, jump-none) infinite, car-flota 3s 1.1s ease-in-out infinite; }
+
+/* ===== Cráter realista, cartel 3D, explosión y vidrio roto, aves ===== */
+.crater-cv { position: absolute; width: 15.8%; aspect-ratio: 2 / 1; translate: -50% -50%; z-index: 1; pointer-events: none; transition: opacity 2.5s; }
+.crater-cv.nace { animation: crater-nace 1.2s ease-out both; }
+@keyframes crater-nace { from { scale: .15; opacity: 0; } to { scale: 1; opacity: 1; } }
+.cartel-paz { position: absolute; width: 5.4%; translate: -50% -90%; z-index: 2; pointer-events: none; filter: drop-shadow(0 5px 3px rgba(0, 0, 0, .5)); }
+.cartel-paz.nace { animation: ret-brota .9s cubic-bezier(.2, 1.6, .4, 1); }
+#hongoCanvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 7; }
+#vidrioRoto, #vidrioFrag { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 96; pointer-events: none; }
+.ave-vuelo { position: absolute; aspect-ratio: 192 / 128; background: url("../assets/ciudad/ave.webp") 0 0 / 1200% 100% no-repeat; translate: -50% -50%; scale: var(--sx, 1) 1; pointer-events: none !important; z-index: 3; filter: brightness(.62) saturate(.8) drop-shadow(0 1px 2px rgba(0, 0, 0, .25)); }

@@ -69,12 +69,6 @@
               linear-gradient(to bottom, rgba(120, 90, 200, .28) 0%, rgba(255, 150, 100, .32) 16%, transparent 34%); }
 .ciu-sol { position: absolute; left: 50%; top: 15%; width: 7.5%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; mix-blend-mode: screen;
   background: radial-gradient(circle, #fffbe8 0%, #ffe08a 46%, rgba(255, 190, 80, 0) 72%); box-shadow: 0 0 70px 34px rgba(255, 200, 100, .55); transform: translateY(40px); transition: transform 9s ease-out; }
-.ave { position: absolute; width: 2.4%; aspect-ratio: 2 / 1; left: -5%; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 16'%3E%3Cpath d='M1 10 Q8 -1 16 9 Q24 -1 31 10' fill='none' stroke='%232a1a3a' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat; }
-.ave.a1 { top: 17%; animation: ret-vuelo 16s linear infinite; }
-.ave.a2 { top: 22%; animation: ret-vuelo 21s linear infinite 3s; scale: .8; }
-.ave.a3 { top: 12%; animation: ret-vuelo 19s linear infinite 7s; scale: 1.2; }
-.ave.a4 { top: 27%; animation: ret-vuelo 24s linear infinite 11s; scale: .7; }
-@keyframes ret-vuelo { 0% { left: -5%; translate: 0 0; } 25% { translate: 0 -12px; } 50% { translate: 0 6px; } 75% { translate: 0 -8px; } 100% { left: 105%; translate: 0 0; } }
 .ciudad.amanecer .ciu-amanecer { opacity: 1; }
 .ciudad.amanecer .ciu-sol { transform: translateY(-6px); }
 .ciudad.amanecer .ciu-noche { filter: brightness(.6) saturate(.85); }

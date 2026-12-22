@@ -268,6 +268,7 @@
     if (window.Retos) Retos.actualizar();
     if (window.Carros) Carros.actualizar();
     if (window.Torre) Torre.actualizar();
+    if (window.Aves) Aves.actualizar();
     $('#meloAlgo').innerHTML = Marco.mascotaSVG(Almacen.obligatoriasHechas() >= Almacen.IDS_OBLIGATORIAS.length ? 'feliz' : 'normal');
     $('#textoProgreso').textContent =
       'Obligatorias: ' + Almacen.obligatoriasHechas() + ' de ' + Almacen.IDS_OBLIGATORIAS.length +
@@ -377,6 +378,8 @@
     Meteoros.iniciar();
     Carros.iniciar({ melo: meloAlgo });
     Torre.iniciar({ melo: meloAlgo });
+    Explosion.iniciar();
+    Aves.iniciar();
     Escenarios.iniciar();
     document.body.classList.add('modo-menu');
     $('#btnInicio').addEventListener('click', function () { mostrar('inicio'); });

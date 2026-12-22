@@ -1,0 +1,13 @@
+/* RESERVA (no se carga): estilos del cráter con raíces y flores, y del cartel anterior. */
+.crater { position: absolute; width: 15%; aspect-ratio: 2.2 / 1; translate: -50% -50%; z-index: 1; pointer-events: none; --p: 0; }
+.crater .hoyo { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(ellipse at 50% 55%, #0a0504 0 34%, #2b1a10 55%, #5a3a1c 74%, rgba(90, 60, 30, 0) 100%); box-shadow: inset 0 8px 18px rgba(0, 0, 0, .7), 0 0 28px rgba(255, 120, 40, .35); opacity: calc(1 - var(--p) * .92); animation: crater-nace 1.3s ease-out both; }
+.crater .raices { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.crater .raiz { fill: none; stroke: #4cd05a; stroke-width: 2.2; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; vector-effect: non-scaling-stroke; filter: drop-shadow(0 0 3px #9dff8a); }
+.crater .flores { position: absolute; inset: 0; }
+.crater .flor { position: absolute; translate: -50% -50%; font-size: clamp(.7rem, 1.6vw, 1.7rem); opacity: 0; scale: .2; transition: opacity .9s, scale .9s; }
+.crater .flor.on { opacity: 1; scale: 1; }
+.cartel-paz { position: absolute; width: 6.6%; translate: -50% -85%; z-index: 2; pointer-events: none; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .55)); }
+.cartel-paz.nace { animation: ret-brota .9s cubic-bezier(.2, 1.6, .4, 1); }
+.cartel-paz svg { display: block; width: 100%; height: auto; }
+.cartel-paz .sim { position: absolute; left: 50%; top: 20%; translate: -50% -50%; white-space: nowrap; font-size: clamp(.8rem, 1.7vw, 1.8rem); }
+.cartel-paz .txt { position: absolute; left: 50%; top: 43%; translate: -50% -50%; font-size: clamp(.45rem, .95vw, 1rem); font-weight: 900; color: #5a3a12; white-space: nowrap; }

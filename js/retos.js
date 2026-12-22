@@ -57,10 +57,29 @@
   function lluviaIntensa(n) { for (var i = 0; i < n; i++) setTimeout(nuevaLluvia, i * 120); }
   function bola(x, y, rad, dur, color) { bolas.push({ x: x, y: y, r: rad, dur: dur, edad: 0, c: color || '#ffb347' }); despertar(); }
   function onda(x, y, rmax, dur, color, ancho) { ondas.push({ x: x, y: y, rmax: rmax, dur: dur, edad: 0, c: color || '#fff6c0', w: ancho || 4 }); despertar(); }
-  function rayo(x1, y1, x2, y2, color) {
-    var pts = [[x1, y1]], n = 7;
-    for (var i = 1; i < n; i++) { var k = i / n; pts.push([x1 + (x2 - x1) * k + (Math.random() - 0.5) * 34, y1 + (y2 - y1) * k + (Math.random() - 0.5) * 34]); }
-    pts.push([x2, y2]); rayos.push({ pts: pts, edad: 0, vida: 0.16, c: color || '#ff5a5a' }); despertar();
+  // Rayo: camino irregular (desplazamiento del punto medio), ramas al azar y brillo (bloom)
+  function zig(x1, y1, x2, y2, amp) {
+    var pts = [[x1, y1], [x2, y2]], desp = Math.hypot(x2 - x1, y2 - y1) * 0.2 * amp;
+    for (var it = 0; it < 5; it++) {
+      var np = [pts[0]];
+      for (var i = 0; i < pts.length - 1; i++) {
+        var p = pts[i], q = pts[i + 1], dx = q[0] - p[0], dy = q[1] - p[1], l = Math.hypot(dx, dy) || 1, off = (Math.random() - 0.5) * desp;
+        np.push([(p[0] + q[0]) / 2 - dy / l * off, (p[1] + q[1]) / 2 + dx / l * off], q);
+      }
+      pts = np; desp *= 0.52;
+    }
+    return pts;
+  }
+  function rayo(x1, y1, x2, y2, color, op) {
+    op = op || {}; var amp = op.peq ? 0.9 : 1, lineas = [{ pts: zig(x1, y1, x2, y2, amp), g: 1 }], n = op.peq ? 1 : 2 + Math.floor(Math.random() * 4);
+    var pr = lineas[0].pts;
+    for (var k = 0; k < n; k++) {
+      var i = 3 + Math.floor(Math.random() * (pr.length - 8)), o = pr[i], ang = Math.atan2(y2 - y1, x2 - x1) + (Math.random() < 0.5 ? -1 : 1) * (0.35 + Math.random() * 0.8), len = Math.hypot(x2 - x1, y2 - y1) * (0.12 + Math.random() * 0.26);
+      var rb = zig(o[0], o[1], o[0] + Math.cos(ang) * len, o[1] + Math.sin(ang) * len, 0.8); lineas.push({ pts: rb, g: 0.55 });
+      if (Math.random() < 0.4 && rb.length > 10) { var j = 4 + Math.floor(Math.random() * (rb.length - 8)), o2 = rb[j], a2 = ang + (Math.random() - 0.5) * 1.4, l2 = len * 0.45; lineas.push({ pts: zig(o2[0], o2[1], o2[0] + Math.cos(a2) * l2, o2[1] + Math.sin(a2) * l2, 0.7), g: 0.32 }); }
+    }
+    rayos.push({ lineas: lineas, edad: 0, vida: op.vida || (op.peq ? 0.1 : 0.2) + Math.random() * 0.1, c: color || '#ff5a5a', k: op.peq ? 0.5 : (op.grueso ? 1.8 : 1) });
+    despertar();
   }
   function medir() {
     if (!cv) return;
@@ -237,7 +256,19 @@
     ondas.forEach(function (o) { o.edad += dt; if (o.edad >= o.dur) return; var f = o.edad / o.dur, e = 1 - Math.pow(1 - f, 2.2); cx.globalAlpha = 1 - f; cx.strokeStyle = o.c; cx.lineWidth = Math.max(1, o.w * (1 - f) * escala); cx.beginPath(); cx.ellipse(o.x * escala, o.y * escala, o.rmax * e * escala, o.rmax * e * 0.55 * escala, 0, 0, 6.2832); cx.stroke(); ov.push(o); });
     ondas = ov;
     var rv = [];
-    rayos.forEach(function (q) { q.edad += dt; if (q.edad >= q.vida) return; cx.globalAlpha = 1 - q.edad / q.vida; cx.strokeStyle = q.c; cx.lineWidth = 2.6 * escala; cx.lineJoin = 'round'; cx.beginPath(); q.pts.forEach(function (p, i) { if (i) cx.lineTo(p[0] * escala, p[1] * escala); else cx.moveTo(p[0] * escala, p[1] * escala); }); cx.stroke(); cx.lineWidth = 6 * escala; cx.globalAlpha *= 0.25; cx.stroke(); rv.push(q); });
+    rayos.forEach(function (q) {
+      q.edad += dt; if (q.edad >= q.vida) return;
+      var fa = (1 - q.edad / q.vida) * (0.55 + 0.45 * Math.random());
+      cx.lineJoin = 'round'; cx.lineCap = 'round';
+      q.lineas.forEach(function (l) {
+        function trazo() { cx.beginPath(); l.pts.forEach(function (p, i) { if (i) cx.lineTo(p[0] * escala, p[1] * escala); else cx.moveTo(p[0] * escala, p[1] * escala); }); cx.stroke(); }
+        cx.shadowColor = q.c; cx.shadowBlur = 22 * escala * q.k;
+        cx.strokeStyle = q.c; cx.globalAlpha = 0.18 * fa; cx.lineWidth = 14 * l.g * q.k * escala; trazo();
+        cx.globalAlpha = 0.5 * fa; cx.lineWidth = 5 * l.g * q.k * escala; trazo();
+        cx.shadowBlur = 8 * escala; cx.strokeStyle = '#ffffff'; cx.globalAlpha = Math.min(1, 1.2 * fa); cx.lineWidth = 1.9 * l.g * q.k * escala; trazo();
+      });
+      cx.shadowBlur = 0; rv.push(q);
+    });
     rayos = rv;
     if (hecho('cielo') && cfg().animaciones) {
       if (Math.random() < dt * 0.6) nuevaLluvia();
@@ -285,7 +316,7 @@
         fijar: function (id, x, y) { cielo.objs[id].fijo = [x, y]; }
       };
     },
-    fx: { particula: particula, humo: humo, lluvia: lluviaIntensa, estallido: estallido, bola: bola, onda: onda, rayo: rayo, melo: melo, aviso: aviso, confirmar: confirmar, destello: destelloPantalla, temblor: temblor, completar: function () { return completar.apply(null, arguments); }, aBase: aBase, resultado: function () { return resultado(); }, hecho: hecho },
+    fx: { rayoPeq: function (x1, y1, x2, y2, c) { rayo(x1, y1, x2, y2, c, { peq: true }); }, rayoGrueso: function (x1, y1, x2, y2, c) { rayo(x1, y1, x2, y2, c, { grueso: true, vida: 0.4 }); }, particula: particula, humo: humo, lluvia: lluviaIntensa, estallido: estallido, bola: bola, onda: onda, rayo: rayo, melo: melo, aviso: aviso, confirmar: confirmar, destello: destelloPantalla, temblor: temblor, completar: function () { return completar.apply(null, arguments); }, aBase: aBase, resultado: function () { return resultado(); }, hecho: hecho },
     actualizar: function () {
       if (!ciudad) return;
       estadoSiembra();
