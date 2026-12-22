@@ -1,8 +1,8 @@
 /* Retos del paisaje: tres secretos opcionales dentro de la ciudad (no puntúan).
    Cada uno sigue una regla, así que si te equivocas no pasa nada:
-     1. El cielo   – tocar estrella, ovni y globo EN EL ORDEN de la secuencia  -> lluvia de estrellas fugaces
+     1. El cielo   – encontrar tres objetos lejanos (estrella fugaz, ovni, globo) -> estrellas fugaces suaves al fondo
      2. La energía – llevar el carrito por las vías hasta la estación (hay caminos sin salida) -> farolas y vías encendidas
-     3. La siembra – arrastrar cada bolsa de semillas a la parcela con su mismo dibujo -> los cultivos florecen
+     3. La siembra – llevar la caja de alimentos con cuidado y sacudirla sobre el campo (física real, js/cosecha.js) -> los cultivos florecen
    Con los tres, amanece. Medidas en píxeles de la imagen de fondo (1344 x 756). */
 (function () {
   'use strict';
@@ -178,102 +178,16 @@
     Sonidos.efecto('carga', cfg());
   }
   function nuevaLluvia() {
-    lluvia.push({ x: 150 + Math.random() * (AN + 100), y: -10, v: 300 + Math.random() * 260, l: 90 + Math.random() * 120, a: 0.8 + Math.random() * 0.2, r: 1.1 + Math.random() * 1.6 });
+    lluvia.push({ x: 120 + Math.random() * (AN - 40), y: 26 + Math.random() * 56, v: 52 + Math.random() * 40, l: 20 + Math.random() * 26, a: 0.55 + Math.random() * 0.35, r: 0.7 + Math.random() * 0.6 });
   }
 
   /* (La energía ahora es el puzle de carros: js/carros.js) */
 
-  /* ================= 3. LA SIEMBRA: llevar el cajón con cuidado =================
-     El cajón con frutas se arrastra despacio. Si lo mueves bruscamente fuera del campo, se cae todo y se pierde.
-     Solo en el campo (marcado con carteles) hay que sacudirlo con fuerza para sembrar. */
-  var HOME = { x: 520, y: 716 };
-  var ZONA = { x: 1240, y: 300, r: 108 };
-  var V_DERRAME = 700, V_SACUDIR = 650;   // velocidad del puntero en px de la imagen por segundo
-  var PARCELAS = [[1232, 236], [1276, 312], [1214, 374]];
-  var LETREROS = [[1190, 392], [1314, 352], [1300, 214]];
-  var FRUTAS = ['🍅', '🥕', '🌽', '🍅', '🌽'];
-  var siembra = { x: HOME.x, y: HOME.y, tx: HOME.x, ty: HOME.y, v: 0, arr: null, sac: 0, ultimo: null, hecha: false, derrames: 0, el: null, parcelas: [], letreros: [] };
-  var frutas = [];
-  function crearSiembra() {
-    LETREROS.forEach(function (p) {
-      var l = document.createElement('div'); l.className = 'ret-letrero'; l.style.cssText = pct(p[0], p[1]);
-      l.innerHTML = '<svg viewBox="0 0 40 52"><rect x="18" y="22" width="4" height="30" fill="#7a4a1c"/><rect x="3" y="5" width="34" height="22" rx="3" fill="#c8964f" stroke="#ffe3b0" stroke-width="2"/><path d="M13 22 q7 -3 14 0 M20 22 v-8 M20 17 q-5 -5 -9 -2 q4 5 9 2 M20 17 q5 -5 9 -2 q-4 5 -9 2" fill="none" stroke="#2f8a3a" stroke-width="2.2" stroke-linecap="round"/></svg>';
-      capa.appendChild(l); siembra.letreros.push(l);
-    });
-    PARCELAS.forEach(function (p, i) {
-      var e = document.createElement('div'); e.className = 'ret-parcela'; e.style.cssText = pct(p[0], p[1]);
-      e.innerHTML = '<span class="aro"></span><span class="sim">🌱</span>'; capa.appendChild(e); siembra.parcelas.push(e);
-    });
-    var c = document.createElement('button'); c.type = 'button'; c.className = 'ret-caja'; c.setAttribute('aria-label', 'Cajón con frutas y semillas: arrástralo despacio');
-    c.innerHTML = '<img alt="" src="assets/ciudad/caja.webp">';
-    c.style.left = (HOME.x / AN * 100) + '%'; c.style.top = (HOME.y / AL * 100) + '%';
-    c.addEventListener('pointerdown', empezarArrastre);
-    capa.appendChild(c); siembra.el = c;
-  }
-  function empezarArrastre(e) {
-    if (hecho('siembra') || siembra.hecha || siembra.arr) return;
-    e.preventDefault();
-    var p = aBase(e);
-    siembra.arr = { dx: siembra.x - p.x, dy: siembra.y - p.y };
-    siembra.ultimo = { x: p.x, y: p.y, t: performance.now() }; siembra.v = 0; siembra.sac = 0;
-    siembra.el.classList.add('lleva'); try { siembra.el.setPointerCapture(e.pointerId); } catch (er) {}
-  }
-  function enZona(x, y) { return Math.hypot(x - ZONA.x, y - ZONA.y) < ZONA.r; }
-  function mueveArrastre(e) {
-    var a = siembra.arr; if (!a) return;
-    var p = aBase(e), ahora = performance.now(), u = siembra.ultimo;
-    var dt = Math.max(0.006, Math.min(0.1, (ahora - u.t) / 1000)), inst = Math.hypot(p.x - u.x, p.y - u.y) / dt;
-    siembra.ultimo = { x: p.x, y: p.y, t: ahora };
-    siembra.v = 0.45 * siembra.v + 0.55 * inst;
-    siembra.tx = p.x + a.dx; siembra.ty = p.y + a.dy;
-    var dentro = enZona(siembra.tx, siembra.ty);
-    siembra.letreros.forEach(function (l) { l.classList.toggle('cerca', dentro); });
-    if (!dentro && siembra.v > V_DERRAME) { derramar(); return; }
-    if (dentro && siembra.v > V_SACUDIR) { siembra.sac += dt; if (siembra.sac > 0.4) sembrar(); }
-  }
-  function sueltaArrastre() {
-    if (!siembra.arr) return;
-    siembra.arr = null; siembra.v = 0; siembra.el.classList.remove('lleva');
-    siembra.letreros.forEach(function (l) { l.classList.remove('cerca'); });
-  }
-  function lanzarFrutas(x, y, n, opciones) {
-    for (var i = 0; i < n; i++) frutas.push({ ch: FRUTAS[i % FRUTAS.length], x: x + (Math.random() - 0.5) * 20, y: y - 10 - Math.random() * 14,
-      vx: (Math.random() - 0.5) * (opciones.dispersion || 360), vy: -(opciones.salto || 160) - Math.random() * 220, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 10,
-      suelo: (opciones.suelo || y + 36) + (Math.random() - 0.5) * 14, edad: 0, vida: opciones.vida || 2.2, rebotes: 0 });
-    despertar();
-  }
-  function derramar() {
-    siembra.derrames++;
-    lanzarFrutas(siembra.x, siembra.y, 14, { dispersion: 380 });
-    siembra.arr = null; siembra.v = 0; siembra.el.classList.remove('lleva'); siembra.el.style.display = 'none';
-    siembra.letreros.forEach(function (l) { l.classList.remove('cerca'); });
-    Sonidos.efecto('error', cfg());
-    if (siembra.derrames === 1 || siembra.derrames % 3 === 0) melo('¡Se cayó todo! Lleva el cajón despacito.');
-    setTimeout(function () {
-      siembra.x = siembra.tx = HOME.x; siembra.y = siembra.ty = HOME.y;
-      siembra.el.style.left = (HOME.x / AN * 100) + '%'; siembra.el.style.top = (HOME.y / AL * 100) + '%'; siembra.el.style.rotate = '0deg';
-      siembra.el.style.display = ''; siembra.el.classList.remove('reaparece'); void siembra.el.offsetWidth; siembra.el.classList.add('reaparece');
-    }, 1500);
-  }
-  function sembrar() {
-    siembra.hecha = true; siembra.arr = null; siembra.el.classList.remove('lleva'); siembra.el.style.display = 'none';
-    siembra.letreros.forEach(function (l) { l.classList.remove('cerca'); });
-    PARCELAS.forEach(function (p) { lanzarFrutas(p[0] + (Math.random() - 0.5) * 20, p[1] - 90, 5, { dispersion: 60, salto: 0, suelo: p[1] + 8, vida: 1.5 }); });
-    Sonidos.efecto('semilla', cfg());
-    setTimeout(function () {
-      siembra.parcelas.forEach(function (e, i) { setTimeout(function () { e.classList.add('plantada'); estallido(PARCELAS[i][0], PARCELAS[i][1], '#9dff8a', 14); }, i * 220); });
-      Sonidos.efecto('planta', cfg());
-    }, 1300);
-    setTimeout(function () { completar('siembra', '¡Sembraste el campo! Los cultivos florecieron y salieron luciérnagas.'); }, 2700);
-  }
+  /* ================= 3. LA SIEMBRA (ahora con física real: js/cosecha.js) ================= */
   function estadoSiembra() {
     var h = hecho('siembra');
     ciudad.classList.toggle('ret-siembra', h);
-    if (h) {
-      siembra.hecha = true; siembra.el.style.display = 'none';
-      siembra.letreros.forEach(function (l) { l.style.display = 'none'; });
-      siembra.parcelas.forEach(function (e, i) { e.classList.add('plantada', 'florecida'); e.querySelector('.sim').textContent = ['🍅', '🥕', '🌽'][i]; });
-    }
+    if (window.Cosecha) Cosecha.estado();
     if (h && !luciernagas.length) for (var i = 0; i < 26; i++) luciernagas.push({ x: 1120 + Math.random() * 210, y: 180 + Math.random() * 230, fase: Math.random() * 6.28, v: 6 + Math.random() * 12, ang: Math.random() * 6.28, r: 1 + Math.random() * 1.6 });
   }
 
@@ -304,7 +218,6 @@
     if (!pant || pant.hidden) { activo = false; return; }
     var dt = Math.min(0.05, Math.max(0.001, (t - ultimo) / 1000)); ultimo = t;
     if (!hecho('cielo')) moverCielo(t, dt);
-    moverCajon(dt);
     // dibujo
     cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, cv.width, cv.height);
     cx.globalCompositeOperation = 'lighter';
@@ -327,18 +240,18 @@
     rayos.forEach(function (q) { q.edad += dt; if (q.edad >= q.vida) return; cx.globalAlpha = 1 - q.edad / q.vida; cx.strokeStyle = q.c; cx.lineWidth = 2.6 * escala; cx.lineJoin = 'round'; cx.beginPath(); q.pts.forEach(function (p, i) { if (i) cx.lineTo(p[0] * escala, p[1] * escala); else cx.moveTo(p[0] * escala, p[1] * escala); }); cx.stroke(); cx.lineWidth = 6 * escala; cx.globalAlpha *= 0.25; cx.stroke(); rv.push(q); });
     rayos = rv;
     if (hecho('cielo') && cfg().animaciones) {
-      if (Math.random() < dt * 2.4) nuevaLluvia();
+      if (Math.random() < dt * 0.6) nuevaLluvia();
       var vl = [];
       lluvia.forEach(function (s) {
-        s.x -= s.v * 0.55 * dt; s.y += s.v * 0.5 * dt;
-        if (s.y > 170 || s.x < -150) return;
-        var fa = s.y < 12 ? s.y / 12 : (s.y > 120 ? Math.max(0, (170 - s.y) / 50) : 1);
+        s.x -= s.v * 0.74 * dt; s.y += s.v * 0.67 * dt;
+        if (s.y > 120 || s.x < -60) return;
+        var fa = Math.min(1, (s.y - 20) / 14, Math.max(0, (120 - s.y) / 28));
         var x1 = s.x * escala, y1 = s.y * escala, x2 = (s.x + s.l * 0.74) * escala, y2 = (s.y - s.l * 0.67) * escala;
         var g = cx.createLinearGradient(x1, y1, x2, y2);
         g.addColorStop(0, 'rgba(255,255,255,' + (s.a * fa) + ')'); g.addColorStop(1, 'rgba(160,210,255,0)');
-        cx.globalAlpha = 1; cx.strokeStyle = g; cx.lineWidth = s.r * escala * 1.4; cx.lineCap = 'round';
+        cx.globalAlpha = 1; cx.strokeStyle = g; cx.lineWidth = s.r * escala; cx.lineCap = 'round';
         cx.beginPath(); cx.moveTo(x1, y1); cx.lineTo(x2, y2); cx.stroke();
-        cx.globalAlpha = fa; var d = 7 * escala; cx.drawImage(sprite('#cfe8ff'), x1 - d / 2, y1 - d / 2, d, d);
+        cx.globalAlpha = fa; var d = 4.2 * escala; cx.drawImage(sprite('#cfe8ff'), x1 - d / 2, y1 - d / 2, d, d);
         vl.push(s);
       });
       lluvia = vl;
@@ -356,30 +269,8 @@
     var hv = [];
     humos.forEach(function (m) { m.edad += dt; if (m.edad >= m.vida) return; m.x += m.vx * dt; m.y += m.vy * dt; var f = m.edad / m.vida, d = m.r * (1 + f) * 2 * escala; cx.globalAlpha = Math.sin(Math.PI * Math.min(1, f * 1.2)) * 0.5; cx.drawImage(spriteHumo(), m.x * escala - d / 2, m.y * escala - d / 2, d, d); hv.push(m); });
     humos = hv;
-    // frutas que caen del cajón (con rebote y desvanecimiento)
-    var fv = [];
-    frutas.forEach(function (f) {
-      f.edad += dt; if (f.edad >= f.vida) return;
-      f.vy += 900 * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.rot += f.vr * dt;
-      if (f.y > f.suelo) { f.y = f.suelo; if (f.rebotes < 2) { f.vy = -f.vy * 0.38; f.vx *= 0.6; f.rebotes++; } else { f.vy = 0; f.vx *= 0.8; f.vr *= 0.8; } }
-      cx.globalAlpha = Math.min(1, (f.vida - f.edad) / 0.5);
-      cx.save(); cx.translate(f.x * escala, f.y * escala); cx.rotate(f.rot); cx.font = Math.round(22 * escala) + 'px serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(f.ch, 0, 0); cx.restore();
-      fv.push(f);
-    });
-    frutas = fv;
     cx.globalAlpha = 1;
     requestAnimationFrame(paso);
-  }
-  // el cajón sigue al puntero con un poco de inercia y se balancea; la velocidad se va apagando si el puntero se detiene
-  function moverCajon(dt) {
-    if (!siembra.arr) return;
-    siembra.v *= Math.pow(0.04, dt);
-    siembra.sac = Math.max(0, siembra.sac - dt * 0.6);
-    var k = Math.min(1, 15 * dt), dx = siembra.tx - siembra.x;
-    siembra.x += dx * k; siembra.y += (siembra.ty - siembra.y) * k;
-    var tembl = Math.min(1.3, siembra.v / V_DERRAME) * 5 * Math.sin(performance.now() / 55);
-    siembra.el.style.left = (siembra.x / AN * 100) + '%'; siembra.el.style.top = (siembra.y / AL * 100) + '%';
-    siembra.el.style.rotate = (Math.max(-20, Math.min(20, dx * 0.6)) + tembl).toFixed(1) + 'deg';
   }
   function despertar() { if (activo || !cv) return; activo = true; ultimo = performance.now(); requestAnimationFrame(paso); }
 
@@ -387,13 +278,10 @@
   window.Retos = {
     iniciar: function (a) {
       app = a; ciudad = $('#ciudad'); capa = $('#retosCapa'); cv = $('#retosCanvas'); cx = cv.getContext('2d');
-      crearCielo(); crearSiembra();
+      crearCielo();
       medir(); if (window.ResizeObserver) new ResizeObserver(medir).observe(cv); else window.addEventListener('resize', medir);
-      document.addEventListener('pointermove', mueveArrastre);
-      document.addEventListener('pointerup', sueltaArrastre);
-      document.addEventListener('pointercancel', sueltaArrastre);
       window.__retos = {
-        cielo: cielo, siembra: siembra, CIELO: CIELO, ZONA: ZONA, HOME: HOME, frutas: function () { return frutas; },
+        cielo: cielo, CIELO: CIELO,
         fijar: function (id, x, y) { cielo.objs[id].fijo = [x, y]; }
       };
     },

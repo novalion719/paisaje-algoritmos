@@ -1,0 +1,180 @@
+/* El paisaje corrupto: cielo que se llena de objetos, meteoros que caen y dejan agujeros, y el campo que se seca.
+   Lo gobierna la torre (js/torre.js) con: objetos(n), lanzar(), arido(v), sanar(ms) y restaurar().
+   Medidas en píxeles de la imagen de fondo (1344 x 756). */
+(function () {
+  'use strict';
+  var AN = 1344, AL = 756;
+  var ciudad = null, capa = null, cv = null, cx = null, fx = null, escala = 1, activo = false, ultimo = 0, sprites = {};
+  var meteoros = [], escombros = [], chispas = [], humos = [], extras = [], agujeros = [];
+  var EDIF = [[270, 283, 105], [1065, 300, 110], [270, 532, 110], [1075, 528, 115], [525, 654, 85], [817, 654, 85]];
+
+  function $(s) { return document.querySelector(s); }
+  function cfg() { return Almacen.estado.config; }
+  function H() { return Almacen.estado.historia; }
+  function pct(v, t) { return (v / t * 100) + '%'; }
+  function sprite(hex) {
+    if (sprites[hex]) return sprites[hex];
+    var c = document.createElement('canvas'); c.width = c.height = 48; var x = c.getContext('2d'), n = parseInt(hex.slice(1), 16), col = ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255);
+    var g = x.createRadialGradient(24, 24, 0, 24, 24, 24); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.25, 'rgba(255,255,255,1)'); g.addColorStop(0.42, 'rgba(' + col + ',.95)'); g.addColorStop(0.7, 'rgba(' + col + ',.3)'); g.addColorStop(1, 'rgba(' + col + ',0)');
+    x.fillStyle = g; x.fillRect(0, 0, 48, 48); return (sprites[hex] = c);
+  }
+  function spriteHumo(gris) {
+    var k = 'humo' + gris; if (sprites[k]) return sprites[k];
+    var c = document.createElement('canvas'); c.width = c.height = 48; var x = c.getContext('2d'), g = x.createRadialGradient(24, 24, 0, 24, 24, 24);
+    g.addColorStop(0, 'rgba(' + gris + ',' + gris + ',' + gris + ',.9)'); g.addColorStop(0.55, 'rgba(' + gris + ',' + gris + ',' + gris + ',.45)'); g.addColorStop(1, 'rgba(' + gris + ',' + gris + ',' + gris + ',0)');
+    x.fillStyle = g; x.fillRect(0, 0, 48, 48); return (sprites[k] = c);
+  }
+  function medir() {
+    if (!cv) return;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = Math.round((cv.clientWidth || 1) * dpr); cv.height = Math.round((cv.clientHeight || 1) * dpr); escala = (cv.clientWidth || 1) / AN * dpr;
+  }
+
+  /* ---------- objetos que reaparecen en el cielo ---------- */
+  var TIPOS = ['ovni', 'globo', 'ovni', 'globo', 'cometa'];
+  function crearExtra() {
+    var tipo = TIPOS[Math.floor(Math.random() * TIPOS.length)], el;
+    if (tipo === 'cometa') { el = document.createElement('div'); el.textContent = '☄️'; el.className = 'cielo-extra cometa'; }
+    else { el = document.createElement('img'); el.src = 'assets/ciudad/' + tipo + '.webp'; el.alt = ''; el.className = 'cielo-extra ' + tipo; }
+    var w = tipo === 'ovni' ? 54 : (tipo === 'globo' ? 28 : 30), dir = Math.random() < 0.5 ? 1 : -1;
+    el.style.width = tipo === 'cometa' ? 'auto' : pct(w, AN); if (tipo === 'cometa') el.style.fontSize = 'clamp(.9rem,2.2vw,2.4rem)';
+    capa.appendChild(el);
+    var e = { el: el, tipo: tipo, dir: dir, x: dir > 0 ? -40 : AN + 40, y: 40 + Math.random() * 95, v: 26 + Math.random() * 40, fase: Math.random() * 6, entra: 0 };
+    if (extras.length) e.x = Math.random() * AN;
+    extras.push(e); despertar();
+  }
+  function objetos(n) {
+    n = Math.max(0, Math.min(12, n | 0));
+    while (extras.length < n) crearExtra();
+    while (extras.length > n) { var e = extras.pop(); e.el.classList.add('se-va'); (function (el) { setTimeout(function () { el.remove(); }, 900); })(e.el); }
+  }
+
+  /* ---------- meteoros ---------- */
+  function elegirBlanco() {
+    for (var i = 0; i < 60; i++) {
+      var x = 70 + Math.random() * 1200, y = 230 + Math.random() * 470;
+      if (x < 310 && y > 630) continue; if (x > 1190 && y > 600) continue;                                           // botones y Melo
+      if (EDIF.some(function (e) { return Math.hypot(x - e[0], (y - e[1]) * 1.2) < e[2]; })) continue;
+      if (Math.pow((x - 672) / 200, 2) + Math.pow((y - 400) / 100, 2) < 1) continue;                                  // la torre
+      if (agujeros.some(function (a) { return Math.hypot(x - a.x, y - a.y) < 90; })) continue;
+      return [x, y];
+    }
+    return [100 + Math.random() * 1100, 650];
+  }
+  function lanzar() {
+    if (agujeros.length >= 11) return false;
+    var b = elegirBlanco(), T = 1.25 + Math.random() * 0.4;
+    var x0 = b[0] - 280 - Math.random() * 160, y0 = -50;
+    meteoros.push({ x: x0, y: y0, tx: b[0], ty: b[1], vx: (b[0] - x0) / T, vy: (b[1] - y0) / T, t: 0, T: T });
+    Sonidos.efecto('pulso', cfg()); despertar(); return true;
+  }
+  function impacto(x, y) {
+    fx.bola(x, y - 6, 80, 0.9, '#ffb347'); fx.onda(x, y, 170, 0.8, '#ffd27a', 4); fx.destello('#ffd9a0', 260); fx.temblor(450);
+    fx.estallido(x, y - 6, '#ffcf70', 40); Sonidos.efecto('explosion', cfg());
+    for (var i = 0; i < 16; i++) escombros.push({ x: x, y: y, z: 4, vx: (Math.random() - 0.5) * 300, vy: (Math.random() - 0.5) * 130, vz: 160 + Math.random() * 280, r: 1.6 + Math.random() * 2.6, edad: 0, rebotes: 0 });
+    crearAgujero(x, y, true);
+  }
+  function crearAgujero(x, y, nuevo) {
+    var el = document.createElement('div'); el.className = 'agujero' + (nuevo ? ' nace' : ''); el.style.left = pct(x, AN); el.style.top = pct(y, AL);
+    el.innerHTML = '<span class="hoyo"></span>'; ciudad.appendChild(el);
+    var a = { x: x, y: y, el: el, fuego: nuevo ? 16 : 0 }; agujeros.push(a);
+    if (nuevo) { var h = H(); h.agujeros = h.agujeros || []; h.agujeros.push([Math.round(x), Math.round(y)]); Almacen.guardar(); }
+    despertar();
+  }
+
+  /* ---------- sanar los agujeros ---------- */
+  var sana = null;
+  function sanar(ms) { if (!agujeros.length) return; sana = { t: 0, dur: (ms || 20000) / 1000, desde: agujeros.map(function (a) { return a.el.style.opacity === '' ? 1 : parseFloat(a.el.style.opacity); }) }; despertar(); }
+  function progreso(p) { agujeros.forEach(function (a) { a.el.style.opacity = Math.max(0, 1 - p).toFixed(3); a.fuego = 0; }); if (p >= 1) vaciar(); }
+  function vaciar() { agujeros.forEach(function (a) { a.el.remove(); }); agujeros = []; var h = H(); h.agujeros = []; Almacen.guardar(); }
+
+  /* ---------- campo árido ---------- */
+  var aridoAct = -1;
+  function arido(v) {
+    v = Math.max(0, Math.min(1, v));
+    if (Math.abs(v - aridoAct) < 0.004) return; aridoAct = v;
+    ciudad.style.setProperty('--arido', v.toFixed(3));
+    var ps = document.querySelectorAll('.ret-parcela'); for (var i = 0; i < ps.length; i++) ps[i].classList.toggle('marchita', v > 0.35);
+    var bs = document.querySelectorAll('.ret-brote'); for (var j = 0; j < bs.length; j++) bs[j].classList.toggle('marchita', v > 0.35);
+  }
+
+  /* ---------- bucle ---------- */
+  function bucle(t) {
+    if (!activo) return;
+    var pant = $('#pantalla-algoritmos');
+    if (!pant || pant.hidden) { activo = false; return; }
+    var dt = Math.min(0.05, Math.max(0.001, (t - ultimo) / 1000)); ultimo = t;
+    var anim = cfg().animaciones;
+    cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, cv.width, cv.height);
+    // objetos del cielo
+    extras.forEach(function (e) {
+      e.x += e.dir * e.v * dt; e.fase += dt; e.entra = Math.min(1, e.entra + dt * 0.6);
+      if (e.dir > 0 && e.x > AN + 50) e.x = -50; if (e.dir < 0 && e.x < -50) e.x = AN + 50;
+      var y = e.y + Math.sin(e.fase * 1.3) * 7;
+      e.el.style.left = pct(e.x, AN); e.el.style.top = pct(y, AL); e.el.style.opacity = (0.88 * e.entra).toFixed(2);
+      if (e.tipo === 'ovni') e.el.style.rotate = (Math.sin(e.fase * 1.1) * 5) + 'deg';
+    });
+    // meteoros: bola de fuego con estela
+    cx.globalCompositeOperation = 'lighter';
+    var mv = [];
+    meteoros.forEach(function (m) {
+      m.t += dt; m.x += m.vx * dt; m.y += m.vy * dt;
+      if (m.t >= m.T) { impacto(m.tx, m.ty); return; }
+      var f = m.t / m.T, r = 9 + 16 * f;
+      if (anim) for (var k = 0; k < 4; k++) chispas.push({ x: m.x - m.vx * 0.012 * k, y: m.y - m.vy * 0.012 * k, vx: (Math.random() - 0.5) * 50, vy: (Math.random() - 0.5) * 50, vida: 0.5 + Math.random() * 0.5, edad: 0, r: 1.5 + Math.random() * 3.5 * f + 1, c: k % 2 ? '#ff6a2a' : '#ffd070' });
+      if (anim && Math.random() < 0.6) humos.push({ x: m.x, y: m.y, vx: (Math.random() - 0.5) * 20, vy: -6, r: 10 + 10 * f, vida: 1.6, edad: 0, g: 70 });
+      var d = r * 2.6 * escala; cx.globalAlpha = 1; cx.drawImage(sprite('#ff7a2a'), m.x * escala - d / 2, m.y * escala - d / 2, d, d);
+      d = r * 1.2 * escala; cx.drawImage(sprite('#fff0c0'), m.x * escala - d / 2, m.y * escala - d / 2, d, d);
+      mv.push(m);
+    });
+    meteoros = mv;
+    // fuego en los agujeros
+    agujeros.forEach(function (a) {
+      if (a.fuego > 0 && anim) {
+        a.fuego -= dt; var f = Math.min(1, a.fuego / 4);
+        if (Math.random() < dt * 40 * f) chispas.push({ x: a.x + (Math.random() - 0.5) * 30, y: a.y + (Math.random() - 0.5) * 10, vx: (Math.random() - 0.5) * 18, vy: -30 - Math.random() * 55, vida: 0.5 + Math.random() * 0.7, edad: 0, r: 2 + Math.random() * 4, c: Math.random() < 0.5 ? '#ff7a2a' : '#ffcf70' });
+        if (Math.random() < dt * 11) humos.push({ x: a.x + (Math.random() - 0.5) * 24, y: a.y - 4, vx: (Math.random() - 0.5) * 14, vy: -22 - Math.random() * 16, r: 12 + Math.random() * 12, vida: 2.6, edad: 0, g: 40 });
+      }
+    });
+    var cv2 = [];
+    chispas.forEach(function (p) { p.edad += dt; if (p.edad >= p.vida) return; p.x += p.vx * dt; p.y += p.vy * dt; var f = p.edad / p.vida, d = p.r * 3.4 * (1 - 0.5 * f) * escala; cx.globalAlpha = Math.pow(1 - f, 1.2); cx.drawImage(sprite(p.c), p.x * escala - d / 2, p.y * escala - d / 2, d, d); cv2.push(p); });
+    chispas = cv2;
+    // humo y escombros (sin brillo aditivo)
+    cx.globalCompositeOperation = 'source-over';
+    var hv = [];
+    humos.forEach(function (m) { m.edad += dt; if (m.edad >= m.vida) return; m.x += m.vx * dt; m.y += m.vy * dt; var f = m.edad / m.vida, d = m.r * (1 + 1.4 * f) * 2 * escala; cx.globalAlpha = Math.sin(Math.PI * Math.min(1, f * 1.15)) * 0.42; cx.drawImage(spriteHumo(m.g), m.x * escala - d / 2, m.y * escala - d / 2, d, d); hv.push(m); });
+    humos = hv;
+    var ev = [];
+    escombros.forEach(function (e) {
+      e.edad += dt; if (e.edad > 3.2) return;
+      e.vz -= 760 * dt; e.x += e.vx * dt; e.y += e.vy * dt; e.z += e.vz * dt;
+      if (e.z <= 0) { e.z = 0; if (e.vz < -40 && e.rebotes < 3) { e.vz = -e.vz * 0.38; e.vx *= 0.6; e.vy *= 0.6; e.rebotes++; } else { e.vz = 0; e.vx *= 0.85; e.vy *= 0.85; } }
+      cx.globalAlpha = Math.min(1, (3.2 - e.edad) / 0.7); cx.fillStyle = '#3b2a1c'; cx.beginPath(); cx.arc(e.x * escala, (e.y - e.z) * escala, e.r * escala, 0, 6.2832); cx.fill(); ev.push(e);
+    });
+    escombros = ev;
+    cx.globalAlpha = 1;
+    // curación de los agujeros
+    if (sana) { sana.t += dt; var p = Math.min(1, sana.t / sana.dur); agujeros.forEach(function (a, i) { a.el.style.opacity = Math.max(0, (sana.desde[i] === undefined ? 1 : sana.desde[i]) * (1 - p)).toFixed(3); a.fuego = 0; }); if (p >= 1) { sana = null; vaciar(); } }
+    if (extras.length || meteoros.length || chispas.length || humos.length || escombros.length || sana || agujeros.some(function (a) { return a.fuego > 0; })) requestAnimationFrame(bucle);
+    else activo = false;
+  }
+  function despertar() { if (activo || !cv) return; activo = true; ultimo = performance.now(); requestAnimationFrame(bucle); }
+
+  window.Meteoros = {
+    iniciar: function () {
+      ciudad = $('#ciudad'); capa = $('#retosCapa'); fx = Retos.fx;
+      cv = document.createElement('canvas'); cv.id = 'meteorosCanvas'; cv.setAttribute('aria-hidden', 'true'); ciudad.insertBefore(cv, $('#retosCapa')); cx = cv.getContext('2d'); medir();
+      if (window.ResizeObserver) new ResizeObserver(medir).observe(cv); else window.addEventListener('resize', medir);
+      window.__meteoros = { agujeros: function () { return agujeros; }, extras: function () { return extras; }, meteoros: function () { return meteoros; } };
+    },
+    // vuelve a dibujar los agujeros guardados
+    restaurar: function () {
+      if (!ciudad) return;
+      var h = H(), lista = h.agujeros || [];
+      if (agujeros.length !== lista.length) { agujeros.forEach(function (a) { a.el.remove(); }); agujeros = []; lista.forEach(function (p) { crearAgujero(p[0], p[1], false); }); }
+      despertar();
+    },
+    objetos: objetos, lanzar: lanzar, arido: arido, sanar: sanar, progreso: progreso, vaciar: vaciar,
+    cuantos: function () { return agujeros.length; }
+  };
+})();

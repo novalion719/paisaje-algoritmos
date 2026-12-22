@@ -372,6 +372,8 @@
     $('#algoAjustes').addEventListener('click', function () { $('#btnAjustes').click(); });
     Ciudad.iniciar({ abrir: abrirActividad, melo: meloAlgo });
     Retos.iniciar({ melo: meloAlgo });
+    Cosecha.iniciar();
+    Meteoros.iniciar();
     Carros.iniciar({ melo: meloAlgo });
     Torre.iniciar({ melo: meloAlgo });
     document.body.classList.add('modo-menu');

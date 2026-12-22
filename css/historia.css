@@ -85,3 +85,28 @@
 .cartel-paz .txt { position: absolute; left: 50%; top: 43%; translate: -50% -50%; font-size: clamp(.45rem, .95vw, 1rem); font-weight: 900; color: #5a3a12; white-space: nowrap; }
 .ret-aviso .dos { display: flex; gap: .6rem; justify-content: center; flex-wrap: wrap; }
 .ret-aviso .btn.no { background: #fff; color: #1a2a60; }
+
+/* ===== Campo árido, brotes, objetos corruptos del cielo y agujeros de meteoro ===== */
+.campo-arido { position: absolute; left: 64.5%; top: 15.5%; width: 38.8%; height: 40%; pointer-events: none; z-index: 1; opacity: calc(var(--arido, 0) * .88);
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='110' viewBox='0 0 140 110'%3E%3Cg fill='none' stroke='%232d1a0c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' opacity='.85'%3E%3Cpath d='M0 22 L28 30 L46 58 L84 66 L110 92 L140 96 M46 58 L40 88 L16 110 M84 66 L98 40 L132 34 M28 30 L36 6 M110 92 L120 110 M98 40 L96 12'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 140px 110px,
+    radial-gradient(ellipse at 50% 50%, #c4a06a 0, #b58a52 48%, #8a6335 100%);
+  -webkit-mask-image: radial-gradient(ellipse at 50% 50%, #000 40%, transparent 72%); mask-image: radial-gradient(ellipse at 50% 50%, #000 40%, transparent 72%); }
+.ret-brote { position: absolute; translate: -50% -85%; font-size: clamp(.8rem, 1.8vw, 1.9rem); z-index: 3; animation: ret-brota .7s cubic-bezier(.2, 1.6, .4, 1) both; filter: drop-shadow(0 0 5px #9dff8a); }
+.ret-brote.crece { font-size: clamp(1rem, 2.4vw, 2.5rem); }
+.ret-brote.marchita, .ret-parcela.marchita .sim { filter: grayscale(1) sepia(.9) brightness(.55); }
+.ret-parcela.marchita.florecida .sim { animation: none; rotate: 22deg; opacity: .55; }
+.cielo-extra { position: absolute; translate: -50% -50%; z-index: 5; opacity: 0; transition: opacity .9s; height: auto; filter: sepia(.8) hue-rotate(-35deg) saturate(2.2) brightness(.72) drop-shadow(0 0 7px #ff2a3a); }
+.cielo-extra.cometa { line-height: 1; filter: hue-rotate(-40deg) saturate(1.6) drop-shadow(0 0 7px #ff3a3a); }
+.cielo-extra.se-va { opacity: 0 !important; }
+.agujero { position: absolute; width: 4.8%; aspect-ratio: 2.3 / 1; translate: -50% -50%; z-index: 1; pointer-events: none; }
+.agujero::before { content: ""; position: absolute; inset: -22% -26%; border-radius: 50%; background: radial-gradient(ellipse, rgba(10, 6, 4, .75) 0 45%, rgba(10, 6, 4, 0) 75%); }
+.agujero .hoyo { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(ellipse at 50% 58%, #050202 0 36%, #261710 58%, #6a4a26 80%, rgba(106, 74, 38, 0) 100%); box-shadow: inset 0 5px 10px rgba(0, 0, 0, .8), 0 0 16px rgba(255, 120, 30, .45); }
+.agujero.nace { animation: agujero-nace 1s ease-out both; }
+@keyframes agujero-nace { from { scale: 0; } 60% { scale: 1.25; } to { scale: 1; } }
+
+/* ===== Vehículos que circulan por las vías ===== */
+.car-obj.coche { translate: -50% calc(-50% - 11%); }
+.car-obj.principal { translate: -50% calc(-50% - 15%); }
+.car-obj.fijo { pointer-events: none !important; cursor: default; z-index: 5; }
+.car-obj.fijo img { filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .6)); }

@@ -1,9 +1,9 @@
 /* Retos del paisaje: cielo, energía (vías y carrito), siembra y amanecer */
 .ciu-noche, .ciu-luz { transition: filter 6s ease; }
-#retosCanvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 4; }
+#retosCanvas, #cosechaCanvas, #meteorosCanvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 4; }
 #retosCapa { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
 #retosCapa > * { pointer-events: auto; }
-#retosCapa > .ret-parcela, #retosCapa > .ret-letrero, #retosCapa > .ret-destello { pointer-events: none; }
+#retosCapa > .ret-parcela, #retosCapa > .ret-letrero, #retosCapa > .ret-destello, #retosCapa > .ret-brote, #retosCapa > .cielo-extra { pointer-events: none; }
 .secretos { color: #ffe08a; }
 .secretos[hidden] { display: none; }
 
@@ -48,11 +48,8 @@
 .ret-carro { filter: drop-shadow(0 0 3px rgba(127, 245, 255, .55)); }
 
 /* ----- La siembra: cajón, carteles y parcelas ----- */
-.ret-caja { position: absolute; width: 5.4%; translate: -50% -50%; padding: 0; border: 0; background: transparent; cursor: grab; touch-action: none; z-index: 5; filter: drop-shadow(0 6px 5px rgba(0, 0, 0, .55)); }
-.ret-caja img { display: block; width: 100%; height: auto; pointer-events: none; }
-.ret-caja.lleva { cursor: grabbing; z-index: 9; filter: drop-shadow(0 12px 9px rgba(0, 0, 0, .5)); }
-.ret-caja.reaparece { animation: ret-aparece .5s ease-out; }
-@keyframes ret-aparece { from { scale: .2; opacity: 0; } to { scale: 1; opacity: 1; } }
+.ret-caja { position: absolute; width: 7.2%; aspect-ratio: 1.45; translate: -50% -50%; padding: 0; border: 0; background: transparent; cursor: grab; touch-action: none; z-index: 5; }
+.ret-caja.lleva { cursor: grabbing; z-index: 9; }
 .ret-letrero { position: absolute; width: 2.5%; translate: -50% -85%; z-index: 3; pointer-events: none; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .6)); transition: filter .4s; }
 .ret-letrero svg { display: block; width: 100%; height: auto; }
 .ret-letrero.cerca { filter: drop-shadow(0 0 7px #9dff8a) drop-shadow(0 0 14px #6bff9a); }
