@@ -102,7 +102,7 @@
 #panelEsc input[type=range] { width: 100%; }
 
 /* ===== Cristal 3D giratorio sobre la torre (bueno / corrupto) ===== */
-.nucleo .tcristal { position: absolute; left: 50%; bottom: 99%; width: 135%; aspect-ratio: 1; translate: -50% 33%; pointer-events: none; z-index: 2; }
+.nucleo .tcristal { position: absolute; left: 50%; bottom: 99%; width: 101%; aspect-ratio: 1; translate: -50% 44%; pointer-events: none; z-index: 2; }
 .tcristal canvas { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity 1.2s; }
 .tcristal .cb { filter: drop-shadow(0 0 14px rgba(100, 195, 255, .85)) drop-shadow(0 0 34px rgba(40, 110, 255, .5)); }
 .tcristal .cc { opacity: 0; filter: drop-shadow(0 0 16px rgba(255, 40, 40, .95)) drop-shadow(0 0 38px rgba(190, 0, 20, .65)); }
@@ -247,7 +247,7 @@
 .cristal-edif { aspect-ratio: 452 / 349; background: url("../assets/ciudad/cristal-edif.webp") center / contain no-repeat; animation: car-flota 3s ease-in-out infinite, cr-gira 5.5s ease-in-out infinite; filter: drop-shadow(0 0 8px #7ff5ff) drop-shadow(0 0 20px #2f86f0); }
 .cristal-edif.nace { animation: car-nace 1.1s cubic-bezier(.2, 1.5, .4, 1), car-flota 3s 1.1s ease-in-out infinite, cr-gira 5.5s ease-in-out infinite; }
 @keyframes cr-gira { 0%, 100% { transform: scaleX(1); } 50% { transform: scaleX(.8); } }
-.nucleo .tcristal { width: 120%; translate: -50% 36%; }
+.nucleo .tcristal { width: 90%; translate: -50% 48%; }
 .finales-btn { cursor: pointer; border: 0; font: inherit; color: inherit; background: transparent; text-align: left; padding: 0; }
 .finales-btn:hover { text-decoration: underline; }
 .finales-btn[hidden] { display: none; }
@@ -314,3 +314,9 @@
 .halo-destino { position: absolute; z-index: 4; translate: -50% -50%; aspect-ratio: 2; border-radius: 50%; border: 4px dashed rgba(127, 245, 255, .9); box-shadow: 0 0 22px rgba(127, 245, 255, .6), inset 0 0 18px rgba(127, 245, 255, .35); pointer-events: none; animation: halo-late 1.6s ease-in-out infinite; }
 .halo-destino[hidden] { display: none; }
 @keyframes halo-late { 50% { opacity: .35; scale: 1.08; } }
+
+/* medidores compactos: una sola fila, sin etiquetas en pantallas medianas */
+#saludBarra { flex-wrap: nowrap; gap: 4px 9px; }
+#saludBarra .medidor u { width: 42px; }
+#saludBarra .medidor.esperanza i { background: linear-gradient(90deg, #ffe680, #fff6c0); }
+@media (max-width: 1300px) { #saludBarra .medidor small { display: none; } }

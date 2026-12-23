@@ -3,10 +3,10 @@
    Máximo 5 estrellas recogidas en toda la partida. No salen durante la corrupción ni en el apocalipsis. */
 (function () {
   'use strict';
-  var AN = 1344, AL = 756, MAXIMO = 5;
+  var AN = 1344, AL = 756, MAXIMO = 3;   // eventos RAROS: como mucho 3 por partida
   var SITIOS = [[470, 200], [905, 205], [105, 345], [95, 470], [150, 650], [330, 700], [1250, 450], [1230, 705], [880, 560], [600, 120], [1180, 150]];
   var NOMBRE = { piano: '🎹 Artes · El piano memoria', receta: '🍎 Cultura · La receta mágica', robot: '🤖 Ingeniería · Robot cosechador', arbol: '🌳 Biología · Del árbol a la bandeja', robots: '🏆 Ética · Los 3 robots', libro: '📖 Lenguaje · Mi libro de pasos' };
-  var capa = null, fx = null, activa = null, espera = 55, t = 0, cuentaVista = 0;
+  var capa = null, fx = null, activa = null, espera = 420, t = 0, cuentaVista = 0;
   function $(s) { return document.querySelector(s); }
   function H() { return Almacen.estado.historia; }
   function cfg() { return Almacen.estado.config; }
@@ -36,21 +36,21 @@
     var b = crear('button', 'estrella-caida', '<span>⭐</span>'); b.type = 'button'; b.setAttribute('aria-label', 'Una estrella cayó del cielo: recógela');
     b.style.left = pct(s[0], AN); b.style.top = pct(s[1], AL); capa.appendChild(b);
     fx.melo('¡Cayó una estrella fugaz! Recógela antes de que se apague.');
-    var vida = setTimeout(function () { if (activa) { b.classList.add('apaga'); setTimeout(function () { b.remove(); }, 1500); activa = null; espera = 40 + Math.random() * 40; t = 0; } }, 45000);
+    var vida = setTimeout(function () { if (activa) { b.classList.add('apaga'); setTimeout(function () { b.remove(); }, 1500); activa = null; espera = 300 + Math.random() * 200; t = 0; } }, 45000);
     b.addEventListener('click', function () { clearTimeout(vida); b.remove(); recoger(s); });
     activa.el = b;
   }
   function recoger(s) {
     var h = H(), est = Almacen.estado; fx.estallido(s[0], s[1], '#ffe680', 50); Sonidos.efecto('moneda', cfg());
-    h.estrellasCaidas = (h.estrellasCaidas || 0) + 1; Almacen.guardar(); if (window.Salud) Salud.subeCielo(5);
+    h.estrellasCaidas = (h.estrellasCaidas || 0) + 1; Almacen.guardar();
     var opciones = [];
-    if (Almacen.IDS_TODAS.some(function (id) { return est.actividades[id].estrellas < Almacen.MAX_ESTRELLAS; })) opciones.push('estrella');
-    opciones.push('planta');
-    if (!est.retos.cielo) opciones.push('cielo');
+    // premios que NO hacen el trabajo por ti: un árbol de adorno o un respiro para el cielo
+    opciones.push('planta', 'respiro');
     var premio = opciones[Math.floor(Math.random() * opciones.length)];
     if (window.__forzarPremio) premio = window.__forzarPremio;
-    activa = null; espera = 70 + Math.random() * 60; t = 0;
+    activa = null; espera = 480 + Math.random() * 300; t = 0;
     if (premio === 'estrella') elegirJuego();
+    else if (premio === 'respiro') { if (window.Salud) Salud.subeCielo(10); fx.aviso({ icono: '🌌', titulo: 'La estrella calmó el cielo', texto: 'Su luz alejó un poco los meteoros: el Cielo subió 10 puntos.' + queda() }); }
     else if (premio === 'planta') {
       h.premios = (h.premios || 0) + 1; Almacen.guardar(); if (window.Torre && Torre.plantar) Torre.plantar();
       fx.aviso({ icono: '🌱', titulo: 'La estrella sembró una planta', texto: 'Donde cayó, la estrella dejó una semilla y creció una planta nueva en el mapa.' + queda() });

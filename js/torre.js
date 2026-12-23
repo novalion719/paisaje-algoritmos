@@ -101,7 +101,7 @@
     fx.destello('#ff2a3a', 700); fx.temblor(900); Sonidos.efecto('explosion', cfg());
     for (var i = 0; i < 7; i++) setTimeout(function () { fx.rayo(CRISTAL_X, CRISTAL_Y, CRISTAL_X + (Math.random() - 0.5) * 460, CRISTAL_Y + 60 + Math.random() * 300, '#ff3a3a'); }, i * 110);
     estado();
-    setTimeout(function () { fx.melo(porFeCorr ? '¡La fe ciega cargó la torre! Estudia (Biología, Ingeniería, Ética, Lenguaje) y recoge las alertas.' : '¡La energía se corrompió! Cuida la tierra: recoge las alertas antes de que sea tarde.'); }, 900);
+    setTimeout(function () { fx.melo(porFeCorr ? '¡El éter se cargó de más! Estudia (Biología, Ingeniería, Ética, Lenguaje) y recoge las alertas.' : '¡La energía se corrompió! Cuida la tierra: recoge las alertas antes de que sea tarde.'); }, 900);
   }
   function iniciarMeteoros() { metTotal = Math.max(0, Math.min(7 + Math.floor(Math.random() * 5), 11 - (window.Meteoros ? Meteoros.cuantos() : 0))); metT = 3; metIniciado = true; }
   function detener() {

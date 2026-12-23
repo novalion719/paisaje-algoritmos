@@ -5,7 +5,7 @@
    🔮 Fe ciega = tradición (Artes y Cultura) sin estudio, más fallos recientes: es lo que carga la torre. */
 (function () {
   'use strict';
-  var NOMBRES = { tierra: ['🌱', 'Tierra', 'Plantas vivas del campo. Siembra de vez en cuando y deja que los robots cosechen.'], cielo: ['🌌', 'Cielo', 'Vigilancia del cielo. Desvía los meteoros con un clic y recoge las estrellas fugaces.'], estudio: ['📖', 'Estudio', 'Estrellas de Biología, Ingeniería, Ética y Lenguaje.'], fe: ['🔮', 'Fe ciega', 'Cuando se repite la tradición sin estudiar (o se juega sin pensar) crece y carga la torre. ¡Mantenla baja!'] };
+  var NOMBRES = { tierra: ['🌱', 'Tierra', 'Plantas vivas del campo. Siembra de vez en cuando y deja que los robots cosechen.'], cielo: ['🌌', 'Cielo', 'Vigilancia del cielo. Desvía los meteoros con un clic y recoge las estrellas fugaces.'], estudio: ['📖', 'Estudio', 'Estrellas de Biología, Ingeniería, Ética y Lenguaje.'], fe: ['🔮', 'Éter', 'La energía inmaterial de la torre. Sube cuando se repite la tradición sin estudiar (o se juega sin pensar) y la carga de más. ¡Mantenla baja!'] };
   var ESTUDIO = ['arbol', 'robot', 'robots', 'libro'], TRADICION = ['piano', 'receta'];
   var barra = null, guia = null, t = 0, ultFallo = 0, dañoT = 0, haloEl = null;
   function $(s) { return document.querySelector(s); }
@@ -79,12 +79,12 @@
       if (h.apoc && h.apoc.fase === 'fin') return '💀 La ciudad quedó en ruinas: reconstruye regando la plantita.';
       if (h.bomba === 'descontrolada') return '💣 La bomba se descontrola: haz clic en su carro y llévalo lejos de los edificios' + (S.desactivadorListo() ? ' (o llama al robot desactivador).' : '.');
       if (h.corrupcion === 'critica') return '🔮 El cristal está a punto de caer: sube el Estudio (juega Biología, Ingeniería, Ética o Lenguaje).';
-      if (h.corrupcion === 'curso') return '🔮 La fe ciega carga la torre: juega las actividades de estudio y recoge las alertas.';
+      if (h.corrupcion === 'curso') return '🔮 El éter carga la torre: juega las actividades de estudio y recoge las alertas.';
       if (h.objetos !== false && tl.rep.length < 5) return '🚗 Lleva los carros grises al Taller de Ética para que los reparen (' + tl.rep.length + ' de 5).';
       if (h.bomba === 'cargada') return '💣 Lleva la bomba al Taller de Ética: los robots la desactivarán.';
       if (h.energizados.length < 6 && h.bomba === 'no' && !h.finales.bueno) return '⚡ Lleva el carro del cristal a cada edificio (faltan ' + (6 - h.energizados.length) + ').';
       if (S.tierra() < 25) return '🌱 Siembra: lleva la caja de semillas al campo del invernadero.';
-      if (S.fe() >= 45) return '📖 La fe ciega sube: juega Biología, Ingeniería, Ética o Lenguaje y consigue estrellas.';
+      if (S.fe() >= 45) return '📖 El éter sube: juega Biología, Ingeniería, Ética o Lenguaje y consigue estrellas.';
       if (S.cielo() < 40) return '🌌 Mira el cielo: desvía los meteoros y recoge estrellas fugaces.';
       if (S.estrellas() < 30) return '⭐ Consigue 5 estrellas en cada edificio (llevas ' + S.estrellas() + ' de 30).';
       if (h.observatorio < 4 && S.equilibrio()) return '🔭 ¡Equilibrio! El Observatorio se está construyendo.';
@@ -94,7 +94,10 @@
     actualizar: function () {
       if (!barra) return;
       var v = { tierra: S.tierra(), cielo: S.cielo(), estudio: S.estudio(), fe: S.fe() };
-      Object.keys(v).forEach(function (k) { var el = barra.querySelector('[data-k=' + k + ']'); if (!el) return; el.querySelector('i').style.width = v[k] + '%'; el.querySelector('b').textContent = v[k]; el.classList.toggle('alerta', k === 'fe' ? v[k] >= 60 : v[k] <= 20); });
+      var viva = H().observatorio >= 4; if (viva) v.fe = 100;
+      var le = barra.querySelector('[data-k=fe] small'); if (le) le.textContent = viva ? 'Esperanza' : 'Éter';
+      barra.querySelector('[data-k=fe]').classList.toggle('esperanza', viva);
+      Object.keys(v).forEach(function (k) { var el = barra.querySelector('[data-k=' + k + ']'); if (!el) return; el.querySelector('i').style.width = v[k] + '%'; el.querySelector('b').textContent = v[k]; el.classList.toggle('alerta', k === 'fe' ? (!viva && v[k] >= 60) : v[k] <= 20); });
       if (guia) guia.querySelector('span').textContent = S.objetivo();
       S.halo();
     },
