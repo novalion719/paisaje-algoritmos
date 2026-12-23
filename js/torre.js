@@ -323,12 +323,51 @@
     } else if (h.finales.malo && crater && craterP < 1) { actualizarCrater(true); }
     requestAnimationFrame(bucle);
   }
+  /* ---------- cristal 3D: gira despacio si está sano y de forma errática si está corrupto ---------- */
+  var giro = { fase: 0, v: 0.9, vObj: 0.9, tCambio: 0, tx: 0, ty: 0, rot: 0, sano: null, corr: null, ult: 0, listo: false };
+  function iniciarGiro() {
+    giro.sano = new Image(); giro.sano.src = 'assets/ciudad/cristal-bueno.webp';
+    giro.corr = new Image(); giro.corr.src = 'assets/ciudad/cristal-corrupto.webp';
+    requestAnimationFrame(bucleGiro);
+  }
+  function pintaCristal(cv, img, fase) {
+    if (!img || !img.complete || !img.naturalWidth) return;
+    var c = cv.getContext('2d'), n = 24, fw = img.naturalWidth / n, fh = img.naturalHeight, f = ((fase % n) + n) % n, i = Math.floor(f), k = f - i, j = (i + 1) % n;
+    if (cv.width !== Math.round(fw)) { cv.width = Math.round(fw); cv.height = Math.round(fh); }
+    c.clearRect(0, 0, cv.width, cv.height); c.globalAlpha = 1; c.drawImage(img, i * fw, 0, fw, fh, 0, 0, cv.width, cv.height);
+    if (k > 0.02) { c.globalAlpha = k; c.drawImage(img, j * fw, 0, fw, fh, 0, 0, cv.width, cv.height); }
+    c.globalAlpha = 1;
+  }
+  function bucleGiro(now) {
+    requestAnimationFrame(bucleGiro);
+    var dt = Math.min(0.05, Math.max(0.001, (now - (giro.ult || now)) / 1000)); giro.ult = now;
+    if (!cristal || cristal.style.display === 'none') return;
+    var roja = cristal.classList.contains('roja');
+    if (!roja) {
+      // sano: una vuelta cada ~16 s, siempre en el mismo sentido y con un suave vaivén
+      giro.vObj = 1.5; giro.v += (giro.vObj - giro.v) * Math.min(1, 2 * dt); giro.tx *= 0.9; giro.ty = Math.sin(now / 1900) * 0; giro.rot *= 0.9;
+    } else {
+      // corrupto: arranques bruscos, paradas, cambios de sentido y temblores
+      giro.tCambio -= dt;
+      if (giro.tCambio <= 0) {
+        var r = Math.random();
+        giro.tCambio = 0.15 + Math.random() * 0.9;
+        giro.vObj = r < 0.2 ? 0 : (r < 0.45 ? -(3 + Math.random() * 9) : (r < 0.85 ? 4 + Math.random() * 14 : 0.4));
+        if (r > 0.9) giro.fase += (Math.random() - 0.5) * 8;   // salto repentino
+      }
+      giro.v += (giro.vObj - giro.v) * Math.min(1, 7 * dt);
+      giro.tx = (Math.random() - 0.5) * 3.2 * (Math.abs(giro.v) > 6 ? 1.6 : 0.6); giro.ty = (Math.random() - 0.5) * 2.4; giro.rot = (Math.random() - 0.5) * 2.4;
+    }
+    giro.fase += giro.v * dt;
+    pintaCristal(cristal.querySelector('.cb'), giro.sano, giro.fase); pintaCristal(cristal.querySelector('.cc'), giro.corr, giro.fase);
+    cristal.style.transform = roja ? 'translate(' + giro.tx.toFixed(2) + 'px,' + giro.ty.toFixed(2) + 'px) rotate(' + giro.rot.toFixed(2) + 'deg)' : '';
+  }
   function despertar() { if (activo) return; activo = true; ultimo = performance.now(); requestAnimationFrame(bucle); }
 
   window.Torre = {
     iniciar: function () {
       ciudad = $('#ciudad'); capa = $('#torreCapa'); nuc = $('#nucleo'); fx = Retos.fx;
-      cristal = document.createElement('div'); cristal.className = 'tcristal'; cristal.setAttribute('aria-hidden', 'true'); cristal.innerHTML = '<i class="cb"></i><i class="cc"></i>'; nuc.appendChild(cristal);
+      cristal = document.createElement('div'); cristal.className = 'tcristal'; cristal.setAttribute('aria-hidden', 'true'); cristal.innerHTML = '<canvas class="cb" width="256" height="224"></canvas><canvas class="cc" width="256" height="224"></canvas>'; nuc.appendChild(cristal); iniciarGiro();
       peligro = document.createElement('button'); peligro.type = 'button'; peligro.className = 'torre-peligro'; peligro.hidden = true; peligro.innerHTML = '⚠️'; peligro.setAttribute('aria-label', 'Peligro: tocar el cristal');
       peligro.style.left = pct(CRISTAL_X, AN); peligro.style.top = pct(CRISTAL_Y + 20, AL); peligro.addEventListener('click', caer); capa.appendChild(peligro);
       banner = document.createElement('div'); banner.className = 'hist-banner'; banner.hidden = true; banner.textContent = '¡Cuida la tierra!'; document.body.appendChild(banner);

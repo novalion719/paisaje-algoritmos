@@ -197,7 +197,7 @@
     Sonidos.efecto('carga', cfg());
   }
   function nuevaLluvia() {
-    lluvia.push({ x: 120 + Math.random() * (AN - 40), y: 26 + Math.random() * 56, v: 52 + Math.random() * 40, l: 20 + Math.random() * 26, a: 0.55 + Math.random() * 0.35, r: 0.7 + Math.random() * 0.6 });
+    lluvia.push({ x: 120 + Math.random() * (AN - 40), y: 22 + Math.random() * 64, v: 95 + Math.random() * 70, l: 34 + Math.random() * 40, a: 0.7 + Math.random() * 0.3, r: 0.9 + Math.random() * 0.9 });
   }
 
   /* (La energía ahora es el puzle de carros: js/carros.js) */
@@ -271,18 +271,20 @@
     });
     rayos = rv;
     if (hecho('cielo') && cfg().animaciones) {
-      if (Math.random() < dt * 0.6) nuevaLluvia();
+      if (Math.random() < dt * 1.3) nuevaLluvia();
       var vl = [];
       lluvia.forEach(function (s) {
         s.x -= s.v * 0.74 * dt; s.y += s.v * 0.67 * dt;
-        if (s.y > 120 || s.x < -60) return;
-        var fa = Math.min(1, (s.y - 20) / 14, Math.max(0, (120 - s.y) / 28));
+        if (s.y > 130 || s.x < -60) return;
+        var fa = Math.min(1, (s.y - 16) / 14, Math.max(0, (130 - s.y) / 30));
         var x1 = s.x * escala, y1 = s.y * escala, x2 = (s.x + s.l * 0.74) * escala, y2 = (s.y - s.l * 0.67) * escala;
         var g = cx.createLinearGradient(x1, y1, x2, y2);
         g.addColorStop(0, 'rgba(255,255,255,' + (s.a * fa) + ')'); g.addColorStop(1, 'rgba(160,210,255,0)');
         cx.globalAlpha = 1; cx.strokeStyle = g; cx.lineWidth = s.r * escala; cx.lineCap = 'round';
         cx.beginPath(); cx.moveTo(x1, y1); cx.lineTo(x2, y2); cx.stroke();
-        cx.globalAlpha = fa; var d = 4.2 * escala; cx.drawImage(sprite('#cfe8ff'), x1 - d / 2, y1 - d / 2, d, d);
+        cx.globalAlpha = fa; var d = 6.4 * escala; cx.drawImage(sprite('#cfe8ff'), x1 - d / 2, y1 - d / 2, d, d);
+        // cola de chispas que se van apagando (como la estrella fugaz del cielo)
+        if (fa > 0.2) for (var kk = 0; kk < 2; kk++) parts.push({ x: s.x - (Math.random() - 0.5) * 3, y: s.y + (Math.random() - 0.5) * 3, vx: (Math.random() - 0.5) * 12, vy: 5 + Math.random() * 10, vida: 0.6 + Math.random() * 0.7, edad: 0, r: 0.7 + Math.random() * 1.5, c: Math.random() < 0.5 ? '#fff3c4' : '#a8d4ff', g: 0 });
         vl.push(s);
       });
       lluvia = vl;
