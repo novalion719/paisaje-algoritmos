@@ -1,0 +1,120 @@
+/* Salud de la ciudad: cuatro medidores siempre visibles y un "¿qué hago ahora?" con un solo objetivo.
+   🌱 Tierra  = plantas vivas del campo / capacidad.
+   🌌 Cielo   = vigilancia del cielo (+ al desviar meteoros o recoger estrellas fugaces, − si cae un meteoro).
+   📖 Estudio = estrellas de Biología, Ingeniería, Ética y Lenguaje.
+   🔮 Fe ciega = tradición (Artes y Cultura) sin estudio, más fallos recientes: es lo que carga la torre. */
+(function () {
+  'use strict';
+  var NOMBRES = { tierra: ['🌱', 'Tierra', 'Plantas vivas del campo. Siembra de vez en cuando y deja que los robots cosechen.'], cielo: ['🌌', 'Cielo', 'Vigilancia del cielo. Desvía los meteoros con un clic y recoge las estrellas fugaces.'], estudio: ['📖', 'Estudio', 'Estrellas de Biología, Ingeniería, Ética y Lenguaje.'], fe: ['🔮', 'Fe ciega', 'Cuando se repite la tradición sin estudiar (o se juega sin pensar) crece y carga la torre. ¡Mantenla baja!'] };
+  var ESTUDIO = ['arbol', 'robot', 'robots', 'libro'], TRADICION = ['piano', 'receta'];
+  var barra = null, guia = null, t = 0, ultFallo = 0, dañoT = 0, haloEl = null;
+  function $(s) { return document.querySelector(s); }
+  function H() { return Almacen.estado.historia; }
+  function est(id) { return Almacen.estado.actividades[id].estrellas; }
+  function prom(ids) { var s = 0; ids.forEach(function (i) { s += est(i); }); return s / ids.length; }
+  function acota(v) { return Math.max(0, Math.min(100, Math.round(v))); }
+
+  var S = window.Salud = {
+    tierra: function () { return window.Cosecha ? acota(Cosecha.vivas() / Cosecha.capacidad * 100) : 0; },
+    cielo: function () { var h = H(); return acota(h.observatorio >= 4 ? 100 : (h.cieloVal === undefined ? 50 : h.cieloVal)); },
+    estudio: function () { return acota(prom(ESTUDIO) * 20); },
+    tradicion: function () { return acota(prom(TRADICION) * 20); },
+    fallos: function () { return H().fallos || 0; },
+    // fe ciega: 20 + 15 × (estrellas de tradición − estrellas de estudio) + 4 × fallos recientes
+    fe: function () { return acota(20 + 15 * (prom(TRADICION) - prom(ESTUDIO)) + 4 * S.fallos()); },
+    masFallos: function (n) { var h = H(); h.fallos = Math.min(10, (h.fallos || 0) + n); Almacen.guardar(); S.actualizar(); },
+    // robot desactivador: se desbloquea con 5 estrellas en Ingeniería, Biología y Lenguaje; su éxito depende de los logros
+    desactivadorListo: function () { return ['robot', 'arbol', 'libro'].every(function (i) { return est(i) >= 5; }); },
+    probDesactivar: function () { return Math.min(95, Math.round(40 + S.estrellas() / 30 * 30 + S.tierra() * 0.15 + S.cielo() * 0.15)); },
+    // combinaciones de edificios a 5 estrellas: cada una se descubre una sola vez
+    combos: function () {
+      var h = H(); h.combos = h.combos || {};
+      if (document.querySelector('.ret-aviso, .bomba-ov, .apoc-fin') || !window.Retos) return;
+      var fx = Retos.fx;
+      if (S.desactivadorListo() && !h.combos.desact) { h.combos.desact = true; Almacen.guardar(); fx.aviso({ icono: '🤖', titulo: 'Se despertó el robot desactivador', texto: 'Ingeniería, Biología y Lenguaje llegaron a 5 estrellas. Si la bomba se descontrola, podrás llamar al robot desactivador. Su éxito depende de tus estrellas, de la Tierra y del Cielo.' }); return; }
+      if (est('arbol') >= 5 && est('receta') >= 5 && !h.combos.festival) {
+        h.combos.festival = true; Almacen.guardar();
+        fx.aviso({ icono: '🎉', titulo: 'Festival de la cosecha', texto: 'Biología y Cultura se juntaron: los saberes de la tierra y las costumbres hicieron una fiesta. ¡Mira cómo llueven las frutas!' });
+        var n = 0, iv = setInterval(function () { if (window.Carros && Carros.cosechaFiesta) Carros.cosechaFiesta(); if (++n > 24) clearInterval(iv); }, 320); return;
+      }
+      if (est('piano') >= 5 && est('libro') >= 5 && !h.combos.pagina) {
+        h.combos.pagina = true; Almacen.guardar();
+        fx.aviso({ icono: '📜', titulo: 'Una página oculta del libro', texto: 'Artes y Lenguaje abrieron una página secreta: «La torre no necesita un cristal para brillar. Brilla cuando quien la cuida aprende, cuida la tierra y mira el cielo.» Pista: tal vez en el prado de arriba pueda levantarse algo importante.' });
+      }
+    },
+    // introducción de 3 viñetas, solo la primera vez que se entra a la ciudad
+    intro: function () {
+      var v = Almacen.estado.vistas; if (v.intro || window.__sinIntro || document.querySelector('.bomba-ov')) return;
+      v.intro = true; Almacen.guardar();
+      var P = [
+        ['🏛️ Los fundadores', 'Hace mucho, los fundadores de esta ciudad aprendieron a pensar paso a paso. Así nacieron los algoritmos y seis campos del saber: Artes, Cultura, Ingeniería, Biología, Ética y Lenguaje.'],
+        ['🔮 El cristal', 'En el centro dejaron la Torre del Espíritu con un cristal azul que daba energía a todos los edificios. Con el tiempo, la gente creyó que solo el cristal podía salvarlos.'],
+        ['🌫️ El olvido', 'La ciudad olvidó repasar, estudiar, cuidar la tierra y mirar el cielo. Tú llegas con un carro de mina. Estudia, siembra, vigila el cielo y busca el equilibrio.']
+      ], i = 0, ov = document.createElement('div'), c = document.createElement('div');
+      ov.className = 'bomba-ov intro-ov'; c.className = 'bomba-caja'; ov.appendChild(c); document.body.appendChild(ov);
+      ov.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+      function pinta() {
+        c.innerHTML = '<h2>' + P[i][0] + '</h2><p>' + P[i][1] + '</p><p class="intro-pasos">' + P.map(function (_, k) { return k === i ? '●' : '○'; }).join(' ') + '</p><div class="bomba-pie"><button type="button" class="bomba-sec" data-x="saltar">Saltar</button><button type="button" class="bomba-prim" data-x="sig">' + (i < P.length - 1 ? 'Siguiente' : '¡Empezar!') + '</button></div>';
+        c.querySelector('[data-x=saltar]').addEventListener('click', function () { ov.remove(); });
+        c.querySelector('[data-x=sig]').addEventListener('click', function () { if (i < P.length - 1) { i++; pinta(); } else ov.remove(); });
+      }
+      pinta();
+    },
+    // halo: marca el siguiente edificio al que llevar el cristal (solo mientras se aprende: hasta 2 edificios energizados)
+    halo: function () {
+      var h = H(), ok = h.objetos === false || ((h.taller || { rep: [] }).rep.length >= 5);
+      var sig = ok && h.bomba === 'no' && h.energizados.length < 2 && !h.finales.bueno && window.Carros ? ['piano', 'receta', 'robot', 'arbol', 'robots', 'libro'].filter(function (i) { return h.energizados.indexOf(i) < 0; })[0] : null;
+      if (!sig) { if (haloEl) haloEl.hidden = true; return; }
+      var cap = $('#retosCapa'), e = Carros.EDIF()[sig]; if (!cap || !e) return;
+      if (!haloEl) { haloEl = document.createElement('div'); haloEl.className = 'halo-destino'; haloEl.setAttribute('aria-hidden', 'true'); cap.appendChild(haloEl); }
+      haloEl.hidden = false; haloEl.style.left = (e.cx / 1344 * 100) + '%'; haloEl.style.top = ((e.cy + e.w * 0.12) / 756 * 100) + '%'; haloEl.style.width = (e.w * 0.95 / 1344 * 100) + '%';
+    },
+    subeCielo: function (d) { var h = H(); h.cieloVal = acota((h.cieloVal === undefined ? 50 : h.cieloVal) + d); Almacen.guardar(); S.actualizar(); },
+    equilibrio: function () { return ESTUDIO.concat(TRADICION).every(function (i) { return est(i) >= 5; }) && S.tierra() >= 70 && S.cielo() >= 80; },
+    estrellas: function () { return ESTUDIO.concat(TRADICION).reduce(function (a, i) { return a + est(i); }, 0); },
+    // un solo objetivo claro, por prioridad
+    objetivo: function () {
+      var h = H(), e = Almacen.estado, tl = h.taller || { rep: [] };
+      if (h.apoc && h.apoc.fase === 'construye') return '⚠️ Los robots construyen una planta nuclear: juega, siembra y reparte frutas para frenarlos.';
+      if (h.apoc && h.apoc.fase === 'fin') return '💀 La ciudad quedó en ruinas: reconstruye regando la plantita.';
+      if (h.bomba === 'descontrolada') return '💣 La bomba se descontrola: haz clic en su carro y llévalo lejos de los edificios' + (S.desactivadorListo() ? ' (o llama al robot desactivador).' : '.');
+      if (h.corrupcion === 'critica') return '🔮 El cristal está a punto de caer: sube el Estudio (juega Biología, Ingeniería, Ética o Lenguaje).';
+      if (h.corrupcion === 'curso') return '🔮 La fe ciega carga la torre: juega las actividades de estudio y recoge las alertas.';
+      if (h.objetos !== false && tl.rep.length < 5) return '🚗 Lleva los carros grises al Taller de Ética para que los reparen (' + tl.rep.length + ' de 5).';
+      if (h.bomba === 'cargada') return '💣 Lleva la bomba al Taller de Ética: los robots la desactivarán.';
+      if (h.energizados.length < 6 && h.bomba === 'no' && !h.finales.bueno) return '⚡ Lleva el carro del cristal a cada edificio (faltan ' + (6 - h.energizados.length) + ').';
+      if (S.tierra() < 25) return '🌱 Siembra: lleva la caja de semillas al campo del invernadero.';
+      if (S.fe() >= 45) return '📖 La fe ciega sube: juega Biología, Ingeniería, Ética o Lenguaje y consigue estrellas.';
+      if (S.cielo() < 40) return '🌌 Mira el cielo: desvía los meteoros y recoge estrellas fugaces.';
+      if (S.estrellas() < 30) return '⭐ Consigue 5 estrellas en cada edificio (llevas ' + S.estrellas() + ' de 30).';
+      if (h.observatorio < 4 && S.equilibrio()) return '🔭 ¡Equilibrio! El Observatorio se está construyendo.';
+      if (h.observatorio >= 4) return '✨ La ciudad está en equilibrio. Juega con los eventos o descubre los demás finales.';
+      return '🌿 Mantén el equilibrio: siembra, cuida el cielo y sigue aprendiendo.';
+    },
+    actualizar: function () {
+      if (!barra) return;
+      var v = { tierra: S.tierra(), cielo: S.cielo(), estudio: S.estudio(), fe: S.fe() };
+      Object.keys(v).forEach(function (k) { var el = barra.querySelector('[data-k=' + k + ']'); if (!el) return; el.querySelector('i').style.width = v[k] + '%'; el.querySelector('b').textContent = v[k]; el.classList.toggle('alerta', k === 'fe' ? v[k] >= 60 : v[k] <= 20); });
+      if (guia) guia.querySelector('span').textContent = S.objetivo();
+      S.halo();
+    },
+    iniciar: function () {
+      var ref = $('#textoFinales') || $('#textoSecretos'); if (!ref) return;
+      barra = document.createElement('div'); barra.id = 'saludBarra'; barra.setAttribute('aria-label', 'Salud de la ciudad');
+      barra.innerHTML = Object.keys(NOMBRES).map(function (k) { var n = NOMBRES[k]; return '<span class="medidor ' + k + '" data-k="' + k + '" title="' + n[1] + ': ' + n[2] + '"><em>' + n[0] + '</em><small>' + n[1] + '</small><u><i></i></u><b>0</b></span>'; }).join('');
+      ref.parentNode.insertBefore(barra, ref.nextSibling);
+      guia = document.createElement('div'); guia.id = 'guiaAhora'; guia.hidden = true; guia.innerHTML = '<strong>¿Qué hago ahora?</strong><span></span>'; document.body.appendChild(guia);
+      // los fallos recientes se olvidan con el tiempo; cada actividad no aprobada suma uno
+      var o = Almacen.registrar; Almacen.registrar = function (id, r) { var res = o.apply(this, arguments); if (!(r && r.aprobado)) { var h = H(); h.fallos = Math.min(10, (h.fallos || 0) + 1); Almacen.guardar(); } S.actualizar(); return res; };
+      setInterval(function () {
+        var pa = $('#pantalla-algoritmos'); if (!pa || pa.hidden) { if (guia) guia.hidden = true; return; } if (guia) guia.hidden = false;
+        t++; if (t % 45 === 0 && (H().fallos || 0) > 0) { H().fallos--; Almacen.guardar(); }
+        if (window.Observatorio) Observatorio.actualizar();
+        S.combos();
+        var hh = H(); if (hh.corrupcion === 'curso' || hh.corrupcion === 'critica') { dañoT++; if (dañoT % 25 === 0 && window.Cosecha) Cosecha.dañar(1); }   // la corrupción daña las plantas
+        S.actualizar();
+      }, 1000);
+      window.__salud = S; S.actualizar();
+    }
+  };
+})();

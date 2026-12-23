@@ -46,13 +46,14 @@
   }
   // Estallido de chispas que se apagan en unos 3 segundos
   function estallido(x, y, color, n) {
+    if (window.Rend) n = Rend.n(n); if (parts.length > 900 * (window.Rend ? Rend.k : 1)) return;
     for (var i = 0; i < n; i++) {
       var a = Math.random() * 6.283, v = 20 + Math.random() * 110;
       parts.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 25, vida: 1.6 + Math.random() * 1.5, edad: 0, r: 0.9 + Math.pow(Math.random(), 2) * 3, c: color, g: 22 });
     }
     despertar();
   }
-  function particula(x, y, vx, vy, color, vida, r) { parts.push({ x: x, y: y, vx: vx, vy: vy, vida: vida || 1, edad: 0, r: r || 1.6, c: color || '#fff', g: 0 }); }
+  function particula(x, y, vx, vy, color, vida, r) { if (parts.length > 900 * (window.Rend ? Rend.k : 1)) return; parts.push({ x: x, y: y, vx: vx, vy: vy, vida: vida || 1, edad: 0, r: r || 1.6, c: color || '#fff', g: 0 }); }
   function humo(x, y, vx, vy, r, vida) { humos.push({ x: x, y: y, vx: vx, vy: vy, r: r || 14, vida: vida || 2, edad: 0 }); despertar(); }
   function lluviaIntensa(n) { for (var i = 0; i < n; i++) setTimeout(nuevaLluvia, i * 120); }
   function bola(x, y, rad, dur, color) { bolas.push({ x: x, y: y, r: rad, dur: dur, edad: 0, c: color || '#ffb347' }); despertar(); }
@@ -71,7 +72,7 @@
     return pts;
   }
   function rayo(x1, y1, x2, y2, color, op) {
-    op = op || {}; var amp = op.peq ? 0.9 : 1, lineas = [{ pts: zig(x1, y1, x2, y2, amp), g: 1 }], n = op.peq ? 1 : 3 + Math.floor(Math.random() * 5);
+    op = op || {}; var amp = op.peq ? 0.9 : 1, lineas = [{ pts: zig(x1, y1, x2, y2, amp), g: 1 }], n = op.peq ? 1 : Math.max(1, Math.round((3 + Math.floor(Math.random() * 5)) * (window.Rend ? Rend.k : 1)));
     var pr = lineas[0].pts;
     for (var k = 0; k < n; k++) {
       var i = 3 + Math.floor(Math.random() * (pr.length - 8)), o = pr[i], ang = Math.atan2(y2 - y1, x2 - x1) + (Math.random() < 0.5 ? -1 : 1) * (0.35 + Math.random() * 0.8), len = Math.hypot(x2 - x1, y2 - y1) * (0.12 + Math.random() * 0.26);
@@ -258,12 +259,13 @@
       var f = o.edad / o.dur, e = 1 - Math.pow(1 - f, 2.2), r = o.rmax * e * escala, ry = r * 0.55, ox = o.x * escala, oy = o.y * escala, fa = 1 - f;
       cx.save(); cx.globalCompositeOperation = 'lighter';
       // banda de aire comprimido (relleno suave en el borde) y dos aros
-      var bw = Math.max(6, o.w * 7 * (1 - f * 0.6)) * escala, g = cx.createRadialGradient(ox, oy, Math.max(0, r - bw), ox, oy, r + bw * 0.4);
-      g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.75, 'rgba(255,240,200,' + (0.2 * fa) + ')'); g.addColorStop(1, 'rgba(255,255,255,0)');
-      cx.save(); cx.translate(0, oy * (1 - 1 / 0.55)); cx.scale(1, 0.55); cx.fillStyle = g; cx.beginPath(); cx.arc(ox, oy / 0.55, r + bw * 0.4, 0, 6.2832); cx.fill(); cx.restore();
-      cx.shadowColor = o.c; cx.shadowBlur = 26 * escala; cx.strokeStyle = o.c; cx.globalAlpha = fa; cx.lineWidth = Math.max(1.5, o.w * 2.4 * fa * escala);
+      if (!window.Rend || Rend.nivel === 0) { var bw = Math.max(6, o.w * 7 * (1 - f * 0.6)) * escala, g = cx.createRadialGradient(ox, oy, Math.max(0, r - bw), ox, oy, r + bw * 0.4);
+        g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.75, 'rgba(255,240,200,' + (0.2 * fa) + ')'); g.addColorStop(1, 'rgba(255,255,255,0)');
+        cx.save(); cx.translate(0, oy * (1 - 1 / 0.55)); cx.scale(1, 0.55); cx.fillStyle = g; cx.beginPath(); cx.arc(ox, oy / 0.55, r + bw * 0.4, 0, 6.2832); cx.fill(); cx.restore(); }
+      cx.strokeStyle = o.c; cx.globalAlpha = 0.25 * fa; cx.lineWidth = Math.max(3, o.w * 6 * fa * escala); cx.beginPath(); cx.ellipse(ox, oy, r, ry, 0, 0, 6.2832); cx.stroke();
+      cx.globalAlpha = fa; cx.lineWidth = Math.max(1.5, o.w * 2.4 * fa * escala);
       cx.beginPath(); cx.ellipse(ox, oy, r, ry, 0, 0, 6.2832); cx.stroke();
-      cx.shadowBlur = 8 * escala; cx.strokeStyle = '#ffffff'; cx.globalAlpha = 0.75 * fa; cx.lineWidth = Math.max(1, o.w * 0.9 * fa * escala);
+      cx.strokeStyle = '#ffffff'; cx.globalAlpha = 0.75 * fa; cx.lineWidth = Math.max(1, o.w * 0.9 * fa * escala);
       cx.beginPath(); cx.ellipse(ox, oy, r * 0.97, ry * 0.97, 0, 0, 6.2832); cx.stroke();
       cx.restore(); ov.push(o);
     });
@@ -276,10 +278,11 @@
       cx.lineJoin = 'round'; cx.lineCap = 'round'; cx.globalCompositeOperation = 'lighter';
       q.lineas.forEach(function (l) {
         function trazo() { cx.beginPath(); l.pts.forEach(function (p, i) { if (i) cx.lineTo(p[0] * escala, p[1] * escala); else cx.moveTo(p[0] * escala, p[1] * escala); }); cx.stroke(); }
-        cx.shadowColor = q.c; cx.shadowBlur = 52 * escala * q.k;
-        cx.strokeStyle = q.c; cx.globalAlpha = 0.3 * fa; cx.lineWidth = 30 * l.g * q.k * escala; trazo();
-        cx.globalAlpha = 0.65 * fa; cx.lineWidth = 9 * l.g * q.k * escala; trazo();
-        cx.shadowBlur = 14 * escala; cx.strokeStyle = '#ffffff'; cx.globalAlpha = Math.min(1, 1.4 * fa); cx.lineWidth = 3.2 * l.g * q.k * escala; trazo();
+        cx.strokeStyle = q.c;
+        if (!window.Rend || Rend.nivel < 2) { cx.globalAlpha = 0.1 * fa; cx.lineWidth = 46 * l.g * q.k * escala; trazo(); }
+        cx.globalAlpha = 0.22 * fa; cx.lineWidth = 24 * l.g * q.k * escala; trazo();
+        cx.globalAlpha = 0.6 * fa; cx.lineWidth = 9 * l.g * q.k * escala; trazo();
+        cx.strokeStyle = '#ffffff'; cx.globalAlpha = Math.min(1, 1.4 * fa); cx.lineWidth = 3.2 * l.g * q.k * escala; trazo();
       });
       cx.shadowBlur = 0; cx.globalCompositeOperation = 'source-over';
       if (q.k >= 1.4) { var gr2 = cx.createRadialGradient(q.fin[0] * escala, q.fin[1] * escala, 0, q.fin[0] * escala, q.fin[1] * escala, 70 * q.k * escala); gr2.addColorStop(0, 'rgba(255,255,255,' + (0.55 * fa) + ')'); gr2.addColorStop(0.35, q.c.length === 7 ? q.c + '55' : 'rgba(255,200,120,.3)'); gr2.addColorStop(1, 'rgba(255,255,255,0)'); cx.globalAlpha = 1; cx.fillStyle = gr2; cx.fillRect(q.fin[0] * escala - 90 * q.k * escala, q.fin[1] * escala - 90 * q.k * escala, 180 * q.k * escala, 180 * q.k * escala); }

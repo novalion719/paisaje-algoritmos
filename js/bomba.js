@@ -119,7 +119,7 @@
   function iniciarCuenta(seg) {
     muerta = false; aviso1 = aviso2 = false;
     if (!cuenta) { cuenta = crear('div', 'bomba-cuenta'); $('#carrosCapa').appendChild(cuenta); }
-    cuenta.hidden = false; reloj = seg; activo = true; pitido = 0; requestAnimationFrame(bucle); var u = performance.now(); bucle.ult = u;
+    botonDesactivador(true); cuenta.hidden = false; reloj = seg; activo = true; pitido = 0; requestAnimationFrame(bucle); var u = performance.now(); bucle.ult = u;
   }
   function bucle(now) {
     if (!activo) return;
@@ -134,8 +134,30 @@
     if (reloj <= 0) { activo = false; explotar(); return; }
     requestAnimationFrame(bucle);
   }
+  /* ---------- robot desactivador (se desbloquea con 5★ en Ingeniería, Biología y Lenguaje) ---------- */
+  var btnD = null;
+  function botonDesactivador(on) {
+    if (on && window.Salud && Salud.desactivadorListo()) {
+      if (!btnD) { btnD = crear('button', 'bomba-desact', ''); btnD.type = 'button'; btnD.addEventListener('click', ofrecerDesactivador); document.body.appendChild(btnD); }
+      btnD.textContent = '🤖 Llamar al robot desactivador (' + Salud.probDesactivar() + '% de éxito)'; btnD.hidden = false;
+    } else if (btnD) btnD.hidden = true;
+  }
+  function ofrecerDesactivador() {
+    var c = abrir(), p = Salud.probDesactivar();
+    c.innerHTML = '<h2>🤖 Robot desactivador</h2><p>Va por la bomba y trata de desarmarla. Su éxito depende de tus estrellas, de la Tierra y del Cielo: <b>' + p + '%</b>. Si falla, la bomba explota.</p><div class="bomba-pie"><button type="button" class="bomba-prim" data-x="si">Enviar al robot</button><button type="button" class="bomba-sec" data-x="no">Lo haré yo</button></div>';
+    c.querySelector('[data-x=no]').addEventListener('click', cerrar);
+    c.querySelector('[data-x=si]').addEventListener('click', function () {
+      c.innerHTML = '<h2>🤖 Trabajando…</h2><p class="bomba-gran">🤖 ➜ 💣</p>' + barra(2.4); Sonidos.efecto('carga', cfg());
+      setTimeout(function () { var ok = Math.random() * 100 < p; cerrar(); if (ok) desactivadoPorRobot(); else { fx.melo('El robot no lo logró…'); activo = false; explotar(); } }, 2500);
+    });
+  }
+  function desactivadoPorRobot() {
+    if (muerta) return; activo = false; if (cuenta) cuenta.hidden = true; if (btnD) btnD.hidden = true;
+    if (window.Carros) Carros.calmar();
+    elegirPlanta();
+  }
   function explotar() {
-    if (muerta) return; muerta = true; if (cuenta) cuenta.hidden = true;
+    if (muerta) return; muerta = true; if (cuenta) cuenta.hidden = true; if (btnD) btnD.hidden = true;
     var h = H();
     Carros.estallarBomba(function (x, y) {
       h.bomba = 'explotada'; h.finales.malo = true; h.objetos = true;
@@ -182,10 +204,10 @@
   window.Bomba = {
     iniciar: function () {
       fx = Retos.fx;
-      window.__bomba = { panel: panel, prueba: prueba, eleccion: eleccion, finalEpico: finalEpico, explotar: explotar, reloj: function () { return reloj; }, fijarReloj: function (s) { reloj = s; }, cerrar: cerrar, activo: function () { return activo; } };
+      window.__bomba = { desactivador: ofrecerDesactivador, robotOk: desactivadoPorRobot, panel: panel, prueba: prueba, eleccion: eleccion, finalEpico: finalEpico, explotar: explotar, reloj: function () { return reloj; }, fijarReloj: function (s) { reloj = s; }, cerrar: cerrar, activo: function () { return activo; } };
       if (H().bomba === 'descontrolada') setTimeout(function () { Carros.descontrol(true); iniciarCuenta(Math.max(25, TIEMPO_BOMBA / 2)); }, 600);
     },
-    // el carro con la bomba llegó al edificio de los 3 robots
+    // el carro con la bomba llegó al Taller de Ética
     llegada: function () { if (H().bomba !== 'cargada') return; fx.melo('¡Llegaste con la bomba! Los robots reparadores la revisan: te darán 3 pruebas.'); setTimeout(panel, 1200); },
     panel: panel, cerrar: cerrar, calavera: elegirCalavera
   };

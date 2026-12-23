@@ -21,14 +21,14 @@
   var SITIOS_CIELO = [[420, 70], [900, 62], [1180, 96], [660, 40]], SITIOS_CAMPO = [[1232, 236], [1276, 312], [1214, 374]];
   var ARBOLES = [[440, 205], [505, 150], [855, 200], [790, 150], [120, 470], [92, 565], [150, 690], [905, 705], [1250, 650], [1290, 470]];
   var ADORNOS = ['🌳', '🌷', '🌲', '🌼', '🌳', '🌸', '🌳', '🌻', '🌲', '🌷'];
-  var vort = [];
+  var vort = [], porFeCorr = false, feAltaT = 0, vivaT = 0;
 
   function $(s) { return document.querySelector(s); }
   function H() { return Almacen.estado.historia; }
   function cfg() { return Almacen.estado.config; }
   function pct(v, t) { return (v / t * 100) + '%'; }
   function cuidado() { return !!(Almacen.estado.retos.cielo && Almacen.estado.retos.siembra); }
-  function lista() { var h = H(); return (h.energizados.length >= 6 || Almacen.hechas() >= 3) && !enFinal && h.corrupcion !== 'critica' && h.corrupcion !== 'curso'; }
+  function lista() { var h = H(); return (h.energizados.length >= 6 || Almacen.hechas() >= 3) && !(h.observatorio >= 4) && !enFinal && h.corrupcion !== 'critica' && h.corrupcion !== 'curso'; }
   function enBase() { var a = Math.random() * 6.2832; return [BASE.x + BASE.rx * Math.cos(a), BASE.y + BASE.ry * Math.sin(a)]; }
 
   /* ---------- carga de la torre con el ratón ---------- */
@@ -67,6 +67,7 @@
     var h = H(), est = Almacen.estado;
     if (!h.tomas) h.capacidad = (est.retos.cielo && est.retos.siembra) ? 3 : 2;
     var cap = h.capacidad || 2;
+    if (window.Salud) Salud.masFallos(1);   // tomar estrellas gratis de la torre es fe ciega
     if (h.tomas >= cap) { corromper(); return; }          // abusar de la torre la corrompe
     h.tomas++;
     var ids = Almacen.IDS_TODAS.slice().sort(function (a, b) { var A = est.actividades[a], B = est.actividades[b]; return (A.hecha ? 1 : 0) - (B.hecha ? 1 : 0) || A.estrellas - B.estrellas; }).slice(0, 3);
@@ -95,12 +96,12 @@
     vort = [];
     for (var i = 0; i < 70; i++) vort.push({ th: Math.random() * 6.28, z: Math.random(), w: (0.8 + Math.random() * 2.2) * (Math.random() < 0.5 ? 1 : -1), r: 1.12 + Math.random() * 0.7, vz: 0.12 + Math.random() * 0.22, ph: Math.random() * 6, c: Math.random() < 0.7 ? '#ff2a3a' : '#ff9a4a' });
   }
-  function corromper() {
-    var h = H(); h.corrupcion = 'curso'; Almacen.guardar(); tCorr = 0; cogidas = 0; iniciarMeteoros(); iniciarVortice();
+  function corromper(porFe) {
+    var h = H(); porFeCorr = !!porFe; feAltaT = 0; h.corrupcion = 'curso'; Almacen.guardar(); tCorr = 0; cogidas = 0; iniciarMeteoros(); iniciarVortice();
     fx.destello('#ff2a3a', 700); fx.temblor(900); Sonidos.efecto('explosion', cfg());
     for (var i = 0; i < 7; i++) setTimeout(function () { fx.rayo(CRISTAL_X, CRISTAL_Y, CRISTAL_X + (Math.random() - 0.5) * 460, CRISTAL_Y + 60 + Math.random() * 300, '#ff3a3a'); }, i * 110);
     estado();
-    setTimeout(function () { fx.melo('¡La energía se corrompió! Cuida la tierra: recoge las alertas antes de que sea tarde.'); }, 900);
+    setTimeout(function () { fx.melo(porFeCorr ? '¡La fe ciega cargó la torre! Estudia (Biología, Ingeniería, Ética, Lenguaje) y recoge las alertas.' : '¡La energía se corrompió! Cuida la tierra: recoge las alertas antes de que sea tarde.'); }, 900);
   }
   function iniciarMeteoros() { metTotal = Math.max(0, Math.min(7 + Math.floor(Math.random() * 5), 11 - (window.Meteoros ? Meteoros.cuantos() : 0))); metT = 3; metIniciado = true; }
   function detener() {
@@ -262,7 +263,7 @@
   /* ---------- estado visual ---------- */
   function estado() {
     var h = H(), listaT = h.energizados.length >= 6 || Almacen.hechas() >= 3 || h.finales.bueno || Almacen.estado.secreto;
-    var visible = (listaT && !h.torreRota) || h.corrupcion || enFinal;
+    var viva = h.observatorio >= 4, visible = ((listaT && !h.torreRota) || h.corrupcion || enFinal) && !viva;
     if (!enFinal && !h.corrupcion) cristalCaido = false;
     cristal.style.display = !cristalCaido && ((visible && !cristal.classList.contains('cae')) || enFinal) ? '' : 'none';
     if (!enFinal) cristal.classList.remove('cae');
@@ -273,6 +274,7 @@
     ciudad.classList.toggle('corrupta', !!h.corrupcion);
     ciudad.classList.toggle('torre-lista', !!((h.energizados.length >= 6 || Almacen.hechas() >= 3) && !h.torreRota && !h.corrupcion));
     ciudad.classList.toggle('con-corona', !!h.finales.bueno);
+    ciudad.classList.toggle('luz-viva', viva);
     plantarPremios(false);
     if (window.Meteoros) Meteoros.restaurar();
     if (h.corrupcion && !metIniciado) iniciarMeteoros();
@@ -343,7 +345,7 @@
     var aridoObj = 0;
     if ((h.corrupcion === 'curso' || h.corrupcion === 'critica') && !enFinal) {
       aridoObj = h.corrupcion === 'critica' ? 1 : Math.min(1, tCorr / 24);
-      var nObj = h.corrupcion === 'critica' ? 10 : Math.min(10, Math.floor(tCorr / 3.2));
+      var nObj = h.corrupcion === 'critica' ? 3 : Math.min(3, Math.floor(tCorr / 6));
       if (window.Meteoros) {
         if (nObj !== objPrev) { Meteoros.objetos(nObj); objPrev = nObj; }
         Meteoros.lluvia(true);   // los meteoros siguen cayendo cada cierto tiempo mientras dure la corrupción (no frenan lo demás)
@@ -354,9 +356,23 @@
       tCorr += dt;
       monedaT -= dt; if (monedaT <= 0) { monedaT = 3.2; soltarMoneda(5.5); }
       if (tCorr >= T_CRITICO) critica();
+      // la fe ciega manda: si baja del 40 (más estudio) la torre se calma; si se dispara a 85 el cristal queda al borde de caer
+      if (window.Salud && porFeCorr) { var fe = Salud.fe(); if (fe < 40) { detener(); } else if (fe >= 85) { feAltaT += dt; if (feAltaT > 6) critica(); } else feAltaT = 0; }
+    }
+    // fe ciega alta y sostenida carga la torre solita (con aviso: el medidor parpadea desde 60)
+    if (window.Salud && !h.corrupcion && !enFinal && !h.torreRota && lista()) {
+      if (Salud.fe() >= 60) { feAltaT += dt; if (feAltaT >= 8) { feAltaT = 0; corromper(true); } } else feAltaT = Math.max(0, feAltaT - dt);
     }
     if (!hold.activo && !h.corrupcion && h.energizados.length >= 6 && !enFinal && !h.torreRota) { monedaT -= dt; if (monedaT <= 0) { monedaT = 28 + Math.random() * 10; soltarMoneda(6); } }
     for (var i = monedas.length - 1; i >= 0; i--) { monedas[i].resta -= dt; if (monedas[i].resta <= 0) { monedas[i].el.remove(); monedas.splice(i, 1); } }
+    // torre en luz viva: sin cristal, la luz sube desde cada edificio hasta lo alto de la torre
+    if (h.observatorio >= 4 && anim && !enFinal) {
+      vivaT -= dt; if (vivaT <= 0) {
+        vivaT = 1.1 / (window.Rend ? Rend.k : 1) + Math.random() * 0.9; var ids3 = Object.keys(EDIF_TOP), pv = EDIF_TOP[ids3[Math.floor(Math.random() * ids3.length)]];
+        fx.rayo(pv[0], pv[1] + 20, CRISTAL_X + (Math.random() - 0.5) * 18, CRISTAL_Y + 80, Math.random() < 0.5 ? '#fff2a0' : '#9fe8ff');
+        var pb3 = enBase(); fx.particula(pb3[0], pb3[1], (Math.random() - 0.5) * 12, -60 - Math.random() * 60, '#fff6c0', 2.4, 1.2 + Math.random() * 1.6);
+      }
+    }
     // cráter que sana (avanza mientras se ve la ciudad) con brasas y humo mientras está caliente
     if (h.finales.malo && h.curacion < 1) {
       h.curacion = Math.min(1, h.curacion + dt / 120); craterT -= dt; if (craterT <= 0) { craterT = 0.25; actualizarCrater(false); }
@@ -402,6 +418,7 @@
     requestAnimationFrame(bucleGiro);
     var dt = Math.min(0.05, Math.max(0.001, (now - (giro.ult || now)) / 1000)); giro.ult = now;
     if (!cristal || cristal.style.display === 'none') return;
+    if (window.Rend && Rend.nivel > 0) { giro.salta = !giro.salta; if (giro.salta) { giro.fase += giro.v * dt; return; } }
     var roja = cristal.classList.contains('roja');
     if (!roja) {
       // sano: una vuelta cada ~16 s, siempre en el mismo sentido y con un suave vaivén
@@ -423,7 +440,7 @@
     var tt = now / 1000; if (!roja || giro.trans > 0) pintaPiezas(cristal.querySelector('.cb'), 'bueno', giro.fase, tt, false); if (roja || giro.trans > 0) pintaPiezas(cristal.querySelector('.cc'), 'corrupto', giro.fase, tt, true);
     giro.sp = (giro.sp || 0) - dt;
     if (giro.sp <= 0 && cfg().animaciones !== false) {   // chispas que orbitan el cristal (rojas y rápidas si está corrupto)
-      giro.sp = roja ? 0.035 : 0.075; var an = Math.random() * 6.2832, rr = 46 + Math.random() * 46, px = CRISTAL_X + Math.cos(an) * rr, py = CRISTAL_Y + 24 + Math.sin(an) * rr * 0.42, sg = roja ? -1 : 1;
+      giro.sp = (roja ? 0.035 : 0.075) / (window.Rend ? Rend.k : 1); var an = Math.random() * 6.2832, rr = 46 + Math.random() * 46, px = CRISTAL_X + Math.cos(an) * rr, py = CRISTAL_Y + 24 + Math.sin(an) * rr * 0.42, sg = roja ? -1 : 1;
       fx.particula(px, py, -Math.sin(an) * 46 * sg, Math.cos(an) * 16 - 12 - (roja ? 34 : 0), roja ? (Math.random() < 0.5 ? '#ff4a3a' : '#ffb070') : (Math.random() < 0.5 ? '#bfe9ff' : '#ffffff'), 0.8 + Math.random() * 0.7, 1.2 + Math.random() * 1.8);
     }
     cristal.style.transform = roja ? 'translate(' + giro.tx.toFixed(2) + 'px,' + giro.ty.toFixed(2) + 'px) rotate(' + giro.rot.toFixed(2) + 'deg)' : '';

@@ -5,7 +5,7 @@
   'use strict';
   var AN = 1344, AL = 756;
   var ciudad = null, capa = null, cv = null, cx = null, fx = null, escala = 1, activo = false, ultimo = 0, sprites = {};
-  var meteoros = [], escombros = [], chispas = [], humos = [], extras = [], agujeros = [];
+  var avisos = [], meteoros = [], escombros = [], chispas = [], humos = [], extras = [], agujeros = [];
   var EDIF = [[270, 283, 105], [1065, 300, 110], [270, 532, 110], [1075, 528, 115], [525, 654, 85], [817, 654, 85]];
 
   function $(s) { return document.querySelector(s); }
@@ -31,15 +31,15 @@
   }
 
   /* ---------- objetos que reaparecen en el cielo ---------- */
-  var TIPOS = ['ovni', 'globo', 'ovni', 'globo', 'cometa'];
+  var TIPOS = ['ovni', 'globo', 'fugaz'];
   function crearExtra() {
     var tipo = TIPOS[Math.floor(Math.random() * TIPOS.length)], el;
-    if (tipo === 'cometa') { el = document.createElement('div'); el.textContent = '☄️'; el.className = 'cielo-extra cometa'; }
+    if (tipo === 'fugaz') { el = document.createElement('div'); el.className = 'cielo-extra fugaz'; el.innerHTML = '<i></i><b></b>'; }
     else { el = document.createElement('img'); el.src = 'assets/ciudad/' + tipo + '.webp'; el.alt = ''; el.className = 'cielo-extra ' + tipo; }
-    var w = tipo === 'ovni' ? 54 : (tipo === 'globo' ? 28 : 30), dir = Math.random() < 0.5 ? 1 : -1;
-    el.style.width = tipo === 'cometa' ? 'auto' : pct(w, AN); if (tipo === 'cometa') el.style.fontSize = 'clamp(.9rem,2.2vw,2.4rem)';
+    var w = tipo === 'ovni' ? 54 : (tipo === 'globo' ? 28 : 120), dir = Math.random() < 0.5 ? 1 : -1;
+    el.style.width = pct(w, AN); if (tipo === 'fugaz') el.style.setProperty('--dir', dir);
     capa.appendChild(el);
-    var e = { el: el, tipo: tipo, dir: dir, x: dir > 0 ? -40 : AN + 40, y: 40 + Math.random() * 95, v: 26 + Math.random() * 40, fase: Math.random() * 6, entra: 0 };
+    var e = { el: el, tipo: tipo, dir: dir, x: dir > 0 ? -40 : AN + 40, y: 40 + Math.random() * 95, v: (tipo === 'fugaz' ? 95 : 26) + Math.random() * 40, fase: Math.random() * 6, entra: 0 };
     if (extras.length) e.x = Math.random() * AN;
     extras.push(e); despertar();
   }
@@ -62,14 +62,35 @@
     return [100 + Math.random() * 1100, 650];
   }
   var lluviaOn = false, tLl = 4;
+  /* Un meteoro avisa primero con una marca en el suelo (AVISO s). Un clic sobre la marca lo desvía (+10 Cielo);
+     si nadie lo desvía cae y deja un agujero (−15 Cielo). Con el Observatorio terminado se desvían solos. */
+  function avisoSeg() { return window.__avisoSeg !== undefined ? window.__avisoSeg : 4.5; }
   function lanzar() {
-    if (agujeros.length + meteoros.length >= 11) return false;
-    var b = elegirBlanco(), T = 1.25 + Math.random() * 0.4;
-    var x0 = b[0] - 280 - Math.random() * 160, y0 = -50;
-    meteoros.push({ x: x0, y: y0, tx: b[0], ty: b[1], vx: (b[0] - x0) / T, vy: (b[1] - y0) / T, t: 0, T: T });
-    Sonidos.efecto('pulso', cfg()); despertar(); return true;
+    if (agujeros.length + meteoros.length + avisos.length >= 11) return false;
+    var b = elegirBlanco(), el = document.createElement('button');
+    el.type = 'button'; el.className = 'met-aviso'; el.setAttribute('aria-label', 'Un meteoro va a caer aquí: haz clic para desviarlo');
+    el.style.left = pct(b[0], AN); el.style.top = pct(b[1], AL); el.innerHTML = '<i></i><span>☄️</span>'; capa.appendChild(el);
+    var a = { tx: b[0], ty: b[1], el: el, t: 0, T: avisoSeg() };
+    el.style.setProperty('--aviso', a.T + 's');
+    el.addEventListener('click', function (e) { e.stopPropagation(); desviar(a, true); });
+    avisos.push(a); Sonidos.efecto('error', cfg()); despertar(); return true;
+  }
+  function soltar(a) {
+    var T = 1.25 + Math.random() * 0.4, x0 = a.tx - 280 - Math.random() * 160, y0 = -50;
+    meteoros.push({ x: x0, y: y0, tx: a.tx, ty: a.ty, vx: (a.tx - x0) / T, vy: (a.ty - y0) / T, t: 0, T: T });
+    Sonidos.efecto('pulso', cfg());
+  }
+  function desviar(a, jugador) {
+    var i = avisos.indexOf(a); if (i < 0) return; avisos.splice(i, 1); a.el.remove();
+    var sx = a.tx - 120, sy = 140;
+    fx.estallido(sx, sy, '#bfe8ff', 34); fx.onda(sx, sy, 150, 0.8, '#bfe8ff', 3); Sonidos.efecto('carga', cfg());
+    if (jugador) {
+      var f = document.createElement('span'); f.className = 'mas-uno'; f.textContent = '+10 🌌'; f.style.left = pct(a.tx, AN); f.style.top = pct(a.ty - 16, AL); capa.appendChild(f); setTimeout(function () { f.remove(); }, 1300);
+      if (window.Salud) Salud.subeCielo(10);
+    }
   }
   function impacto(x, y) {
+    if (window.Salud) Salud.subeCielo(-15);
     fx.bola(x, y - 6, 80, 0.9, '#ffb347'); fx.onda(x, y, 170, 0.8, '#ffd27a', 4); fx.destello('#ffd9a0', 260); fx.temblor(450);
     fx.estallido(x, y - 6, '#ffcf70', 40); Sonidos.efecto('explosion', cfg());
     for (var i = 0; i < 16; i++) escombros.push({ x: x, y: y, z: 4, vx: (Math.random() - 0.5) * 300, vy: (Math.random() - 0.5) * 130, vz: 160 + Math.random() * 280, r: 1.6 + Math.random() * 2.6, edad: 0, rebotes: 0 });
@@ -85,9 +106,10 @@
 
   /* ---------- sanar los agujeros ---------- */
   var sana = null;
-  function sanar(ms) { if (!agujeros.length) return; sana = { t: 0, dur: (ms || 20000) / 1000, desde: agujeros.map(function (a) { return a.el.style.opacity === '' ? 1 : parseFloat(a.el.style.opacity); }) }; despertar(); }
+  function limpiarAvisos() { avisos.forEach(function (a) { a.el.remove(); }); avisos = []; }
+  function sanar(ms) { limpiarAvisos(); if (!agujeros.length) return; sana = { t: 0, dur: (ms || 20000) / 1000, desde: agujeros.map(function (a) { return a.el.style.opacity === '' ? 1 : parseFloat(a.el.style.opacity); }) }; despertar(); }
   function progreso(p) { agujeros.forEach(function (a) { a.el.style.opacity = Math.max(0, 1 - p).toFixed(3); a.fuego = 0; }); if (p >= 1) vaciar(); }
-  function vaciar() { agujeros.forEach(function (a) { a.el.remove(); }); agujeros = []; var h = H(); h.agujeros = []; Almacen.guardar(); }
+  function vaciar() { limpiarAvisos(); agujeros.forEach(function (a) { a.el.remove(); }); agujeros = []; var h = H(); h.agujeros = []; Almacen.guardar(); }
 
   /* ---------- campo árido ---------- */
   var aridoAct = -1;
@@ -95,7 +117,7 @@
     v = Math.max(0, Math.min(1, v));
     if (Math.abs(v - aridoAct) < 0.004) return; aridoAct = v;
     ciudad.style.setProperty('--arido', v.toFixed(3));
-    var ps = document.querySelectorAll('.ret-parcela'); for (var i = 0; i < ps.length; i++) ps[i].classList.toggle('marchita', v > 0.35);
+    var ps = document.querySelectorAll('.ret-parcela, .planta'); for (var i = 0; i < ps.length; i++) ps[i].classList.toggle('marchita', v > 0.35);
     var bs = document.querySelectorAll('.ret-brote'); for (var j = 0; j < bs.length; j++) bs[j].classList.toggle('marchita', v > 0.35);
   }
 
@@ -108,6 +130,11 @@
     var anim = cfg().animaciones;
     // lluvia de meteoros: uno cada 8-15 s mientras haya corrupción; cada agujero se va desvaneciendo con el tiempo (máx. 11 a la vez)
     if (lluviaOn && anim !== false) { tLl -= dt; if (tLl <= 0) { lanzar(); tLl = 8 + Math.random() * 7; } }
+    for (var vi = avisos.length - 1; vi >= 0; vi--) {
+      var av = avisos[vi]; av.t += dt;
+      if (H().observatorio >= 4 && av.t > 1.2) { desviar(av, false); continue; }
+      if (av.t >= av.T) { avisos.splice(vi, 1); av.el.remove(); soltar(av); }
+    }
     for (var ai = agujeros.length - 1; ai >= 0; ai--) {
       var ag = agujeros[ai]; ag.edad = (ag.edad === undefined ? 0 : ag.edad) + dt;
       if (!sana && ag.edad > 75) { var op = 1 - (ag.edad - 75) / 28; if (op <= 0) { ag.el.remove(); agujeros.splice(ai, 1); var hh = H(); hh.agujeros = agujeros.map(function (q) { return [Math.round(q.x), Math.round(q.y)]; }); Almacen.guardar(); } else ag.el.style.opacity = op.toFixed(3); }
@@ -119,6 +146,7 @@
       if (e.dir > 0 && e.x > AN + 50) e.x = -50; if (e.dir < 0 && e.x < -50) e.x = AN + 50;
       var y = e.y + Math.sin(e.fase * 1.3) * 7;
       e.el.style.left = pct(e.x, AN); e.el.style.top = pct(y, AL); e.el.style.opacity = (0.88 * e.entra).toFixed(2);
+      if (e.tipo === 'fugaz') e.el.style.rotate = (e.dir * 7) + 'deg';
       if (e.tipo === 'ovni') e.el.style.rotate = (Math.sin(e.fase * 1.1) * 5) + 'deg';
     });
     // meteoros: bola de fuego con estela
@@ -162,7 +190,7 @@
     cx.globalAlpha = 1;
     // curación de los agujeros
     if (sana) { sana.t += dt; var p = Math.min(1, sana.t / sana.dur); agujeros.forEach(function (a, i) { a.el.style.opacity = Math.max(0, (sana.desde[i] === undefined ? 1 : sana.desde[i]) * (1 - p)).toFixed(3); a.fuego = 0; }); if (p >= 1) { sana = null; vaciar(); } }
-    if (extras.length || meteoros.length || chispas.length || humos.length || escombros.length || sana || agujeros.some(function (a) { return a.fuego > 0; })) requestAnimationFrame(bucle);
+    if (extras.length || meteoros.length || avisos.length || chispas.length || humos.length || escombros.length || sana || agujeros.some(function (a) { return a.fuego > 0; })) requestAnimationFrame(bucle);
     else activo = false;
   }
   function despertar() { if (activo || !cv) return; activo = true; ultimo = performance.now(); requestAnimationFrame(bucle); }
@@ -177,7 +205,7 @@
       ciudad = $('#ciudad'); capa = $('#retosCapa'); fx = Retos.fx;
       cv = document.createElement('canvas'); cv.id = 'meteorosCanvas'; cv.setAttribute('aria-hidden', 'true'); ciudad.insertBefore(cv, $('#retosCapa')); cx = cv.getContext('2d'); medir();
       if (window.ResizeObserver) new ResizeObserver(medir).observe(cv); else window.addEventListener('resize', medir);
-      window.__meteoros = { agujeros: function () { return agujeros; }, extras: function () { return extras; }, meteoros: function () { return meteoros; } };
+      window.__meteoros = { agujeros: function () { return agujeros; }, extras: function () { return extras; }, meteoros: function () { return meteoros; }, avisos: function () { return avisos; } };
     },
     // vuelve a dibujar los agujeros guardados
     restaurar: function () {
@@ -187,6 +215,6 @@
       despertar();
     },
     lluvia: function (on) { if (on && !lluviaOn) { tLl = 3; despertar(); } lluviaOn = !!on; }, fuegoCrater: fuegoCrater, objetos: objetos, lanzar: lanzar, arido: arido, sanar: sanar, progreso: progreso, vaciar: vaciar,
-    cuantos: function () { return agujeros.length; }
+    cuantos: function () { return agujeros.length + avisos.length; }
   };
 })();

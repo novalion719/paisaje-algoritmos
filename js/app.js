@@ -18,19 +18,19 @@
   window.JUEGOS = window.JUEGOS || {};
 
   var ACTIVIDADES = [
-    { id: 'piano',  n: 1, titulo: 'El piano memoria',          icono: '🎹', tipo: 'obligatoria', bloom: 'Recordar',   inteligencia: 'Musical',          x: 6,  y: 10 },
-    { id: 'receta', n: 2, titulo: 'La receta mágica',          icono: '🍎', tipo: 'obligatoria', bloom: 'Comprender', inteligencia: 'Visual-espacial',  x: 60, y: 6 },
-    { id: 'robot',  n: 3, titulo: 'Robot cosechador',          icono: '🤖', tipo: 'obligatoria', bloom: 'Aplicar',    inteligencia: 'Lógico-matemática', x: 33, y: 38 },
-    { id: 'arbol',  n: 4, titulo: 'Del árbol a la bandeja',    icono: '🌳', tipo: 'optativa',    bloom: 'Analizar',   inteligencia: 'Naturalista',      x: 72, y: 46 },
-    { id: 'robots', n: 5, titulo: 'Los 3 robots',              icono: '🏆', tipo: 'optativa',    bloom: 'Evaluar',    inteligencia: 'Intrapersonal',    x: 8,  y: 58 },
-    { id: 'libro',  n: 6, titulo: 'Mi libro de pasos',         icono: '📖', tipo: 'voluntaria',  bloom: 'Crear',      inteligencia: 'Lingüística',      x: 46, y: 70 }
+    { id: 'piano',  n: 1, titulo: 'El piano memoria',          icono: '🎹', tipo: 'obligatoria', campo: 'Artes', lugar: 'Escuela de Artes', bloom: 'Recordar',   inteligencia: 'Musical',          x: 6,  y: 10 },
+    { id: 'receta', n: 2, titulo: 'La receta mágica',          icono: '🍎', tipo: 'obligatoria', campo: 'Cultura', lugar: 'Casa de las Culturas', bloom: 'Comprender', inteligencia: 'Visual-espacial',  x: 60, y: 6 },
+    { id: 'robot',  n: 3, titulo: 'Robot cosechador',          icono: '🤖', tipo: 'obligatoria', campo: 'Ingeniería', lugar: 'Invernadero de Ingeniería', bloom: 'Aplicar',    inteligencia: 'Lógico-matemática', x: 33, y: 38 },
+    { id: 'arbol',  n: 4, titulo: 'Del árbol a la bandeja',    icono: '🌳', tipo: 'optativa',    campo: 'Biología', lugar: 'Instituto de Biología', bloom: 'Analizar',   inteligencia: 'Naturalista',      x: 72, y: 46 },
+    { id: 'robots', n: 5, titulo: 'Los 3 robots',              icono: '🏆', tipo: 'optativa',    campo: 'Filosofía y ética', lugar: 'Taller de Ética de las Máquinas', bloom: 'Evaluar',    inteligencia: 'Intrapersonal',    x: 8,  y: 58 },
+    { id: 'libro',  n: 6, titulo: 'Mi libro de pasos',         icono: '📖', tipo: 'voluntaria',  campo: 'Lenguaje', lugar: 'Facultad de Lenguaje', bloom: 'Crear',      inteligencia: 'Lingüística',      x: 46, y: 70 }
   ];
   var NOMBRE_TIPO = { obligatoria: 'Obligatoria', optativa: 'Optativa', voluntaria: 'Voluntaria' };
 
   function $(sel) { return document.querySelector(sel); }
   // El juego secreto se abre desde el núcleo; no es una actividad ni puntúa
   var SECRETO = { id: 'invasores', titulo: 'Invasores de cristal', icono: '👾', tipo: 'voluntaria', bloom: '', inteligencia: 'Juego secreto' };
-  var CORTOS = { piano: 'Piano', receta: 'Receta', robot: 'Robot', arbol: 'Huerto', robots: '3 robots', libro: 'Libro' };
+  var CORTOS = { piano: 'Artes', receta: 'Cultura', robot: 'Ingeniería', arbol: 'Biología', robots: 'Ética', libro: 'Lenguaje' };
   function porId(id) { return id === SECRETO.id ? SECRETO : ACTIVIDADES.filter(function (a) { return a.id === id; })[0]; }
   function cfg() { return Almacen.estado.config; }
 
@@ -184,7 +184,7 @@
     window.scrollTo(0, 0);
     refrescar();
     if (nombre === 'inicio') hablar('Menú inicial. Elige la unidad uno: Algoritmos.');
-    if (nombre === 'algoritmos') { Ciudad.centrar(); hablar('Ciudad de los algoritmos. Entra al edificio que quieras.'); }
+    if (nombre === 'algoritmos') { Ciudad.centrar(); hablar('Ciudad de los algoritmos. Entra al edificio que quieras.'); if (window.Salud) setTimeout(Salud.intro, 700); }
   }
 
   function textoDePantalla() {
@@ -257,7 +257,7 @@
       b.type = 'button';
       b.className = 'ficha ' + a.tipo + (datos.hecha ? ' hecha' : '');
       b.setAttribute('data-id', a.id);
-      b.setAttribute('aria-label', 'Actividad ' + a.n + ': ' + a.titulo + ', ' + NOMBRE_TIPO[a.tipo] +
+      b.setAttribute('aria-label', a.lugar + ' (' + a.campo + '). Actividad ' + a.n + ': ' + a.titulo + ', ' + NOMBRE_TIPO[a.tipo] +
         (datos.hecha ? ', completada, ' + datos.estrellas + ' de ' + Almacen.MAX_ESTRELLAS + ' estrellas' : ', sin completar'));
       b.innerHTML = '<img src="assets/ciudad/' + a.id + '.webp" alt="">' +
         '<span class="cartel"><b>' + CORTOS[a.id] + '</b><span class="estrellas" aria-hidden="true">' + estrellasTexto(datos.estrellas) + '</span></span>';
@@ -282,7 +282,7 @@
         window.__textoJuego = info.titulo + '. Esta actividad está en construcción.';
         cont.innerHTML =
           '<div class="juego-cabecera"><h2>' + info.icono + ' ' + info.titulo + '</h2>' +
-          '<span class="etiqueta-bloom">' + info.bloom + ' × ' + info.inteligencia + ' · ' + NOMBRE_TIPO[info.tipo] + '</span></div>' +
+          '<span class="etiqueta-bloom">' + (info.campo ? info.campo + ' · ' : '') + info.bloom + ' × ' + info.inteligencia + ' · ' + NOMBRE_TIPO[info.tipo] + '</span></div>' +
           '<div class="juego-cuerpo"><p>🚧 Esta actividad todavía está en construcción.</p>' +
           '<p>Por ahora puedes probar cómo funciona el menú:</p>' +
           '<button type="button" class="btn principal" id="provAprobar">Simular: aprobada con 5 estrellas</button> ' +
@@ -376,7 +376,7 @@
     Retos.iniciar({ melo: meloAlgo });
     Cosecha.iniciar();
     Meteoros.iniciar();
-    Obreros.iniciar(); Carros.iniciar({ melo: meloAlgo }); Bomba.iniciar(); Apoc.preparar(); Eventos.iniciar();
+    Obreros.iniciar(); Carros.iniciar({ melo: meloAlgo }); Bomba.iniciar(); Apoc.preparar(); Observatorio.iniciar(); Salud.iniciar(); Eventos.iniciar();
     try { if (sessionStorage.getItem('reabrirCiudad')) { sessionStorage.removeItem('reabrirCiudad'); setTimeout(function () { var b = document.querySelector('#est-1'); if (b) b.click(); }, 500); } } catch (e) { /* sin guardado */ }
     Torre.iniciar({ melo: meloAlgo });
     Explosion.iniciar();

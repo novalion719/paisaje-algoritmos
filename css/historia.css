@@ -251,3 +251,66 @@
 .finales-btn { cursor: pointer; border: 0; font: inherit; color: inherit; background: transparent; text-align: left; padding: 0; }
 .finales-btn:hover { text-decoration: underline; }
 .finales-btn[hidden] { display: none; }
+
+/* ===== Plantas del campo: brote, crece, madura (con fruta) y podrida ===== */
+.planta { position: absolute; z-index: 3; translate: -50% -85%; pointer-events: none; font-size: clamp(.8rem, 1.5vw, 1.5rem); filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .55)); transition: font-size 1s; }
+.planta[data-etapa="crece"] { font-size: clamp(1rem, 1.9vw, 2rem); }
+.planta[data-etapa="madura"] { font-size: clamp(1.1rem, 2.2vw, 2.3rem); animation: planta-madura 2.4s ease-in-out infinite; }
+.planta[data-etapa="podrida"] { opacity: .75; filter: grayscale(.8) drop-shadow(0 2px 2px rgba(0, 0, 0, .55)); }
+.planta.nace { animation: ret-brota .7s cubic-bezier(.2, 1.6, .4, 1) both; }
+.planta.cosechada { opacity: 0; transform: translateY(-10px) scale(.6); transition: opacity .5s, transform .5s; }
+@keyframes planta-madura { 50% { transform: translateY(-3px) scale(1.08); } }
+.ciudad .planta.marchita { filter: grayscale(1) sepia(.9) brightness(.55); }
+
+/* ===== Salud de la ciudad: medidores y guía ===== */
+#saludBarra { display: flex; flex-wrap: wrap; gap: 6px 10px; margin: 6px 0 2px; align-items: center; }
+#saludBarra .medidor { display: inline-flex; align-items: center; gap: 4px; font-size: 0.82rem; font-weight: 700; color: var(--texto, #25324a); cursor: help; }
+#saludBarra .medidor em { font-style: normal; font-size: 1rem; }
+#saludBarra .medidor u { display: inline-block; width: 54px; height: 9px; border-radius: 6px; background: rgba(0, 0, 0, 0.14); overflow: hidden; text-decoration: none; }
+#saludBarra .medidor i { display: block; height: 100%; width: 0; border-radius: 6px; transition: width 0.6s ease; }
+#saludBarra .tierra i { background: linear-gradient(90deg, #6fc15a, #2f9e44); }
+#saludBarra .cielo i { background: linear-gradient(90deg, #6aa8ff, #3b6fd6); }
+#saludBarra .estudio i { background: linear-gradient(90deg, #ffc857, #f08c00); }
+#saludBarra .fe i { background: linear-gradient(90deg, #b58cff, #d6336c); }
+#saludBarra .medidor.alerta b { color: #c92a2a; animation: salud-parpadeo 1s ease-in-out infinite; }
+@keyframes salud-parpadeo { 50% { opacity: 0.35; } }
+#guiaAhora { position: fixed; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 40; max-width: min(92vw, 640px); display: flex; gap: 8px; align-items: baseline; padding: 7px 14px; border-radius: 999px; background: rgba(20, 30, 55, 0.88); color: #fff; font-size: 0.86rem; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3); pointer-events: none; }
+#guiaAhora strong { color: #ffd966; white-space: nowrap; }
+#guiaAhora[hidden] { display: none; }
+@media (max-width: 640px) { #guiaAhora { font-size: 0.76rem; padding: 5px 10px; border-radius: 14px; } #guiaAhora strong { display: none; } }
+
+/* ===== Cielo: aviso de meteoro (clic para desviar) y estrella fugaz roja y negra ===== */
+.met-aviso { position: absolute; z-index: 8; translate: -50% -50%; width: 6.2%; aspect-ratio: 1.9; border: 0; padding: 0; background: transparent; cursor: pointer; pointer-events: auto; display: grid; place-items: center; }
+.met-aviso i { position: absolute; inset: 0; border-radius: 50%; border: 3px solid #ff3a3a; background: radial-gradient(ellipse, rgba(255, 60, 40, .38), rgba(255, 60, 40, .08) 70%, transparent); box-shadow: 0 0 14px #ff3a3a, inset 0 0 12px rgba(255, 60, 40, .6); animation: met-aviso-cierra var(--aviso, 4.5s) linear forwards, met-aviso-late .5s ease-in-out infinite; }
+.met-aviso span { position: relative; font-size: clamp(1rem, 2.2vw, 2.2rem); line-height: 1; filter: drop-shadow(0 0 6px #ff8a3a); animation: ev-flota 1s ease-in-out infinite; }
+@keyframes met-aviso-cierra { from { scale: 1.5; } to { scale: .62; } }
+@keyframes met-aviso-late { 50% { opacity: .55; } }
+.cielo-extra.fugaz { height: 14px; filter: none; display: block; }
+.cielo-extra.fugaz i { position: absolute; top: 50%; right: 8px; height: 4px; width: 100%; translate: 0 -50%; border-radius: 4px; background: linear-gradient(to left, rgba(255, 70, 60, .95), rgba(120, 10, 20, .55) 35%, rgba(20, 0, 4, .0)); }
+.cielo-extra.fugaz b { position: absolute; top: 50%; right: 0; width: 12px; height: 12px; translate: 0 -50%; border-radius: 50%; background: radial-gradient(circle at 40% 40%, #5a0a12, #12000a 65%); box-shadow: 0 0 10px 3px #ff2a3a, 0 0 24px 6px rgba(255, 42, 58, .45); }
+.cielo-extra.fugaz { scale: calc(var(--dir, 1)) 1; }
+
+/* ===== Observatorio (final del equilibrio) y torre en luz viva ===== */
+#observatorio { position: absolute; z-index: 2; translate: -50% -100%; pointer-events: none; }
+#observatorio[hidden] { display: none; }
+#observatorio img { display: block; width: 100%; height: auto; clip-path: inset(calc(100% - 25% * var(--obs, 0)) 0 0 0); transition: clip-path 2.6s ease-out; filter: drop-shadow(0 6px 5px rgba(0, 0, 0, .35)); }
+#observatorio[data-etapa="1"] img, #observatorio[data-etapa="2"] img { filter: grayscale(.45) brightness(.9) drop-shadow(0 6px 5px rgba(0, 0, 0, .35)); }
+#observatorio.sin-anim img { transition: none; }
+#observatorio.listo::after { content: ''; position: absolute; left: 42%; top: 6%; width: 16%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(rgba(255, 244, 190, .75), transparent 70%); animation: obs-late 3s ease-in-out infinite; }
+@keyframes obs-late { 50% { opacity: .35; scale: 1.25; } }
+#ciudad.luz-viva #nucleo .haz { opacity: 1; }
+#saludBarra .medidor small { font-size: .72rem; font-weight: 700; opacity: .85; }
+#saludBarra .medidor u { background: rgba(255, 255, 255, 0.22); }
+#saludBarra .medidor b { min-width: 1.6em; text-align: right; }
+
+/* ===== Robot desactivador ===== */
+.bomba-desact { position: fixed; z-index: 45; left: 50%; top: 112px; translate: -50% 0; border: 3px solid #7ff5ff; border-radius: 999px; background: rgba(10, 30, 60, .92); color: #fff; font: inherit; font-weight: 800; padding: .5em 1.1em; cursor: pointer; box-shadow: 0 0 18px rgba(127, 245, 255, .55); animation: ev-flota 1.6s ease-in-out infinite; }
+.bomba-desact[hidden] { display: none; }
+.bomba-desact:hover { background: rgba(20, 60, 110, .95); }
+
+/* ===== Introducción y halo del destino ===== */
+.intro-ov .bomba-caja { max-width: 34em; }
+.intro-pasos { letter-spacing: .3em; opacity: .8; margin: .2em 0 .6em; }
+.halo-destino { position: absolute; z-index: 4; translate: -50% -50%; aspect-ratio: 2; border-radius: 50%; border: 4px dashed rgba(127, 245, 255, .9); box-shadow: 0 0 22px rgba(127, 245, 255, .6), inset 0 0 18px rgba(127, 245, 255, .35); pointer-events: none; animation: halo-late 1.6s ease-in-out infinite; }
+.halo-destino[hidden] { display: none; }
+@keyframes halo-late { 50% { opacity: .35; scale: 1.08; } }

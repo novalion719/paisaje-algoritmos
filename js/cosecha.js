@@ -12,12 +12,14 @@
   'use strict';
   var AN = 1344, AL = 756, Q = 0.766;
   var HOME = { x: 520, y: 716 };
-  // Cada fruta tiene su campo (elipse sobre la imagen) y su cartel
-  var ZONAS = { tomate: { x: 1215, y: 328, rx: 118, ry: 54 }, zanahoria: { x: 1255, y: 240, rx: 118, ry: 52 }, maiz: { x: 1190, y: 262, rx: 118, ry: 52 } };
-  var LETREROS = { tomate: [1170, 322], zanahoria: [1208, 236], maiz: [1150, 284] };
+  // El campo de siembra es todo el apartado de cultivos del invernadero (polígono sobre la imagen), sin el edificio
+  var CAMPO = [[900, 215], [960, 160], [1100, 150], [1290, 150], [1344, 200], [1344, 390], [1180, 392], [1000, 392], [940, 372], [900, 340]];
+  var EDIFICIO = [960, 180, 1180, 336];
+  var CAP = 12, T_BROTE = 45, T_MADURA = 150, T_PODRIDA = 390, T_QUITA = 570, DIST_PLANTAS = 18;   // segundos de juego
+  var plantas = [], esperaCaja = null;
   var CULT = ['tomate', 'zanahoria', 'maiz'], N_FRUTAS = { tomate: 6, zanahoria: 6, maiz: 5 };
   var NOMBRE = { tomate: 'tomates', zanahoria: 'zanahorias', maiz: 'mazorcas' }, EMOJI = { tomate: '🍅', zanahoria: '🥕', maiz: '🌽' };
-  var ZONA = { x: 0, y: 0, r: 0, rx: 0, ry: 0 };   // campo de la fruta que trae la caja actual
+  var ZONA = { x: 1130, y: 285, r: 230, rx: 230, ry: 110 };   // centro del campo (para las pruebas y las ayudas)
   var HWg = 29, HDg = 16.5 / Q, WH = 18, R = 6.2, G = 900, ESC = 0.618, FE = 0.243, HOP = 235, ARRASTRE = { tomate: 3.2, zanahoria: 6.5, maiz: 6.5 };
   var KV = 14, CV = 45, INERCIA = 3000, ZM = 6, NF = 18;       // resorte de la mano, inercia al girar, zona central sin giro, ángulos dibujados
   var ciudad = null, capa = null, cv = null, cx = null, fx = null, escala = 1, activo = false, ultimo = 0, imgs = {};
@@ -28,24 +30,23 @@
   function pct(v, t) { return (v / t * 100) + '%'; }
   function aBase(e) { var r = ciudad.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * AN, y: (e.clientY - r.top) / r.height * AL }; }
   function puntero(e) { var p = aBase(e); p.y += 8; return p; }   // el centro visual de la caja queda 8 px sobre el suelo
-  function enElipse(x, y, z) { var a = (x - z.x) / z.rx, b = (y - z.y) / z.ry; return a * a + b * b < 1; }
-  function enZona(x, y) { return enElipse(x, y, ZONA); }
+  function enPoligono(x, y) { var d = false; for (var i = 0, j = CAMPO.length - 1; i < CAMPO.length; j = i++) { var a = CAMPO[i], b = CAMPO[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) d = !d; } return d; }
+  function enCampo(x, y) { return enPoligono(x, y) && !(x > EDIFICIO[0] && x < EDIFICIO[2] && y > EDIFICIO[1] && y < EDIFICIO[3]); }
+  function enZona(x, y) { return enCampo(x, y); }
   function hecho() { return Almacen.estado.retos.siembra; }
-  function ponerZona(t) { var z = ZONAS[t]; ZONA.x = z.x; ZONA.y = z.y; ZONA.rx = z.rx; ZONA.ry = z.ry; ZONA.r = z.rx; }
-  function marcarLetreros() {
-    var cur = s.caja && !s.caja.vacia ? s.caja.cultivo : null;
-    CULT.forEach(function (t) { var l = s.letreros[t]; if (!l) return; l.classList.toggle('activo', t === cur); l.classList.toggle('apagado', t !== cur); l.classList.toggle('hecho', !!s.listos[t]); });
-  }
+  function H() { return Almacen.estado.historia; }
+  function marcarLetreros() { /* (ya no hay carteles por fruta: el campo es uno solo) */ }
+  function vivas() { return plantas.filter(function (p) { return etapa(p) !== 'podrida'; }).length; }
 
   /* ---------- cajas ---------- */
   function elegirTipo(tras) {
-    var pend = CULT.filter(function (t) { return !s.listos[t]; });
-    if (tras && s.ultimoTipo && pend.length > 1) pend = pend.filter(function (t) { return t !== s.ultimoTipo; });   // si se derramó, cambia la fruta
+    var pend = CULT.slice();
+    if (s.ultimoTipo) pend = pend.filter(function (t) { return t !== s.ultimoTipo; });   // la fruta cambia al azar en cada caja
     return pend[Math.floor(Math.random() * pend.length)];
   }
   function nuevaCaja(tras) {
-    if (s.hechas >= 3 || hecho()) return;
-    var c = elegirTipo(tras), n = N_FRUTAS[c]; s.ultimoTipo = c; ponerZona(c);
+    if (vivas() >= CAP) return;
+    var c = elegirTipo(tras), n = N_FRUTAS[c]; s.ultimoTipo = c;
     s.x = s.tx = HOME.x; s.y = s.ty = HOME.y; s.vx = s.vy = s.vgx = s.vgy = 0; s.ang = 0; s.w = 0; s.arr = null; s.tZona = 0; s.avisoSacudir = false; s.avisoGiro = false; s.avisoCampo = false;
     s.caja = { cultivo: c, plantadas: 0, perdidas: 0, vacia: false, tVacia: 0, alpha: 0, nace: 0 };
     s.frutas = [];
@@ -57,7 +58,7 @@
   /* ---------- arrastrar ---------- */
   function limitar(p) { return { x: Math.max(20, Math.min(AN - 20, p.x)), y: Math.max(30, Math.min(AL - 20, p.y)) }; }
   function empezar(e) {
-    if (hecho() || !s.caja || s.caja.vacia || s.arr || s.caja.alpha < 0.5) return;
+    if (!s.caja || s.caja.vacia || s.arr || s.caja.alpha < 0.5) return;
     e.preventDefault();
     var p = puntero(e), rx = p.x - s.x, ry = (p.y - s.y) / Q, ca = Math.cos(s.ang), sa = Math.sin(s.ang);
     var lx = ca * rx + sa * ry, ly = -sa * rx + ca * ry;           // punto de agarre en el sistema de la caja
@@ -66,7 +67,7 @@
     s.el.classList.add('lleva'); try { s.el.setPointerCapture(e.pointerId); } catch (er) {}
   }
   function mueve(e) { if (!s.arr) return; var q = limitar(puntero(e)); s.tx = q.x; s.ty = q.y; }
-  function suelta() { if (!s.arr) return; s.arr = null; s.el.classList.remove('lleva'); CULT.forEach(function (t) { if (s.letreros[t]) s.letreros[t].classList.remove('cerca'); }); }
+  function suelta() { if (!s.arr) return; s.arr = null; s.el.classList.remove('lleva'); }
   function agarre() {                                              // posición del punto de agarre en el suelo y su palanca
     if (!s.arr) return null;
     var ca = Math.cos(s.ang), sa = Math.sin(s.ang), rx = ca * s.arr.lx - sa * s.arr.ly, ry = sa * s.arr.lx + ca * s.arr.ly;
@@ -74,13 +75,18 @@
   }
 
   /* ---------- física ---------- */
+  function lugarLibre(x, y) { return plantas.length < CAP && !plantas.some(function (p) { return Math.hypot(p.x - x, (p.y - y) / 0.8) < DIST_PLANTAS; }); }
+  function lugarCercano(x, y) {
+    for (var r = 0; r <= 110; r += 11) for (var k = 0; k < (r ? 10 : 1); k++) { var a = k * 0.628 + r, px = x + Math.cos(a) * r, py = y + Math.sin(a) * r * 0.8; if (enCampo(px, py) && lugarLibre(px, py)) return [px, py]; }
+    return null;
+  }
   function aterrizar(f) {
     if (f.aterrizo) return; f.aterrizo = true;
-    if (enElipse(f.x, f.y, ZONAS[f.tipo])) { f.estado = 'planta'; f.t = 0; Sonidos.efecto('semilla', cfg()); }
+    var lp = (enPoligono(f.x, f.y) || enCampo(f.x, f.y)) ? lugarCercano(f.x, f.y) : null;   // si cae muy pegada a otra planta, se corre un poco
+    if (lp) { f.x = lp[0]; f.y = lp[1]; f.estado = 'planta'; f.t = 0; Sonidos.efecto('semilla', cfg()); }
     else {
       f.estado = 'perdida'; f.t = 0;
-      var otro = CULT.some(function (t) { return t !== f.tipo && enElipse(f.x, f.y, ZONAS[t]); });
-      if (otro && !s.avisoCampo) { s.avisoCampo = true; fx.melo('Cada fruta crece en su propio campo: busca el cartel con su dibujo.'); }
+      if (!s.avisoCampo && !enCampo(f.x, f.y) && f.y > 150 && f.x > 850) { s.avisoCampo = true; fx.melo('Las semillas solo crecen en el campo de cultivo del invernadero.'); }
     }
   }
   // un golpe fuerte contra la pared lo hace saltar por encima del borde (con alcance limitado)
@@ -185,33 +191,50 @@
       if (c.ayuda > 0.8) { c.ayuda = 0; s.frutas.forEach(function (f) { if (f.en && f.estado === 'v') { var a = Math.random() * 6.2832; f.vz = 240; f.vx += Math.cos(a) * 120; f.vy += Math.sin(a) * 90; } }); }
     }
     if (s.arr && !s.avisoGiro && Math.abs(s.ang) > 0.6 && !c.vacia) { s.avisoGiro = true; fx.melo('¡Se giró! Agárrala por el centro para llevarla derecha y que no se caigan las frutas.'); }
-    var dentro = !!s.arr && enZona(s.x, s.y), l = s.letreros[c.cultivo]; if (l) l.classList.toggle('cerca', dentro);
-    if (c.vacia && c.alpha <= 0) { s.caja = null; s.el.style.display = 'none'; marcarLetreros(); }
+    if (c.vacia && c.alpha <= 0) { s.caja = null; s.el.style.display = 'none'; }
   }
+  function etapa(p) { return p.t < T_BROTE ? 'brote' : (p.t < T_MADURA ? 'crece' : (p.t < T_PODRIDA ? 'madura' : 'podrida')); }
+  function pintaPlanta(p) {
+    var e = etapa(p); if (!p.el) { p.el = document.createElement('span'); p.el.className = 'planta'; p.el.style.left = pct(p.x, AN); p.el.style.top = pct(p.y, AL); capa.appendChild(p.el); }
+    if (p.e !== e) { p.e = e; p.el.dataset.etapa = e; p.el.textContent = e === 'brote' ? '🌱' : (e === 'crece' ? '🌿' : (e === 'madura' ? EMOJI[p.tipo] : '🥀')); }
+  }
+  function guardarPlantas() { H().plantas = plantas.map(function (p) { return { x: Math.round(p.x), y: Math.round(p.y), tipo: p.tipo, t: Math.round(p.t) }; }); Almacen.guardar(); }
   function brotar(f) {
-    var b = document.createElement('span'); b.className = 'ret-brote'; b.textContent = '🌱'; b.style.left = pct(f.x, AN); b.style.top = pct(f.y, AL);
-    capa.appendChild(b); s.brotes.push(b);
-    setTimeout(function () { b.textContent = EMOJI[f.tipo]; b.classList.add('crece'); }, 1800);
-    fx.estallido(f.x, f.y, '#9dff8a', 8); Sonidos.efecto('planta', cfg());
+    var p = { x: f.x, y: f.y, tipo: f.tipo, t: 0, e: '' }; plantas.push(p); pintaPlanta(p); p.el.classList.add('nace');
+    fx.estallido(f.x, f.y, '#9dff8a', 8); Sonidos.efecto('planta', cfg()); guardarPlantas();
     if (s.caja) s.caja.plantadas++;
+    if (!hecho() && vivas() >= 6) fx.completar('siembra', '¡El campo ya tiene muchas plantas! Los robots las cosecharán cuando maduren. Siembra de vez en cuando para mantener la tierra viva.');
+    if (window.Salud) Salud.actualizar();
   }
+  // las plantas crecen con el tiempo de juego (solo cuando se ve la ciudad)
+  function crecer(dt) {
+    var cambio = false;
+    plantas = plantas.filter(function (p) {
+      p.t += dt; if (p.t > T_QUITA) { if (p.el) p.el.remove(); cambio = true; return false; }
+      var antes = p.e; pintaPlanta(p); if (antes !== p.e) cambio = true; return true;
+    });
+    s.tGuarda = (s.tGuarda || 0) + dt; if (cambio || s.tGuarda > 8) { s.tGuarda = 0; guardarPlantas(); if (window.Salud) Salud.actualizar(); }
+    if (!s.caja && !esperaCaja && vivas() < CAP - 3) programarCaja(2500);
+  }
+  function programarCaja(ms) { if (s.caja || esperaCaja) return; esperaCaja = setTimeout(function () { esperaCaja = null; if (!s.caja && vivas() < CAP - 2) nuevaCaja(false); }, ms); }
   function vaciaCaja() {
     var c = s.caja; c.vacia = true; suelta();
-    if (c.plantadas >= 3) {
-      s.listos[c.cultivo] = true; s.hechas++;
-      var pe = s.parcelas[c.cultivo]; if (pe) { pe.classList.add('plantada'); pe.querySelector('.sim').textContent = EMOJI[c.cultivo]; }
-      fx.melo(s.hechas >= 3 ? '¡Sembraste los tres cultivos!' : '¡Bien sembrado! Ahora llega otra caja con una fruta que falta.');
-      if (s.hechas >= 3) setTimeout(terminar, 2600); else setTimeout(function () { nuevaCaja(false); }, 1300);
-    } else {
+    if (c.plantadas >= 3) fx.melo('¡Sembrado! Las plantas tardan en crecer; los robots las cosecharán cuando estén maduras.');
+    else {
       s.derrames++;
-      if (s.derrames === 1 || s.derrames % 3 === 0) fx.melo(c.plantadas ? 'Cayeron pocas en su campo. Llega otra caja, con otra fruta: sacúdela sobre el campo del cartel.' : '¡Se cayó todo fuera del campo! Llega otra caja, quizá con otra fruta: llévala despacio.');
-      Sonidos.efecto('error', cfg()); setTimeout(function () { nuevaCaja(true); }, 1300);
+      if (s.derrames === 1 || s.derrames % 3 === 0) fx.melo(c.plantadas ? 'Cayeron pocas semillas en el campo. Más tarde llega otra caja: sacúdela sobre el cultivo.' : '¡Las semillas cayeron fuera del campo! Llegará otra caja: llévala despacio hasta el cultivo del invernadero.');
+      Sonidos.efecto('error', cfg());
     }
+    programarCaja(c.plantadas >= 3 ? 30000 : 12000);
   }
-  function terminar() {
-    if (s.terminada) return; s.terminada = true;
-    s.brotes.forEach(function (b) { b.remove(); }); s.brotes = [];
-    fx.completar('siembra', '¡Sembraste todo el campo! Los cultivos florecieron y salieron luciérnagas.');
+  function maduraCerca(x, y, incluirPodridas) {
+    var mejor = null, md = 1e9;
+    plantas.forEach(function (p) { var e = etapa(p); if (p.reservada || !(e === 'madura' || (incluirPodridas && e === 'podrida'))) return; var d = Math.hypot(p.x - x, p.y - y) - (e === 'madura' ? 400 : 0); if (d < md) { md = d; mejor = p; } });
+    if (mejor) mejor.reservada = true; return mejor;
+  }
+  function cosechar(p) {
+    var i = plantas.indexOf(p); if (i < 0) return null; var e = etapa(p); plantas.splice(i, 1); if (p.el) { p.el.classList.add('cosechada'); var el = p.el; setTimeout(function () { el.remove(); }, 500); }
+    guardarPlantas(); if (window.Salud) Salud.actualizar(); return e === 'madura' ? p.tipo : null;
   }
 
   /* ---------- dibujo ---------- */
@@ -222,8 +245,9 @@
     cx.globalAlpha = Math.max(0, c.alpha);
     // contorno suave del campo donde va la fruta de esta caja
     if (!c.vacia) {
-      var z = ZONAS[c.cultivo]; cx.save(); cx.globalAlpha = Math.max(0, c.alpha) * (0.42 + 0.2 * Math.sin(t * 3)); cx.strokeStyle = '#b6ff9a'; cx.lineWidth = 2 * e; cx.setLineDash([7 * e, 6 * e]); cx.lineDashOffset = -t * 14 * e;
-      cx.beginPath(); cx.ellipse(z.x * e, z.y * e, z.rx * e, z.ry * e, 0, 0, 6.2832); cx.stroke(); cx.restore();
+      cx.save(); cx.globalAlpha = Math.max(0, c.alpha) * (0.4 + 0.2 * Math.sin(t * 3)); cx.strokeStyle = '#b6ff9a'; cx.lineWidth = 2 * e; cx.setLineDash([7 * e, 6 * e]); cx.lineDashOffset = -t * 14 * e;
+      cx.beginPath(); CAMPO.forEach(function (p, i) { if (i) cx.lineTo(p[0] * e, p[1] * e); else cx.moveTo(p[0] * e, p[1] * e); }); cx.closePath(); cx.stroke();
+      cx.strokeRect(EDIFICIO[0] * e, EDIFICIO[1] * e, (EDIFICIO[2] - EDIFICIO[0]) * e, (EDIFICIO[3] - EDIFICIO[1]) * e); cx.restore();
     }
     // sombra: el rectángulo de la caja girado sobre el suelo
     var ca = Math.cos(s.ang), sa = Math.sin(s.ang), ex = (HWg + 6) * sc / ESC, ey = (HDg + 5) * sc / ESC;
@@ -275,14 +299,6 @@
   function crear() {
     imgs.fondo = new Image(); imgs.fondo.src = 'assets/ciudad/caja-fondo-giro.webp'; imgs.frente = new Image(); imgs.frente.src = 'assets/ciudad/caja-frente-giro.webp';
     CULT.forEach(function (n) { var i = new Image(); i.src = 'assets/ciudad/fruta-' + n + '.webp'; imgs[n] = i; });
-    CULT.forEach(function (t) {
-      var p = LETREROS[t], l = document.createElement('div'); l.className = 'ret-letrero'; l.style.left = pct(p[0], AN); l.style.top = pct(p[1], AL); l.dataset.fruta = t;
-      l.innerHTML = '<svg viewBox="0 0 40 52"><rect x="18" y="26" width="4" height="26" fill="#7a4a1c"/><rect x="2" y="2" width="36" height="28" rx="4" fill="#c8964f" stroke="#ffe3b0" stroke-width="2"/><text x="20" y="23" font-size="19" text-anchor="middle">' + EMOJI[t] + '</text></svg>';
-      l.setAttribute('title', 'Campo de ' + NOMBRE[t]);
-      capa.appendChild(l); s.letreros[t] = l;
-      var z = ZONAS[t], e2 = document.createElement('div'); e2.className = 'ret-parcela'; e2.style.left = pct(z.x, AN); e2.style.top = pct(z.y, AL);
-      e2.innerHTML = '<span class="aro"></span><span class="sim">🌱</span>'; capa.appendChild(e2); s.parcelas[t] = e2;
-    });
     var b = document.createElement('button'); b.type = 'button'; b.className = 'ret-caja'; b.setAttribute('aria-label', 'Caja de alimentos: arrástrala despacio, mejor por el centro, y sacúdela sobre el campo');
     b.style.display = 'none'; b.addEventListener('pointerdown', empezar); capa.appendChild(b); s.el = b;
   }
@@ -294,25 +310,18 @@
       cx = cv.getContext('2d'); crear(); medir();
       if (window.ResizeObserver) new ResizeObserver(medir).observe(cv); else window.addEventListener('resize', medir);
       document.addEventListener('pointermove', mueve); document.addEventListener('pointerup', suelta); document.addEventListener('pointercancel', suelta);
-      window.__cosecha = { s: s, ZONA: ZONA, ZONAS: ZONAS, HOME: HOME, HW: HWg, HD: HDg * Q, enZona: enZona, Q: Q };
+      setInterval(function () { var pa = $('#pantalla-algoritmos'); if (pa && !pa.hidden) crecer(1); }, 1000);
+      window.__cosecha = { plantar: function (x, y, t, tipo) { var p = { x: x, y: y, tipo: tipo || 'tomate', t: t || 0, e: '' }; plantas.push(p); pintaPlanta(p); return p; }, s: s, ZONA: ZONA, CAMPO: CAMPO, HOME: HOME, HW: HWg, HD: HDg * Q, enZona: enZona, enCampo: enCampo, Q: Q, plantas: function () { return plantas; }, crecer: crecer, etapa: etapa, CAP: CAP, T: { brote: T_BROTE, madura: T_MADURA, podrida: T_PODRIDA } };
     },
-    // la torre cobró el logro de la tierra: hay que volver a sembrar
-    reabrir: function () {
-      s.terminada = false; s.hechas = 0; s.listos = {}; s.caja = null; s.frutas = [];
-      CULT.forEach(function (t) { var e = s.parcelas[t]; if (e) { e.classList.remove('plantada', 'florecida'); e.querySelector('.sim').textContent = '🌱'; } if (s.letreros[t]) s.letreros[t].style.display = ''; });
-      ciudad.classList.remove('ret-siembra'); nuevaCaja(false);
-    },
+    // la torre (o la corrupción) cobra parte de lo sembrado: se pierden plantas y hay que volver a sembrar
+    reabrir: function () { plantas.forEach(function (p) { if (p.el) p.el.remove(); }); plantas = []; guardarPlantas(); if (window.Salud) Salud.actualizar(); programarCaja(1500); },
+    dañar: function (n) { var v = plantas.filter(function (p) { return etapa(p) !== 'podrida'; }); for (var i = 0; i < n && v.length; i++) { var p = v.splice(Math.floor(Math.random() * v.length), 1)[0]; p.t = T_PODRIDA + 1; pintaPlanta(p); } guardarPlantas(); if (window.Salud) Salud.actualizar(); },
+    plantas: function () { return plantas; }, vivas: vivas, capacidad: CAP, maduraCerca: maduraCerca, cosechar: cosechar, enCampo: enCampo, CAMPO: CAMPO,
     // refleja el estado guardado
     estado: function () {
       if (!ciudad) return;
-      var h = hecho();
-      CULT.forEach(function (t) { s.letreros[t].style.display = h ? 'none' : ''; });
-      if (h) {
-        s.terminada = true; s.caja = null; s.el.style.display = 'none'; s.frutas = [];
-        s.brotes.forEach(function (b) { b.remove(); }); s.brotes = [];
-        CULT.forEach(function (t) { var e = s.parcelas[t]; e.classList.add('plantada', 'florecida'); e.querySelector('.sim').textContent = EMOJI[t]; });
-      } else if (!s.caja && !s.terminada) { nuevaCaja(false); }
-      else despertar();
+      if (!s.cargado) { s.cargado = true; (H().plantas || []).forEach(function (q) { var p = { x: q.x, y: q.y, tipo: q.tipo, t: q.t, e: '' }; plantas.push(p); pintaPlanta(p); }); if (window.Salud) Salud.actualizar(); }
+      if (!s.caja) programarCaja(1200); else despertar();
     }
   };
 })();

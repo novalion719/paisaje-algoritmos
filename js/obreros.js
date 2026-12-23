@@ -61,13 +61,23 @@
     obreros.forEach(function (w) {
       if (w.est === 'sale' || w.est === 'ida' || w.est === 'vuelta') {
         if (avanza(w, dt)) {
-          if (w.est === 'vuelta') { w.est = 'deja'; w.t = 0; } else { w.est = 'cosecha'; w.t = 0; }
+          if (w.est === 'vuelta') { w.est = 'deja'; w.t = 0; } else { w.est = 'busca'; w.t = 0; }
         }
+      } else if (w.est === 'busca') {
+        // en el cultivo: va por la planta madura más cercana (o limpia una podrida); si no hay, espera
+        w.t -= dt; w.el.style.translate = '0 ' + (Math.sin(reloj * 3 + w.i) * 0.8) + 'px';
+        if (w.t <= 0) {
+          w.t = 0.7; var pl = window.Cosecha && Cosecha.maduraCerca(w.x, w.y, true);
+          if (pl) { w.obj = pl; w.ruta = [[pl.x, pl.y + 10]]; w.r = 0; w.est = 'alcampo'; w.el.style.translate = ''; }
+        }
+      } else if (w.est === 'alcampo') {
+        if (avanza(w, dt)) { w.est = 'cosecha'; w.t = 0; }
       } else if (w.est === 'cosecha') {
         w.t += dt; w.el.style.translate = '0 ' + (Math.sin(w.t * 9) * 1.2) + 'px';
         if (w.t > 2.4) {
-          w.el.style.translate = ''; w.carga = true; sprite(w, true); fruta(w.px, w.py - 22, FRUTAS[Math.floor(Math.random() * FRUTAS.length)]); Sonidos.efecto('planta', cfg());
-          w.ruta = ATAJO.slice(1); w.r = 0; w.est = 'vuelta';
+          w.el.style.translate = ''; var tipo = window.Cosecha && Cosecha.cosechar(w.obj); w.obj = null;
+          if (tipo) { w.carga = true; sprite(w, true); fruta(w.px, w.py - 22, { tomate: '🍅', zanahoria: '🥕', maiz: '🌽' }[tipo] || '🍎'); Sonidos.efecto('planta', cfg()); w.ruta = [[1161, 378]].concat(ATAJO.slice(1)); w.r = 0; w.est = 'vuelta'; }
+          else { w.est = 'busca'; w.t = 0; }   // era una planta podrida: la limpió y sigue buscando
         }
       } else if (w.est === 'deja') {
         w.t += dt;

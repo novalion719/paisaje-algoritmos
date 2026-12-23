@@ -45,6 +45,13 @@
       ['Detener corrupción', function () { Torre.demo('detener'); }],
       ['Caer el cristal (final malo)', function () { Torre.demo('caer'); }],
       ['Final bueno', function () { Torre.demo('bueno'); }]]],
+    ['Equilibrio (medidores y observatorio)', [
+      ['6 edificios a 5★ + Tierra y Cielo altos', function () { Almacen.demo('oro'); H().cieloVal = 90; Almacen.guardar(); if (window.Salud) { Salud.tierra = function () { return 80; }; Salud.actualizar(); } }],
+      ['Observatorio: siguiente etapa', function () { Observatorio.demo('siguiente'); }],
+      ['Observatorio terminado (final 5)', function () { Observatorio.demo('listo'); }],
+      ['Quitar el observatorio', function () { Observatorio.demo('quitar'); }],
+      ['Subir la Fe ciega (fallos)', function () { Salud.masFallos(5); }],
+      ['Bomba descontrolada + robot desactivador', function () { Almacen.demo('oro'); var h = H(); h.energizados = Object.keys(Carros.EDIF()).slice(0, 6); h.bomba = 'cargada'; Almacen.guardar(); Carros.actualizar(); Bomba.calavera(); }]]],
     ['Efectos', [
       ['Hongo de la explosión', function () { var p = Carros.pad(); Explosion.hongo(p.x, p.y); }],
       ['Vidrio roto en la pantalla', function () { Explosion.vidrio(); }],

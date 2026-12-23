@@ -5,7 +5,7 @@
   'use strict';
   var AN = 1344, AL = 756, MAXIMO = 5;
   var SITIOS = [[470, 200], [905, 205], [105, 345], [95, 470], [150, 650], [330, 700], [1250, 450], [1230, 705], [880, 560], [600, 120], [1180, 150]];
-  var NOMBRE = { piano: '🎹 El piano memoria', receta: '🍎 La receta mágica', robot: '🤖 Robot cosechador', arbol: '🌳 Del árbol a la bandeja', robots: '🏆 Los 3 robots', libro: '📖 Mi libro de pasos' };
+  var NOMBRE = { piano: '🎹 Artes · El piano memoria', receta: '🍎 Cultura · La receta mágica', robot: '🤖 Ingeniería · Robot cosechador', arbol: '🌳 Biología · Del árbol a la bandeja', robots: '🏆 Ética · Los 3 robots', libro: '📖 Lenguaje · Mi libro de pasos' };
   var capa = null, fx = null, activa = null, espera = 55, t = 0, cuentaVista = 0;
   function $(s) { return document.querySelector(s); }
   function H() { return Almacen.estado.historia; }
@@ -42,7 +42,7 @@
   }
   function recoger(s) {
     var h = H(), est = Almacen.estado; fx.estallido(s[0], s[1], '#ffe680', 50); Sonidos.efecto('moneda', cfg());
-    h.estrellasCaidas = (h.estrellasCaidas || 0) + 1; Almacen.guardar();
+    h.estrellasCaidas = (h.estrellasCaidas || 0) + 1; Almacen.guardar(); if (window.Salud) Salud.subeCielo(5);
     var opciones = [];
     if (Almacen.IDS_TODAS.some(function (id) { return est.actividades[id].estrellas < Almacen.MAX_ESTRELLAS; })) opciones.push('estrella');
     opciones.push('planta');

@@ -38,7 +38,7 @@
       if (im.animate) im.animate(c.de, { duration: c.d, delay: c.r, easing: 'cubic-bezier(.12,.75,.3,1)', fill: 'both' });
     });
     ciudad.appendChild(cont);
-    setTimeout(function () { cont.style.filter = 'url(#hervor)'; }, 2800);   // el humo hierve
+    if (cont.children[2] && cont.children[2].animate && (!window.Rend || Rend.nivel < 2)) setTimeout(function () { var c = cont.children[2]; c.animate([{ transform: 'scale(1,1)' }, { transform: 'scale(1.025,.985) rotate(.4deg)' }, { transform: 'scale(.985,1.02) rotate(-.4deg)' }, { transform: 'scale(1,1)' }], { duration: 3600, iterations: Infinity, easing: 'ease-in-out' }); }, 3000);   // el sombrero hierve
     if (cont.animate) { var f = cont.animate([{ opacity: 1, transform: 'translateY(0)' }, { opacity: 1, transform: 'translateY(-1%)', offset: 0.55 }, { opacity: 0, transform: 'translateY(-5%)' }], { duration: 14000, easing: 'linear', fill: 'forwards' }); f.onfinish = function () { cont.remove(); }; } else setTimeout(function () { cont.remove(); }, 14000);
   }
   function lanzarHongo(x, y, k) {
@@ -113,23 +113,25 @@
     vid = document.createElement('canvas'); vid.id = 'vidrioRoto'; vid.width = vW; vid.height = vH; vid.setAttribute('aria-hidden', 'true'); document.body.appendChild(vid); vctx = vid.getContext('2d');
     vidF = document.createElement('canvas'); vidF.id = 'vidrioFrag'; vidF.width = vW; vidF.height = vH; vidF.setAttribute('aria-hidden', 'true'); document.body.appendChild(vidF); vfx = vidF.getContext('2d');
     vmask = document.createElement('canvas'); vmask.width = vW; vmask.height = vH; vmx = vmask.getContext('2d');
-    vimg = cargaVidrio(1 + Math.floor(Math.random() * 3)); vnoise = fbm(vW, vH);
+    vimg = cargaVidrio(1 + Math.floor(Math.random() * 3)); vnW = 240; vnH = Math.max(60, Math.round(240 * vH / vW)); vnoise = fbm(vnW, vnH);
     // trocitos de vidrio que se desprenden alrededor del impacto
     var ix = (cx0 === undefined ? 0.5 : cx0) * vW, iy = (cy0 === undefined ? 0.5 : cy0) * vH;
     fragm = [];
-    for (var f = 0; f < 46; f++) { var ang = Math.random() * 6.2832, r = Math.random() * 260; fragm.push({ x: ix + Math.cos(ang) * r, y: iy + Math.sin(ang) * r * 0.7, vx: Math.cos(ang) * (20 + Math.random() * 70), vy: -30 + Math.sin(ang) * 40 + Math.random() * 30, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 9, s: 3 + Math.random() * 9, edad: 0, ret: Math.random() * 0.7, k: Math.random() }); }
+    for (var f = 0, nf = window.Rend ? Rend.n(46) : 46; f < nf; f++) { var ang = Math.random() * 6.2832, r = Math.random() * 260; fragm.push({ x: ix + Math.cos(ang) * r, y: iy + Math.sin(ang) * r * 0.7, vx: Math.cos(ang) * (20 + Math.random() * 70), vy: -30 + Math.sin(ang) * 40 + Math.random() * 30, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 9, s: 3 + Math.random() * 9, edad: 0, ret: Math.random() * 0.7, k: Math.random() }); }
     vT0 = performance.now(); vact = true; vult = vT0; vproc = 0; requestAnimationFrame(bucleVidrio);
   }
-  var vimg = null;
+  var vimg = null, vnW = 240, vnH = 135, vmask2 = null;
   function pintaVidrio(p) {
     if (!vimg || !vimg.complete || !vimg.naturalWidth) return;
     vctx.setTransform(1, 0, 0, 1, 0, 0); vctx.globalCompositeOperation = 'source-over'; vctx.clearRect(0, 0, vW, vH);
     var k = Math.max(vW / vimg.naturalWidth, vH / vimg.naturalHeight), w = vimg.naturalWidth * k, h = vimg.naturalHeight * k;
     vctx.drawImage(vimg, (vW - w) / 2, (vH - h) / 2, w, h);
     // la máscara de ruido borra el vidrio poco a poco (sin leer píxeles de la imagen)
-    var d = vmx.createImageData(vW, vH), o = d.data, t = p * 1.3 - 0.15;
+    if (!vmask2) { vmask2 = document.createElement('canvas'); }
+    if (vmask2.width !== vnW) { vmask2.width = vnW; vmask2.height = vnH; }
+    var m2 = vmask2.getContext('2d'), d = m2.createImageData(vnW, vnH), o = d.data, t = p * 1.3 - 0.15;
     for (var i = 0, q = 3; i < vnoise.length; i++, q += 4) { var u = (vnoise[i] - t) / 0.18; u = u < 0 ? 0 : (u > 1 ? 1 : u); o[q] = 255 * u * u * (3 - 2 * u); }
-    vmx.putImageData(d, 0, 0); vctx.globalCompositeOperation = 'destination-in'; vctx.drawImage(vmask, 0, 0); vctx.globalCompositeOperation = 'source-over';
+    m2.putImageData(d, 0, 0); vctx.globalCompositeOperation = 'destination-in'; vctx.imageSmoothingEnabled = true; vctx.drawImage(vmask2, 0, 0, vW, vH); vctx.globalCompositeOperation = 'source-over';
   }
   function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   var rngBackup = Math.random;
@@ -141,7 +143,7 @@
     var p = (now - vT0) / vDur;
     if (p >= 1) { vact = false; vid.remove(); vid = null; if (vidF) { vidF.remove(); vidF = null; } return; }
     // la máscara de ruido borra el vidrio poco a poco (se recalcula unas 6 veces por segundo)
-    if (now - vproc > 160) { vproc = now; pintaVidrio(p); }
+    if (now - vproc > (window.Rend ? [160, 300, 600][Rend.nivel] : 160)) { vproc = now; pintaVidrio(p); }
     // los trocitos de vidrio caen (capa propia que se borra en cada cuadro)
     var T = (now - vT0) / 1000;
     vfx.clearRect(0, 0, vW, vH);

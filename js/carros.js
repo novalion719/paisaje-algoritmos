@@ -17,9 +17,9 @@
   function pct(v, t) { return (v / t * 100) + '%'; }
 
   var EDIF = {
-    piano: { cx: 270, cy: 275, w: 185, nombre: 'el Piano' }, receta: { cx: 525, cy: 646, w: 150, nombre: 'la Receta' },
-    robot: { cx: 1065, cy: 292, w: 190, nombre: 'el Robot' }, arbol: { cx: 817, cy: 646, w: 150, nombre: 'el Huerto' },
-    robots: { cx: 1075, cy: 520, w: 200, nombre: 'los 3 robots' }, libro: { cx: 270, cy: 524, w: 195, nombre: 'el Libro' }
+    piano: { cx: 270, cy: 275, w: 185, nombre: 'la Escuela de Artes' }, receta: { cx: 525, cy: 646, w: 150, nombre: 'la Casa de las Culturas' },
+    robot: { cx: 1065, cy: 292, w: 190, nombre: 'el Invernadero de Ingeniería' }, arbol: { cx: 817, cy: 646, w: 150, nombre: 'el Instituto de Biología' },
+    robots: { cx: 1075, cy: 520, w: 200, nombre: 'el Taller de Ética' }, libro: { cx: 270, cy: 524, w: 195, nombre: 'la Facultad de Lenguaje' }
   };
   var CENTRO = { x: 672, y: 400 }, RX = 150, RY = 66;
   var RAMAS = [
@@ -106,7 +106,7 @@
   function crearVehiculo(id, tipo, n, danado) {
     var el = document.createElement('div');
     el.className = 'car-obj coche' + (tipo === 'principal' ? ' principal' : ''); el.setAttribute('data-id', id); el.style.width = pct(62, AN);
-    el.setAttribute('aria-label', tipo === 'principal' ? 'Carro de mina con cristal: arrástralo por las vías hasta cada edificio' : 'Carro averiado: arrástralo por la calle hasta el taller de los 3 robots');
+    el.setAttribute('aria-label', tipo === 'principal' ? 'Carro de mina con cristal: arrástralo por las vías hasta cada edificio' : 'Carro averiado: arrástralo por la calle hasta el Taller de Ética de las Máquinas');
     capa.appendChild(el);
     var hit = document.createElement('div'); hit.className = 'car-hit'; hit.setAttribute('data-id', id); capa.appendChild(hit);
     var v = { hit: hit, id: id, tipo: tipo, n: n, sig: null, rec: 0, dist: 0, x: red.n[n].x, y: red.n[n].y, ang: null, el: el, puntero: null, camino: [], fijo: false, roto: false, frame: -1, spr: '' };
@@ -250,7 +250,7 @@
   function seisListos() {
     var h = H(); if (h.bomba !== 'no') return;
     h.bomba = 'cargada'; Almacen.guardar(); refrescarSprite(); botonBomba();
-    fx.completar('energia', null, { icono: '⚡', titulo: '¡Los 6 edificios tienen energía!', texto: 'La torre central ya está lista. Pero algo cambió: el cristal de tu carro se convirtió en una bomba. Llévala al edificio de los 3 robots: ellos pueden desactivarla.' });
+    fx.completar('energia', null, { icono: '⚡', titulo: '¡Los 6 edificios tienen energía!', texto: 'La torre central ya está lista. Pero algo cambió: el cristal de tu carro se convirtió en una bomba. Llévala al Taller de Ética: los robots pueden desactivarla.' });
     if (window.Torre) Torre.actualizar();
   }
 
@@ -398,7 +398,7 @@
      - La rotonda va en un solo sentido (contra las manecillas) y cada calle tiene un carril por sentido.
      - Los cruces se reservan por turno: entra uno a la vez, y siempre se cede el paso a lo que arrastra la jugadora.
      - Si un carro lleva más de 9 s bloqueado, sale del mapa y vuelve a entrar más tarde por otra vía. */
-  var contRetiros = 0, VA = 64, GAP_A = 40, LANE = 10, reloj = 0, juncs = null, reserva = {}, SAL_O = 0, SAL_E = 0, SAL_S = 0;
+  var tExp = 0, contRetiros = 0, VA = 64, GAP_A = 40, LANE = 10, reloj = 0, juncs = null, reserva = {}, SAL_O = 0, SAL_E = 0, SAL_S = 0;
   function esUnion(n) { if (!juncs) { juncs = {}; for (var i = 0; i < red.n.length; i++) if (red.ady[i].length >= 3) juncs[i] = 1; } return !!juncs[n]; }
   function permitido(u, w) { if (u < 360 && w < 360) return w === (u + 359) % 360; return true; }
   function bfsDir(origen) {
@@ -611,15 +611,27 @@
   }
   function posEntrega(id, n) { var p = red.n[red.ramas[id].fin]; return [p.x - 22 + (n % 3) * 10, p.y + 18 - Math.floor(n / 3) * 7]; }
   function posTorre(k) { var th = (15 + k * 150 / 11) * Math.PI / 180; return [672 + 108 * Math.cos(th), 405 + 38 * Math.sin(th)]; }
+  // la fruta repartida caduca: a los 6 minutos las cajas desaparecen (por eso hay que seguir sembrando y cosechando)
+  var CADUCA_MS = 360000;
+  function ahora() { return Date.now() + (window.__avanzaMs || 0); }
+  function expirar() {
+    var h = H(), cambio = false; h.entregasT = h.entregasT || {}; h.torreT = h.torreT || [];
+    Object.keys(h.entregas || {}).forEach(function (id) { var a = h.entregasT[id] = h.entregasT[id] || []; while (a.length < h.entregas[id]) a.push(ahora()); });   // partidas antiguas sin hora
+    while (h.torreT.length < (h.cajasTorre || 0)) h.torreT.push(ahora());
+    Object.keys(h.entregasT).forEach(function (id) { var a = h.entregasT[id], n = a.length; h.entregasT[id] = a.filter(function (t) { return ahora() - t < CADUCA_MS; }); if (h.entregasT[id].length !== n) { cambio = true; } h.entregas = h.entregas || {}; h.entregas[id] = h.entregasT[id].length; });
+    var nt = h.torreT.length; h.torreT = h.torreT.filter(function (t) { return ahora() - t < CADUCA_MS; }); if (h.torreT.length !== nt) { cambio = true; h.cajasTorre = h.torreT.length; }
+    if (cambio) { Almacen.guardar(); dibujarEntregas(); }
+  }
   function entregar(id) {
-    var h = H(); h.entregas = h.entregas || {}; var n = h.entregas[id] || 0; h.entregas[id] = n + 1; Almacen.guardar();
+    var h = H(); h.entregas = h.entregas || {}; h.entregasT = h.entregasT || {}; var n = h.entregas[id] || 0; h.entregas[id] = n + 1; (h.entregasT[id] = h.entregasT[id] || []).push(ahora()); Almacen.guardar();
     var p = posEntrega(id, n), e = cajaEn(p[0], p[1], EMOJIS[n % EMOJIS.length]); e.classList.add('cae');
     fx.estallido(p[0], p[1] - 6, '#ffe9a0', 10); Sonidos.efecto('semilla', cfg());
     if (window.Apoc) Apoc.resistir(1);
   }
   function descargarTorre() {
     var h = H(); h.cajasTorre = h.cajasTorre || 0;
-    for (var i = 0; i < 2 && h.cajasTorre < 12; i++) { var p = posTorre(h.cajasTorre), e = cajaEn(p[0], p[1], EMOJIS[h.cajasTorre % EMOJIS.length]); e.classList.add('cae'); h.cajasTorre++; fx.estallido(p[0], p[1] - 6, '#ffe9a0', 12); }
+    h.torreT = h.torreT || [];
+    for (var i = 0; i < 2 && h.cajasTorre < 12; i++) { var p = posTorre(h.cajasTorre), e = cajaEn(p[0], p[1], EMOJIS[h.cajasTorre % EMOJIS.length]); e.classList.add('cae'); h.cajasTorre++; h.torreT.push(ahora()); fx.estallido(p[0], p[1] - 6, '#ffe9a0', 12); }
     Almacen.guardar(); Sonidos.efecto('carga', cfg()); fx.melo('¡El carro de frutas dejó cajas alrededor de la torre!');
   }
   function dibujarEntregas() {
@@ -647,6 +659,8 @@
     var a = car.auto; a.loco = true; a.vmax = 118; a.noSalir = 1e9; a.tStop = 2; car.loco = true;
     car.hit.style.display = ''; car.hit.style.pointerEvents = ''; car.el.classList.add('parpadea');
   }
+  // calma el carro descontrolado (lo desactivó el robot): vuelve a ser un carro normal
+  function calmar() { if (!car || car.roto) return; car.auto = null; car.loco = false; car.fijo = false; car.hit.style.display = ''; car.hit.style.pointerEvents = ''; car.el.classList.remove('parpadea'); }
   function edificiosCerca(x, y, r) {
     return Object.keys(EDIF).filter(function (id) { var e = EDIF[id]; return Math.hypot(e.cx - x, e.cy + e.w * 0.1 - y) < r; });
   }
@@ -673,6 +687,7 @@
   }
   function paso(dt) {
     reloj += dt; if (window.Obreros) Obreros.paso(dt); if (window.Apoc) Apoc.paso(dt);
+    tExp += dt; if (tExp > 5) { tExp = 0; expirar(); }
     Object.keys(veh).forEach(function (k) { var v = veh[k]; if (v.auto) moverAuto(v, dt); else moverV(v, dt); });
     tallerPaso(dt);
     Object.keys(veh).forEach(function (k) {   // humo de los carros averiados que siguen en la calle
@@ -767,7 +782,7 @@
       var h = H();
       if (!car || (h.objetos === false) !== (car.el.style.display === 'none') || Object.keys(cristales).length !== h.energizados.length || (h.bomba === 'armada') !== !!(car && car.bomba) || (h.bomba === 'no' && car.spr !== 'carrito')) montar();
       else { refrescarSprite(); botonBomba(); }
-      if (sinConsejo && h.energizados.length === 0 && h.objetos !== false) { sinConsejo = false; setTimeout(function () { fx.melo('Los carros grises están averiados y tapan las calles. Llévalos al edificio de los 3 robots para que los reparen, y así el carro de mina con cristal podrá llevar energía a cada edificio.'); }, 1200); }
+      if (sinConsejo && h.energizados.length === 0 && h.objetos !== false) { sinConsejo = false; setTimeout(function () { fx.melo('Los carros grises están averiados y tapan las calles. Llévalos al Taller de Ética para que los reparen, y así el carro de mina con cristal podrá llevar energía a cada edificio.'); }, 1200); }
       despertar();
     },
     // deja listo un escenario para el panel de pruebas
@@ -781,7 +796,7 @@
       Almacen.guardar();
     },
     arrastrando: function () { return !!ctl; },
-    llamarReparto: llamarReparto, descontrol: descontrol, estallarBomba: estallarBomba, edificiosCerca: edificiosCerca, cosechaFiesta: cosechaFiesta,
+    llamarReparto: llamarReparto, expirarEntregas: expirar, descontrol: descontrol, calmar: calmar, estallarBomba: estallarBomba, edificiosCerca: edificiosCerca, cosechaFiesta: cosechaFiesta,
     posCar: function () { return car && !car.roto && car.el.style.display !== 'none' ? { x: car.x, y: car.y } : null; }, EDIF: function () { return EDIF; },
     detonar: detonar,
     pad: function () { return { x: red.n[red.pad].x, y: red.n[red.pad].y }; }
