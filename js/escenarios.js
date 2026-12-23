@@ -26,6 +26,8 @@
       ['Carros averiados al inicio', function () { Carros.preparar('inicio'); }],
       ['Reparar todos los carros', function () { __carros.repararTodo(); }],
       ['Llamar al carro de frutas', function () { Carros.llamarReparto(); }]]],
+    ['Eventos aleatorios', [
+      ['Que caiga una estrella fugaz', function () { Eventos.lanzar(); }]]],
     ['Bomba y apocalipsis', [
       ['Bomba lista: 3 pruebas', function () { Almacen.demo('seis'); var h = H(); h.bomba = 'cargada'; h.pruebas = { rojo: false, azul: false, amarillo: false }; Almacen.guardar(); Carros.actualizar(); Bomba.panel(); }],
       ['Elegir: 🌱 o 💀', function () { __bomba.eleccion(); }],

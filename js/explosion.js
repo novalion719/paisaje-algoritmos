@@ -88,36 +88,35 @@
     }
     c.stroke();
   }
-  function lanzarVidrio() {
+  var vidImgs = {}, vmask = null, vmx = null;
+  function cargaVidrio(n) { if (!vidImgs[n]) { var i = new Image(); i.src = 'assets/ciudad/vidrio-' + n + '.webp'; vidImgs[n] = i; } return vidImgs[n]; }
+  function lanzarVidrio(cx0, cy0) {
     if (vid) vid.remove();
     vW = 960; vH = Math.round(960 * window.innerHeight / window.innerWidth);
     if (vidF) vidF.remove();
-    vid = document.createElement('canvas'); vid.id = 'vidrioRoto'; vid.width = vW; vid.height = vH; vid.setAttribute('aria-hidden', 'true'); document.body.appendChild(vid); vctx = vid.getContext('2d', { willReadFrequently: true });
+    vid = document.createElement('canvas'); vid.id = 'vidrioRoto'; vid.width = vW; vid.height = vH; vid.setAttribute('aria-hidden', 'true'); document.body.appendChild(vid); vctx = vid.getContext('2d');
     vidF = document.createElement('canvas'); vidF.id = 'vidrioFrag'; vidF.width = vW; vidF.height = vH; vidF.setAttribute('aria-hidden', 'true'); document.body.appendChild(vidF); vfx = vidF.getContext('2d');
-    var b = document.createElement('canvas'); b.width = vW; b.height = vH; var c = b.getContext('2d');
-    var golpes = [[0.5, 0.52], [0.24, 0.72], [0.8, 0.3]];
-    golpes.forEach(function (g, gi) {
-      var gx = g[0] * vW, gy = g[1] * vH, n = gi === 0 ? 9 : 5, lenBase = vW * (gi === 0 ? 0.42 : 0.24);
-      for (var i = 0; i < n; i++) {
-        var ang = i / n * 6.2832 + Math.random() * 0.3, len = lenBase * (0.45 + Math.random() * 0.6);
-        c.lineCap = 'round'; c.lineJoin = 'round';
-        // sombra y luz de cada grieta (mismo trazo)
-        c.save(); c.translate(1.3, 1.6); c.strokeStyle = 'rgba(0,0,0,.28)'; c.lineWidth = 1.7; grietaSemilla(c, gx, gy, ang, len, 2, i + gi * 31); c.restore();
-        c.strokeStyle = 'rgba(232,244,255,.72)'; c.lineWidth = 0.8; grietaSemilla(c, gx, gy, ang, len, 2, i + gi * 31);
-      }
-      // anillos de grietas concéntricas
-      for (var k = 1; k <= 2; k++) {
-        var rr = (gi === 0 ? 42 : 30) * k + Math.random() * 12;
-        c.strokeStyle = 'rgba(0,0,0,.2)'; c.lineWidth = 1.4; anillo(c, gx + 1, gy + 1.2, rr, k); c.strokeStyle = 'rgba(230,242,255,.5)'; c.lineWidth = 0.7; anillo(c, gx, gy, rr, k);
-      }
-      var gr = c.createRadialGradient(gx, gy, 0, gx, gy, 30); gr.addColorStop(0, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = gr; c.fillRect(gx - 30, gy - 30, 60, 60);
-    });
-    vbase = c.getImageData(0, 0, vW, vH); vnoise = fbm(vW, vH);
-    vctx.putImageData(vbase, 0, 0);
-    // trocitos de vidrio que se desprenden
+    vmask = document.createElement('canvas'); vmask.width = vW; vmask.height = vH; vmx = vmask.getContext('2d');
+    vimg = cargaVidrio(1); vnoise = fbm(vW, vH);
+    // trocitos de vidrio que se desprenden alrededor del impacto
+    var ix = (cx0 === undefined ? 0.5 : cx0) * vW, iy = (cy0 === undefined ? 0.5 : cy0) * vH;
     fragm = [];
-    for (var f = 0; f < 26; f++) { var g2 = golpes[Math.floor(Math.random() * 3)]; fragm.push({ x: g2[0] * vW + (Math.random() - 0.5) * 300, y: g2[1] * vH + (Math.random() - 0.5) * 200, vx: (Math.random() - 0.5) * 60, vy: -20 + Math.random() * 40, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 8, s: 3 + Math.random() * 6, edad: 0, ret: Math.random() * 0.5 }); }
+    for (var f = 0; f < 46; f++) { var ang = Math.random() * 6.2832, r = Math.random() * 260; fragm.push({ x: ix + Math.cos(ang) * r, y: iy + Math.sin(ang) * r * 0.7, vx: Math.cos(ang) * (20 + Math.random() * 70), vy: -30 + Math.sin(ang) * 40 + Math.random() * 30, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 9, s: 3 + Math.random() * 9, edad: 0, ret: Math.random() * 0.7, k: Math.random() }); }
     vT0 = performance.now(); vact = true; vult = vT0; vproc = 0; requestAnimationFrame(bucleVidrio);
+  }
+  var vimg = null;
+  function pintaVidrio(p) {
+    if (!vimg || !vimg.complete || !vimg.naturalWidth) return;
+    vctx.setTransform(1, 0, 0, 1, 0, 0); vctx.globalCompositeOperation = 'source-over'; vctx.clearRect(0, 0, vW, vH);
+    var k = Math.max(vW / vimg.naturalWidth, vH / vimg.naturalHeight), w = vimg.naturalWidth * k, h = vimg.naturalHeight * k;
+    vctx.drawImage(vimg, (vW - w) / 2, (vH - h) / 2, w, h);
+    // se desvanece hacia las esquinas (la foto tiene ruido en los bordes) y queda fuerte hacia el impacto
+    var gr = vctx.createRadialGradient(vW / 2, vH / 2, vH * 0.12, vW / 2, vH / 2, vW * 0.6); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(0.55, 'rgba(0,0,0,.9)'); gr.addColorStop(1, 'rgba(0,0,0,.05)');
+    vctx.globalCompositeOperation = 'destination-in'; vctx.fillStyle = gr; vctx.fillRect(0, 0, vW, vH); vctx.globalCompositeOperation = 'source-over';
+    // la máscara de ruido borra el vidrio poco a poco (sin leer píxeles de la imagen)
+    var d = vmx.createImageData(vW, vH), o = d.data, t = p * 1.3 - 0.15;
+    for (var i = 0, q = 3; i < vnoise.length; i++, q += 4) { var u = (vnoise[i] - t) / 0.18; u = u < 0 ? 0 : (u > 1 ? 1 : u); o[q] = 255 * u * u * (3 - 2 * u); }
+    vmx.putImageData(d, 0, 0); vctx.globalCompositeOperation = 'destination-in'; vctx.drawImage(vmask, 0, 0); vctx.globalCompositeOperation = 'source-over';
   }
   function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   var rngBackup = Math.random;
@@ -129,18 +128,14 @@
     var p = (now - vT0) / vDur;
     if (p >= 1) { vact = false; vid.remove(); vid = null; if (vidF) { vidF.remove(); vidF = null; } return; }
     // la máscara de ruido borra el vidrio poco a poco (se recalcula unas 6 veces por segundo)
-    if (now - vproc > 160) {
-      vproc = now; var d = vctx.createImageData(vW, vH), o = d.data, b = vbase.data, t = p * 1.3 - 0.15;
-      for (var i = 0, k = 0; i < vnoise.length; i++, k += 4) { var a = b[k + 3]; if (!a) continue; var u = (vnoise[i] - t) / 0.18; u = u < 0 ? 0 : (u > 1 ? 1 : u); o[k] = b[k]; o[k + 1] = b[k + 1]; o[k + 2] = b[k + 2]; o[k + 3] = a * u * u * (3 - 2 * u); }
-      vctx.putImageData(d, 0, 0);
-    }
+    if (now - vproc > 160) { vproc = now; pintaVidrio(p); }
     // los trocitos de vidrio caen (capa propia que se borra en cada cuadro)
     var T = (now - vT0) / 1000;
     vfx.clearRect(0, 0, vW, vH);
     if (T < 4.5) fragm.forEach(function (f) {
       if (T < f.ret) return; f.edad += dt; f.vy += 520 * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.rot += f.vr * dt;
       var al = Math.max(0, 1 - f.edad / 2.6); if (al <= 0) return;
-      vfx.save(); vfx.translate(f.x, f.y); vfx.rotate(f.rot); vfx.globalAlpha = al; vfx.fillStyle = 'rgba(225,240,255,.4)'; vfx.strokeStyle = 'rgba(255,255,255,.9)'; vfx.lineWidth = 1;
+      vfx.save(); vfx.translate(f.x, f.y); vfx.rotate(f.rot); vfx.globalAlpha = al; var gr = vfx.createLinearGradient(-f.s, -f.s, f.s, f.s); gr.addColorStop(0, 'rgba(235,248,255,.55)'); gr.addColorStop(0.5, 'rgba(150,200,235,.25)'); gr.addColorStop(1, 'rgba(255,255,255,.5)'); vfx.fillStyle = gr; vfx.strokeStyle = 'rgba(255,255,255,.95)'; vfx.lineWidth = 1.2;
       vfx.beginPath(); vfx.moveTo(-f.s, f.s * 0.6); vfx.lineTo(f.s * 0.2, -f.s); vfx.lineTo(f.s, f.s * 0.5); vfx.closePath(); vfx.fill(); vfx.stroke(); vfx.restore();
     });
     requestAnimationFrame(bucleVidrio);
@@ -148,11 +143,12 @@
 
   window.Explosion = {
     iniciar: function () {
+      setTimeout(function () { cargaVidrio(1); }, 6000);
       ciudad = $('#ciudad'); cv = document.createElement('canvas'); cv.id = 'hongoCanvas'; cv.setAttribute('aria-hidden', 'true'); ciudad.appendChild(cv); cx = cv.getContext('2d'); medir();
       if (window.ResizeObserver) new ResizeObserver(medir).observe(cv); else window.addEventListener('resize', medir);
     },
     hongo: function (x, y) { if (!cv) return; if (cfg().animaciones === false) return; lanzarHongo(x, y); },
-    vidrio: function () { if (cfg().animaciones === false) return; lanzarVidrio(); },
+    vidrio: function (px, py) { if (cfg().animaciones === false) return; lanzarVidrio(px, py); },
     activo: function () { return { hongo: activo, vidrio: vact, particulas: parts.length }; }
   };
 })();

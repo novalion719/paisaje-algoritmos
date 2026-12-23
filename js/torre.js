@@ -12,7 +12,7 @@
   var AN = 1344, AL = 756;
   var T_OK = 7.0, T_FIN = 8.4, T_CRITICO = 75, MONEDAS_PARA_DETENER = 5;
   var ciudad = null, capa = null, nuc = null, fx = null, activo = false, ultimo = 0;
-  var cristal = null, peligro = null, banner = null, crater = null, cartel = null, humoT = 0, rayoT = 0, monedaT = 0, guardaT = 0, chispaT = 0, craterT = 0;
+  var cristT = 0, cristal = null, peligro = null, banner = null, crater = null, cartel = null, humoT = 0, rayoT = 0, monedaT = 0, guardaT = 0, chispaT = 0, craterT = 0;
   var hold = { activo: false, t: 0, aviso: false };
   var metTotal = 0, metT = 3, metIniciado = false, objPrev = 0, aridoAct = 0, cristalCaido = false, marchito = 0, enFinal = false, tCorr = 0, cogidas = 0, monedas = [];
   var CRISTAL_X = 672, CRISTAL_Y = 128;
@@ -147,7 +147,7 @@
     var h = H(); h.finales.malo = true; h.bomba = 'perdida'; h.torreRota = true; h.curacion = 0; h.cadenaLista = false; h.craterXY = [Math.round(x), Math.round(y)]; Almacen.guardar();
     enFinal = false; marchito = 0.8;
     if (window.Ciudad) Ciudad.actualizar(); if (window.Carros) Carros.actualizar();
-    crearCrater(x, y); estado();
+    if (!crater) crearCrater(x, y); estado();
     setTimeout(function () { fx.aviso({ icono: '🕳️', titulo: 'Quedó un cráter…', texto: 'La explosión destruyó los carros y sacudió la torre. Pero mira: la tierra empieza a sanar el lugar poco a poco.' }); }, 2600);
   }
 
@@ -246,7 +246,10 @@
     craterCtx.globalCompositeOperation = 'source-over'; craterCtx.clearRect(0, 0, CW, CH);
     craterCtx.filter = 'saturate(' + (1 - 0.55 * p).toFixed(2) + ') brightness(' + (1 - 0.22 * p).toFixed(2) + ')';
     craterCtx.drawImage(craterImg, 0, 0, CW, CH); craterCtx.filter = 'none';
-    craterCtx.globalCompositeOperation = 'destination-in'; craterCtx.drawImage(maskCv, 0, 0); craterCtx.globalCompositeOperation = 'source-over';
+    craterCtx.globalCompositeOperation = 'destination-in';
+    var rg = craterCtx.createRadialGradient(CW / 2, CH / 2, 0, CW / 2, CH / 2, CW / 2); rg.addColorStop(0, 'rgba(0,0,0,1)'); rg.addColorStop(0.5, 'rgba(0,0,0,.92)'); rg.addColorStop(0.78, 'rgba(0,0,0,.35)'); rg.addColorStop(1, 'rgba(0,0,0,0)');
+    craterCtx.save(); craterCtx.translate(0, CH / 2); craterCtx.scale(1, CH / CW); craterCtx.translate(0, -CW / 2 + 0); craterCtx.fillStyle = rg; craterCtx.fillRect(0, 0, CW, CW); craterCtx.restore();   // óvalo que funde los bordes con el terreno
+    craterCtx.drawImage(maskCv, 0, 0); craterCtx.globalCompositeOperation = 'source-over';
     if (p >= 0.5 && !cartel) {
       var c = h.craterXY || [543, 192];
       cartel = document.createElement('img'); cartel.className = 'cartel-paz nace'; cartel.alt = 'Cartel: Nunca más'; cartel.src = 'assets/ciudad/cartel-paz.webp';
@@ -327,6 +330,15 @@
       });
       rayoT -= dt; if (rayoT <= 0) { rayoT = (h.corrupcion === 'critica' ? 0.25 : 0.6) + Math.random() * 0.8; var p3 = Math.random() < 0.5; if (p3) fx.rayo(CRISTAL_X + (Math.random() - 0.5) * 30, CRISTAL_Y + 10, CRISTAL_X + (Math.random() - 0.5) * 520, CRISTAL_Y + 80 + Math.random() * 320, '#ff3a3a'); else { var o = enBase(); fx.rayo(o[0], o[1] - 20 - Math.random() * 120, o[0] + (Math.random() - 0.5) * 160, o[1] + 10 + Math.random() * 40, '#ff4a2a'); } }
     }
+    // cada cristal de energía lanza un rayo hacia la torre central mientras dura la corrupción
+    if ((h.corrupcion === 'curso' || h.corrupcion === 'critica') && !enFinal && anim) {
+      cristT -= dt;
+      if (cristT <= 0) {
+        cristT = (h.corrupcion === 'critica' ? 0.45 : 0.9) + Math.random() * 0.8;
+        var ids2 = h.energizados.length ? h.energizados : Object.keys(EDIF_TOP), n2 = 1 + Math.floor(Math.random() * 3);
+        for (var q = 0; q < n2; q++) { var id2 = ids2[Math.floor(Math.random() * ids2.length)], pe = EDIF_TOP[id2]; if (pe) setTimeout((function (pp) { return function () { fx.rayo(pp[0], pp[1], CRISTAL_X + (Math.random() - 0.5) * 24, CRISTAL_Y + 70, Math.random() < 0.7 ? '#ff3a3a' : '#ff9a5a'); }; })(pe), q * 110); }
+      }
+    }
     // cielo y campo corruptos: reaparecen los objetos, el campo se seca y, con el cielo lleno, caen meteoros
     var aridoObj = 0;
     if ((h.corrupcion === 'curso' || h.corrupcion === 'critica') && !enFinal) {
@@ -334,9 +346,9 @@
       var nObj = h.corrupcion === 'critica' ? 10 : Math.min(10, Math.floor(tCorr / 3.2));
       if (window.Meteoros) {
         if (nObj !== objPrev) { Meteoros.objetos(nObj); objPrev = nObj; }
-        if (nObj >= 8 && metTotal > 0) { metT -= dt; if (metT <= 0) { if (Meteoros.lanzar()) metTotal--; else metTotal = 0; metT = 3.4 + Math.random() * 2.6; } }
+        Meteoros.lluvia(true);   // los meteoros siguen cayendo cada cierto tiempo mientras dure la corrupción (no frenan lo demás)
       }
-    } else if (objPrev !== 0 && window.Meteoros) { Meteoros.objetos(0); objPrev = 0; }
+    } else { if (window.Meteoros) Meteoros.lluvia(false); if (objPrev !== 0 && window.Meteoros) { Meteoros.objetos(0); objPrev = 0; } }
     aridoAct += (aridoObj - aridoAct) * Math.min(1, dt * 0.5); if (window.Meteoros) Meteoros.arido(aridoAct);
     if (h.corrupcion === 'curso' && !enFinal) {
       tCorr += dt;
@@ -390,6 +402,11 @@
     }
     giro.fase += giro.v * dt;
     pintaCristal(cristal.querySelector('.cb'), giro.sano, giro.fase); pintaCristal(cristal.querySelector('.cc'), giro.corr, giro.fase);
+    giro.sp = (giro.sp || 0) - dt;
+    if (giro.sp <= 0 && cfg().animaciones !== false) {   // chispas que orbitan el cristal (rojas y rápidas si está corrupto)
+      giro.sp = roja ? 0.035 : 0.075; var an = Math.random() * 6.2832, rr = 46 + Math.random() * 46, px = CRISTAL_X + Math.cos(an) * rr, py = CRISTAL_Y + 24 + Math.sin(an) * rr * 0.42, sg = roja ? -1 : 1;
+      fx.particula(px, py, -Math.sin(an) * 46 * sg, Math.cos(an) * 16 - 12 - (roja ? 34 : 0), roja ? (Math.random() < 0.5 ? '#ff4a3a' : '#ffb070') : (Math.random() < 0.5 ? '#bfe9ff' : '#ffffff'), 0.8 + Math.random() * 0.7, 1.2 + Math.random() * 1.8);
+    }
     cristal.style.transform = roja ? 'translate(' + giro.tx.toFixed(2) + 'px,' + giro.ty.toFixed(2) + 'px) rotate(' + giro.rot.toFixed(2) + 'deg)' : '';
   }
   function despertar() { if (activo) return; activo = true; ultimo = performance.now(); requestAnimationFrame(bucle); }
@@ -416,6 +433,8 @@
         irA: function (seg) { hold.t = seg; }, metTotal: function () { return metTotal; }, arido: function () { return aridoAct; }, cogidas: function () { return cogidas; }, tCorr: function () { return tCorr; }, fijarTCorr: function (v) { tCorr = v; },
         crater: function () { return crater; }, craterFrac: function () { return craterFrac; }, vortice: function () { return vort.length; } };
     },
+    plantar: function () { plantarPremios(true); },
+    crater: function (x, y) { var h = H(); h.craterXY = [Math.round(x), Math.round(y)]; h.curacion = 0; Almacen.guardar(); crearCrater(x, y); },
     actualizar: function () { if (!ciudad) return; estado(); banner.hidden = H().corrupcion !== 'curso'; despertar(); },
     manejaClic: function () {
       var h = H(); if (h.energizados.length < 6 || h.torreRota) return false;

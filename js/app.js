@@ -376,7 +376,7 @@
     Retos.iniciar({ melo: meloAlgo });
     Cosecha.iniciar();
     Meteoros.iniciar();
-    Obreros.iniciar(); Carros.iniciar({ melo: meloAlgo }); Bomba.iniciar(); Apoc.preparar();
+    Obreros.iniciar(); Carros.iniciar({ melo: meloAlgo }); Bomba.iniciar(); Apoc.preparar(); Eventos.iniciar();
     Torre.iniciar({ melo: meloAlgo });
     Explosion.iniciar();
     Aves.iniciar();

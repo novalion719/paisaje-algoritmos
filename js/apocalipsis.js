@@ -24,7 +24,7 @@
   /* ---------- cráteres ---------- */
   function craterEn(x, y, k, fijar) {
     var img = crear('img', 'crater-fijo'); img.alt = ''; img.src = 'assets/ciudad/crater.webp'; img.style.left = pct(x, AN); img.style.top = pct(y + 8, AL); img.style.width = pct(250 * (k || 1), AN);
-    img.style.transform = 'translate(-50%, -50%) rotate(' + ((x * 7) % 9 - 4) + 'deg)'; $('#retosCapa').insertBefore(img, $('#retosCapa').firstChild); craters.push(img);
+    img.style.transform = 'translate(-50%, -50%) rotate(' + ((x * 7) % 9 - 4) + 'deg)'; $('#carrosAtras').parentNode.insertBefore(img, $('#carrosAtras')); craters.push(img);   // debajo de los edificios y de sus carteles
     if (fijar !== false) { var h = H(); h.apoc = h.apoc || {}; h.apoc.craters = (h.apoc.craters || []).concat([[Math.round(x), Math.round(y), k || 1]]); Almacen.guardar(); }
     return img;
   }
@@ -103,16 +103,18 @@
     craterEn(x + (Math.random() - 0.5) * 30, y + 28, 0.8); Almacen.guardar(); if (window.Ciudad) Ciudad.actualizar();
   }
   function explotarPlanta() {
+    ruina(1);   // el paisaje cambia justo cuando el destello tapa la pantalla
     fx.destello('#fffbe0', 2200); fx.temblor(2400); if (window.Explosion) { Explosion.hongo(SITIO.x, SITIO.y + 10); setTimeout(Explosion.vidrio, 300); }
     fx.bola(SITIO.x, SITIO.y, 200, 2, '#fff0b0'); fx.onda(SITIO.x, SITIO.y, 1300, 3, '#ffd27a', 6); fx.estallido(SITIO.x, SITIO.y, '#ffe9a0', 120); Sonidos.efecto('gran', cfg());
     if (planta) { planta.classList.add('ruina'); }
     craterEn(SITIO.x, SITIO.y + 20, 1.5);
     robs.forEach(function (r) { r.el.remove(); r.b.remove(); }); robs = [];
   }
+  function ruina(v) { var c = $('#ciudad'); if (c) c.style.setProperty('--ruina', v); }
   function finDelJuego() {
     var h = H(); avisado = true; h.apoc.fase = 'fin'; h.finales.malo = true; h.bomba = 'explotada'; Almacen.guardar(); fase = 'fin';
     if (barra) barra.hidden = true; if (window.Meteoros) Meteoros.arido(1);
-    $('#ciudad').classList.add('apocalipsis'); if (window.Ciudad) Ciudad.actualizar();
+    $('#ciudad').classList.add('apocalipsis'); ruina(1); if (window.Ciudad) Ciudad.actualizar();
     var ov = crear('div', 'apoc-fin'); ov.innerHTML = '<div><h1>💀 Fin del juego 💀</h1><p>Los robots terminaron la planta y las bombas destruyeron la ciudad. El paisaje quedó árido y vacío.</p><button type="button" class="bomba-prim">Volver al menú</button></div>';
     document.body.appendChild(ov);
     ov.querySelector('button').addEventListener('click', function () { ov.remove(); var b = $('#algoCasa') || $('.algo-botones button'); if (b) b.click(); });
@@ -194,7 +196,7 @@
       pl.textContent = n < 3 ? '🌱' : (n < 6 ? '🌿' : (n < 9 ? '🌳' : '🌸'));
       fx.estallido(672, 580, '#7ff5ff', 18); fx.onda(672, 595, 90, 0.7, '#7ff5ff', 2);
       var f = 1 - n / total;
-      if (window.Meteoros) Meteoros.arido(f);
+      if (window.Meteoros) Meteoros.arido(f); ruina(f);
       craters.forEach(function (c) { c.style.transition = 'opacity 3s'; c.style.opacity = f; });
       var per = Math.ceil(edi.length * n / total), quitar = edi.slice(0, per);
       h.destruidos = h.destruidos.filter(function (x) { return quitar.indexOf(x) < 0; }); Almacen.guardar(); if (window.Ciudad) Ciudad.actualizar();
@@ -215,6 +217,7 @@
     if (s && !sobre) { sobre = crear('div', 'letrero-sobre', '<b>SOBREVIVIENTE</b><i></i>'); sobre.style.left = pct(1010, AN); sobre.style.top = pct(722, AL); $('#ciudad').appendChild(sobre); }
     if (!s && sobre) { sobre.remove(); sobre = null; }
     $('#ciudad').classList.toggle('apocalipsis', !!(h.apoc && h.apoc.fase === 'fin'));
+    if (!(h.apoc && h.apoc.fase === 'fin') && fase !== 'reconstruye' && fase !== 'bombas') ruina(0); else if (h.apoc && h.apoc.fase === 'fin' && fase !== 'reconstruye') ruina(1);
     // retomar lo que estaba pasando al recargar
     if (h.apoc && h.apoc.fase && !fase && h.objetos !== false) {
       if (!craters.length && h.apoc.craters) h.apoc.craters.forEach(function (c) { craterEn(c[0], c[1], c[2], false); });

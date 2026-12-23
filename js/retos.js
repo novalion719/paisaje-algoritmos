@@ -71,14 +71,14 @@
     return pts;
   }
   function rayo(x1, y1, x2, y2, color, op) {
-    op = op || {}; var amp = op.peq ? 0.9 : 1, lineas = [{ pts: zig(x1, y1, x2, y2, amp), g: 1 }], n = op.peq ? 1 : 2 + Math.floor(Math.random() * 4);
+    op = op || {}; var amp = op.peq ? 0.9 : 1, lineas = [{ pts: zig(x1, y1, x2, y2, amp), g: 1 }], n = op.peq ? 1 : 3 + Math.floor(Math.random() * 5);
     var pr = lineas[0].pts;
     for (var k = 0; k < n; k++) {
       var i = 3 + Math.floor(Math.random() * (pr.length - 8)), o = pr[i], ang = Math.atan2(y2 - y1, x2 - x1) + (Math.random() < 0.5 ? -1 : 1) * (0.35 + Math.random() * 0.8), len = Math.hypot(x2 - x1, y2 - y1) * (0.12 + Math.random() * 0.26);
       var rb = zig(o[0], o[1], o[0] + Math.cos(ang) * len, o[1] + Math.sin(ang) * len, 0.8); lineas.push({ pts: rb, g: 0.55 });
       if (Math.random() < 0.4 && rb.length > 10) { var j = 4 + Math.floor(Math.random() * (rb.length - 8)), o2 = rb[j], a2 = ang + (Math.random() - 0.5) * 1.4, l2 = len * 0.45; lineas.push({ pts: zig(o2[0], o2[1], o2[0] + Math.cos(a2) * l2, o2[1] + Math.sin(a2) * l2, 0.7), g: 0.32 }); }
     }
-    rayos.push({ lineas: lineas, edad: 0, vida: op.vida || (op.peq ? 0.1 : 0.2) + Math.random() * 0.1, c: color || '#ff5a5a', k: op.peq ? 0.5 : (op.grueso ? 1.8 : 1) });
+    rayos.push({ lineas: lineas, edad: 0, vida: op.vida || (op.peq ? 0.12 : 0.34) + Math.random() * 0.14, c: color || '#ff5a5a', k: op.peq ? 0.5 : (op.grueso ? 2.5 : 1.45), fin: [x2, y2], pulso: Math.random() * 6 });
     despertar();
   }
   function medir() {
@@ -253,21 +253,37 @@
     bolas.forEach(function (b) { b.edad += dt; if (b.edad >= b.dur) return; var f = b.edad / b.dur, d = b.r * 2 * (0.25 + 0.75 * Math.sqrt(f)) * escala; cx.globalAlpha = Math.max(0, 1 - f * f); cx.drawImage(sprite(b.c), b.x * escala - d / 2, b.y * escala - d / 2, d, d); bv.push(b); });
     bolas = bv;
     var ov = [];
-    ondas.forEach(function (o) { o.edad += dt; if (o.edad >= o.dur) return; var f = o.edad / o.dur, e = 1 - Math.pow(1 - f, 2.2); cx.globalAlpha = 1 - f; cx.strokeStyle = o.c; cx.lineWidth = Math.max(1, o.w * (1 - f) * escala); cx.beginPath(); cx.ellipse(o.x * escala, o.y * escala, o.rmax * e * escala, o.rmax * e * 0.55 * escala, 0, 0, 6.2832); cx.stroke(); ov.push(o); });
+    ondas.forEach(function (o) {
+      o.edad += dt; if (o.edad >= o.dur) return;
+      var f = o.edad / o.dur, e = 1 - Math.pow(1 - f, 2.2), r = o.rmax * e * escala, ry = r * 0.55, ox = o.x * escala, oy = o.y * escala, fa = 1 - f;
+      cx.save(); cx.globalCompositeOperation = 'lighter';
+      // banda de aire comprimido (relleno suave en el borde) y dos aros
+      var bw = Math.max(6, o.w * 7 * (1 - f * 0.6)) * escala, g = cx.createRadialGradient(ox, oy, Math.max(0, r - bw), ox, oy, r + bw * 0.4);
+      g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.75, 'rgba(255,240,200,' + (0.2 * fa) + ')'); g.addColorStop(1, 'rgba(255,255,255,0)');
+      cx.save(); cx.translate(0, oy * (1 - 1 / 0.55)); cx.scale(1, 0.55); cx.fillStyle = g; cx.beginPath(); cx.arc(ox, oy / 0.55, r + bw * 0.4, 0, 6.2832); cx.fill(); cx.restore();
+      cx.shadowColor = o.c; cx.shadowBlur = 26 * escala; cx.strokeStyle = o.c; cx.globalAlpha = fa; cx.lineWidth = Math.max(1.5, o.w * 2.4 * fa * escala);
+      cx.beginPath(); cx.ellipse(ox, oy, r, ry, 0, 0, 6.2832); cx.stroke();
+      cx.shadowBlur = 8 * escala; cx.strokeStyle = '#ffffff'; cx.globalAlpha = 0.75 * fa; cx.lineWidth = Math.max(1, o.w * 0.9 * fa * escala);
+      cx.beginPath(); cx.ellipse(ox, oy, r * 0.97, ry * 0.97, 0, 0, 6.2832); cx.stroke();
+      cx.restore(); ov.push(o);
+    });
     ondas = ov;
     var rv = [];
     rayos.forEach(function (q) {
       q.edad += dt; if (q.edad >= q.vida) return;
-      var fa = (1 - q.edad / q.vida) * (0.55 + 0.45 * Math.random());
-      cx.lineJoin = 'round'; cx.lineCap = 'round';
+      var fa = (1 - q.edad / q.vida) * (0.5 + 0.5 * Math.abs(Math.sin(q.edad * 38 + q.pulso)));   // parpadea como un rayo de verdad
+      fa = Math.min(1, fa * 1.25);
+      cx.lineJoin = 'round'; cx.lineCap = 'round'; cx.globalCompositeOperation = 'lighter';
       q.lineas.forEach(function (l) {
         function trazo() { cx.beginPath(); l.pts.forEach(function (p, i) { if (i) cx.lineTo(p[0] * escala, p[1] * escala); else cx.moveTo(p[0] * escala, p[1] * escala); }); cx.stroke(); }
-        cx.shadowColor = q.c; cx.shadowBlur = 22 * escala * q.k;
-        cx.strokeStyle = q.c; cx.globalAlpha = 0.18 * fa; cx.lineWidth = 14 * l.g * q.k * escala; trazo();
-        cx.globalAlpha = 0.5 * fa; cx.lineWidth = 5 * l.g * q.k * escala; trazo();
-        cx.shadowBlur = 8 * escala; cx.strokeStyle = '#ffffff'; cx.globalAlpha = Math.min(1, 1.2 * fa); cx.lineWidth = 1.9 * l.g * q.k * escala; trazo();
+        cx.shadowColor = q.c; cx.shadowBlur = 52 * escala * q.k;
+        cx.strokeStyle = q.c; cx.globalAlpha = 0.3 * fa; cx.lineWidth = 30 * l.g * q.k * escala; trazo();
+        cx.globalAlpha = 0.65 * fa; cx.lineWidth = 9 * l.g * q.k * escala; trazo();
+        cx.shadowBlur = 14 * escala; cx.strokeStyle = '#ffffff'; cx.globalAlpha = Math.min(1, 1.4 * fa); cx.lineWidth = 3.2 * l.g * q.k * escala; trazo();
       });
-      cx.shadowBlur = 0; rv.push(q);
+      cx.shadowBlur = 0; cx.globalCompositeOperation = 'source-over';
+      if (q.k >= 1.4) { var gr2 = cx.createRadialGradient(q.fin[0] * escala, q.fin[1] * escala, 0, q.fin[0] * escala, q.fin[1] * escala, 70 * q.k * escala); gr2.addColorStop(0, 'rgba(255,255,255,' + (0.55 * fa) + ')'); gr2.addColorStop(0.35, q.c.length === 7 ? q.c + '55' : 'rgba(255,200,120,.3)'); gr2.addColorStop(1, 'rgba(255,255,255,0)'); cx.globalAlpha = 1; cx.fillStyle = gr2; cx.fillRect(q.fin[0] * escala - 90 * q.k * escala, q.fin[1] * escala - 90 * q.k * escala, 180 * q.k * escala, 180 * q.k * escala); }
+      rv.push(q);
     });
     rayos = rv;
     if (hecho('cielo') && cfg().animaciones) {
@@ -318,7 +334,8 @@
         fijar: function (id, x, y) { cielo.objs[id].fijo = [x, y]; }
       };
     },
-    fx: { rayoPeq: function (x1, y1, x2, y2, c) { rayo(x1, y1, x2, y2, c, { peq: true }); }, rayoGrueso: function (x1, y1, x2, y2, c) { rayo(x1, y1, x2, y2, c, { grueso: true, vida: 0.4 }); }, particula: particula, humo: humo, lluvia: lluviaIntensa, estallido: estallido, bola: bola, onda: onda, rayo: rayo, melo: melo, aviso: aviso, confirmar: confirmar, destello: destelloPantalla, temblor: temblor, completar: function () { return completar.apply(null, arguments); }, aBase: aBase, resultado: function () { return resultado(); }, hecho: hecho },
+    fx: { rayoPeq: function (x1, y1, x2, y2, c) { rayo(x1, y1, x2, y2, c, { peq: true }); }, rayoGrueso: function (x1, y1, x2, y2, c) { rayo(x1, y1, x2, y2, c, { grueso: true, vida: 0.6 }); }, particula: particula, humo: humo, lluvia: lluviaIntensa, estallido: estallido, bola: bola, onda: onda, rayo: rayo, melo: melo, aviso: aviso, confirmar: confirmar, destello: destelloPantalla, temblor: temblor, completar: function () { return completar.apply(null, arguments); }, aBase: aBase, resultado: function () { return resultado(); }, hecho: hecho },
+    descubrir: function (id) { var ob = cielo.objs[id]; if (ob) { if (!ob.x) { ob.x = 600; ob.y = 80; } tocarCielo(id); } },
     // devuelve al cielo un objeto lejano que ya se había encontrado (la torre lo cobró)
     recuperarCielo: function (id) { var ob = cielo.objs[id]; if (!ob) return; ob.quitado = false; ob.apagando = 0; ob.el.style.display = ''; ob.el.style.transition = ''; ob.el.style.opacity = '1'; ob.el.style.pointerEvents = ''; ciudad.classList.remove('ret-cielo-hecho'); },
     actualizar: function () {

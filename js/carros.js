@@ -136,7 +136,7 @@
   // nodos que este vehículo no puede pisar: junto a obstáculos fijos o a otros carros
   function bloqueadosPara(v) {
     var bl = new Uint8Array(red.n.length), fijos = Object.keys(obst).map(function (k) { return obst[k]; }).filter(function (o) { return !o.roto; });
-    var otros = Object.keys(veh).map(function (k) { return veh[k]; }).filter(function (o) { return o !== v && !o.roto; });
+    var otros = Object.keys(veh).map(function (k) { return veh[k]; }).filter(function (o) { return o !== v && !o.roto && !o.auto; });   // los autónomos ceden el paso: nunca bloquean a quien se arrastra
     for (var i = 0; i < red.n.length; i++) {
       var p = red.n[i], b = !!(red.soloAuto && red.soloAuto[i]), k;
       for (k = 0; k < fijos.length && !b; k++) if (Math.hypot(p.x - fijos[k].x, p.y - fijos[k].y) < R_OBST) b = true;
@@ -317,6 +317,7 @@
       var x = car.x, y = car.y;
       if (car.bomba) car.bomba.remove(); car.el.style.display = 'none'; car.hit.style.display = 'none';
       fx.destello('#fffbe0', 1800); fx.temblor(1900); if (window.Explosion) { Explosion.hongo(x, y); setTimeout(Explosion.vidrio, 350); }
+      setTimeout(function () { if (window.Torre && Torre.crater) Torre.crater(x, y); }, 450);
       fx.bola(x, y, 190, 1.8, '#fff0b0'); fx.bola(x, y, 120, 1.4, '#ffb347');
       fx.onda(x, y, 620, 1.7, '#fffbe0', 8); fx.onda(x, y, 900, 2.3, '#ffd27a', 5); fx.onda(x, y, 1250, 3, '#ff9a5a', 3);
       fx.estallido(x, y, '#ffe9a0', 120); fx.estallido(x, y, '#ff9a5a', 80);
@@ -497,6 +498,11 @@
     a.vo = vo; a.nx = nx; soltarReservas(v, nx === null ? -1 : nx);
     a.vel += Math.max(-170 * dt, Math.min((a.vmax ? 140 : 90) * dt, vo - a.vel));
     if (a.vel < 3) a.atasco += dt; else a.atasco = 0;
+    if (a.programa && a.programa.length && a.atasco < 25) {   // si hay un carro manual cerca de la parada, no se acerca (no estorba al carro del cristal)
+      var pn = red.n[a.programa[0].n], tapado = Object.keys(veh).some(function (k) { var o = veh[k]; return !o.roto && !o.auto && Math.hypot(o.x - pn.x, o.y - pn.y) < 80; });
+      if (tapado && v.n !== a.programa[0].n) a.tapado = (a.tapado || 0) + dt; else a.tapado = 0;
+      if (a.tapado > 2.5) { a.atasco = 26; a.tapado = 0; }
+    }
     if (a.atasco > 9 && !a.programa || (a.programa && a.atasco > 25)) {
       if (a.programa) {   // el carro de frutas no espera para siempre: si alguien tapa el camino, salta esa parada
         a.atasco = 0; a.programa.shift();
@@ -653,6 +659,7 @@
     });
     car.roto = true; car.auto = null; car.loco = false; car.el.style.display = 'none'; car.hit.style.display = 'none';
     fx.destello('#fffbe0', 1600); fx.temblor(1700); if (window.Explosion) { Explosion.hongo(x, y); setTimeout(Explosion.vidrio, 350); }
+    setTimeout(function () { if (window.Apoc) Apoc.craterEn(x, y, 1); }, 450);   // el cráter aparece cuando el destello tapa la pantalla
     fx.bola(x, y, 190, 1.8, '#fff0b0'); fx.bola(x, y, 120, 1.4, '#ffb347');
     fx.onda(x, y, 620, 1.7, '#fffbe0', 8); fx.onda(x, y, 900, 2.3, '#ffd27a', 5); fx.onda(x, y, 1250, 3, '#ff9a5a', 3);
     fx.estallido(x, y, '#ffe9a0', 120); fx.estallido(x, y, '#ff9a5a', 80); Sonidos.efecto('gran', cfg());

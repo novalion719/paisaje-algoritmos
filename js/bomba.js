@@ -142,7 +142,6 @@
       var tocados = Carros.edificiosCerca(x, y, RADIO);
       tocados.forEach(function (id) { if (h.destruidos.indexOf(id) < 0) h.destruidos.push(id); });
       Almacen.guardar();
-      if (window.Apoc) Apoc.craterEn(x, y, 1);
       if (window.Ciudad) Ciudad.actualizar();
       setTimeout(function () {
         fx.aviso({ icono: '💥', titulo: tocados.length ? 'La explosión destruyó ' + tocados.length + (tocados.length === 1 ? ' edificio' : ' edificios') : 'Explotó en un lugar vacío', texto: tocados.length ? 'Los edificios destruidos conservan sus estrellas, pero ya no se puede entrar. Algo se mueve en el edificio de los robots…' : 'Dejó un cráter, pero no destruyó nada. Aun así, de los 3 robots salen unos robots extraños…' });

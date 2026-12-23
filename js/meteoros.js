@@ -61,8 +61,9 @@
     }
     return [100 + Math.random() * 1100, 650];
   }
+  var lluviaOn = false, tLl = 4;
   function lanzar() {
-    if (agujeros.length >= 11) return false;
+    if (agujeros.length + meteoros.length >= 11) return false;
     var b = elegirBlanco(), T = 1.25 + Math.random() * 0.4;
     var x0 = b[0] - 280 - Math.random() * 160, y0 = -50;
     meteoros.push({ x: x0, y: y0, tx: b[0], ty: b[1], vx: (b[0] - x0) / T, vy: (b[1] - y0) / T, t: 0, T: T });
@@ -105,6 +106,12 @@
     if (!pant || pant.hidden) { activo = false; return; }
     var dt = Math.min(0.05, Math.max(0.001, (t - ultimo) / 1000)); ultimo = t;
     var anim = cfg().animaciones;
+    // lluvia de meteoros: uno cada 8-15 s mientras haya corrupción; cada agujero se va desvaneciendo con el tiempo (máx. 11 a la vez)
+    if (lluviaOn && anim !== false) { tLl -= dt; if (tLl <= 0) { lanzar(); tLl = 8 + Math.random() * 7; } }
+    for (var ai = agujeros.length - 1; ai >= 0; ai--) {
+      var ag = agujeros[ai]; ag.edad = (ag.edad === undefined ? 0 : ag.edad) + dt;
+      if (!sana && ag.edad > 75) { var op = 1 - (ag.edad - 75) / 28; if (op <= 0) { ag.el.remove(); agujeros.splice(ai, 1); var hh = H(); hh.agujeros = agujeros.map(function (q) { return [Math.round(q.x), Math.round(q.y)]; }); Almacen.guardar(); } else ag.el.style.opacity = op.toFixed(3); }
+    }
     cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, cv.width, cv.height);
     // objetos del cielo
     extras.forEach(function (e) {
@@ -179,7 +186,7 @@
       if (agujeros.length !== lista.length) { agujeros.forEach(function (a) { a.el.remove(); }); agujeros = []; lista.forEach(function (p) { crearAgujero(p[0], p[1], false); }); }
       despertar();
     },
-    fuegoCrater: fuegoCrater, objetos: objetos, lanzar: lanzar, arido: arido, sanar: sanar, progreso: progreso, vaciar: vaciar,
+    lluvia: function (on) { if (on && !lluviaOn) { tLl = 3; despertar(); } lluviaOn = !!on; }, fuegoCrater: fuegoCrater, objetos: objetos, lanzar: lanzar, arido: arido, sanar: sanar, progreso: progreso, vaciar: vaciar,
     cuantos: function () { return agujeros.length; }
   };
 })();
