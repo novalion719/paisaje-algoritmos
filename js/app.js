@@ -377,6 +377,7 @@
     Cosecha.iniciar();
     Meteoros.iniciar();
     Obreros.iniciar(); Carros.iniciar({ melo: meloAlgo }); Bomba.iniciar(); Apoc.preparar(); Eventos.iniciar();
+    try { if (sessionStorage.getItem('reabrirCiudad')) { sessionStorage.removeItem('reabrirCiudad'); setTimeout(function () { var b = document.querySelector('#est-1'); if (b) b.click(); }, 500); } } catch (e) { /* sin guardado */ }
     Torre.iniciar({ melo: meloAlgo });
     Explosion.iniciar();
     Aves.iniciar();

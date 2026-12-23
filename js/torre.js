@@ -138,7 +138,7 @@
     }, 900);
   }
   function sinBomba() {
-    var h = H(); h.torreRota = true; h.energizados = []; h.bomba = 'perdida'; h.pos = {}; h.cadenaLista = false; h.corrupcion = null; Almacen.guardar();
+    var h = H(); Almacen.finalVisto('fe'); if (window.Apoc) Apoc.finales(); h.torreRota = true; h.energizados = []; h.bomba = 'perdida'; h.pos = {}; h.cadenaLista = false; h.corrupcion = null; Almacen.guardar();
     enFinal = false; marchito = 0.6; if (window.Meteoros) Meteoros.sanar(45000);
     fx.aviso({ icono: '💔', titulo: 'La torre perdió su energía', texto: 'Sin una bomba lista, el pulso solo dañó la torre y los edificios se apagaron. Cuida la tierra y el cielo, y vuelve a energizarlos para lograr un final tranquilo.' });
     if (window.Ciudad) Ciudad.actualizar(); if (window.Carros) Carros.actualizar(); estado();

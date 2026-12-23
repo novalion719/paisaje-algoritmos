@@ -83,6 +83,7 @@
       base.avisoMostrado = !!(p && p.avisoMostrado);
       base.secreto = !!(p && p.secreto);
       base.sobreviviente = !!(p && p.sobreviviente);
+      if (p && p.finalesVistos && typeof p.finalesVistos === 'object') base.finalesVistos = p.finalesVistos;
       if (p && p.vistas && typeof p.vistas === 'object') base.vistas = p.vistas;
       if (p && p.historia && typeof p.historia === 'object') {
         var h = p.historia, hb = base.historia;
@@ -177,13 +178,15 @@
   }
 
   function reiniciarProgreso() {
-    var cfg = estado.config, sob = estado.sobreviviente;
+    var cfg = estado.config, sob = estado.sobreviviente, fv = estado.finalesVistos || {};
     estado = porDefecto();
-    estado.config = cfg; estado.sobreviviente = !!sob; // se conserva la configuración y la marca de sobreviviente
+    estado.config = cfg; estado.sobreviviente = !!sob; estado.finalesVistos = fv; // se conserva la configuración, la marca de sobreviviente y los finales ya vistos
     guardar();
   }
   // tras el apocalipsis: todo vuelve a empezar, pero queda el letrero de "sobreviviente"
-  function reiniciarSobreviviente() { var cfg = estado.config; estado = porDefecto(); estado.config = cfg; estado.sobreviviente = true; guardar(); }
+  function reiniciarSobreviviente() { var cfg = estado.config, fv = estado.finalesVistos || {}; estado = porDefecto(); estado.config = cfg; estado.sobreviviente = true; estado.finalesVistos = fv; guardar(); }
+  // diario de finales: cada final visto queda guardado aunque se reinicie la ciudad
+  function finalVisto(id) { estado.finalesVistos = estado.finalesVistos || {}; if (!estado.finalesVistos[id]) { estado.finalesVistos[id] = true; guardar(); return true; } return false; }
 
   window.Almacen = {
     get estado() { return estado; },
@@ -200,6 +203,7 @@
     registrar: registrar,
     demo: demo,
     reiniciarProgreso: reiniciarProgreso,
-    reiniciarSobreviviente: reiniciarSobreviviente
+    reiniciarSobreviviente: reiniciarSobreviviente,
+    finalVisto: finalVisto
   };
 })();

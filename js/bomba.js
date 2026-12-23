@@ -152,7 +152,7 @@
 
   /* ---------- final bueno épico ---------- */
   function finalEpico() {
-    var h = H(); h.finales.bueno = true; h.torreRota = false; h.corrupcion = null; Almacen.guardar();
+    var h = H(); h.finales.bueno = true; h.torreRota = false; h.corrupcion = null; Almacen.finalVisto('semilla'); Almacen.guardar(); if (window.Apoc) Apoc.finales();
     var ciudad = $('#ciudad'); ciudad.classList.add('fiesta');
     if (window.Ciudad) Ciudad.actualizar(); if (window.Torre) Torre.actualizar();
     fx.destello('#fff6c0', 1600); Sonidos.efecto('melodia', cfg()); fx.temblor(500);

@@ -115,13 +115,14 @@
     var h = H(); avisado = true; h.apoc.fase = 'fin'; h.finales.malo = true; h.bomba = 'explotada'; Almacen.guardar(); fase = 'fin';
     if (barra) barra.hidden = true; if (window.Meteoros) Meteoros.arido(1);
     $('#ciudad').classList.add('apocalipsis'); ruina(1); if (window.Ciudad) Ciudad.actualizar();
-    var ov = crear('div', 'apoc-fin'); ov.innerHTML = '<div><h1>💀 Fin del juego 💀</h1><p>Los robots terminaron la planta y las bombas destruyeron la ciudad. El paisaje quedó árido y vacío.</p><button type="button" class="bomba-prim">Volver al menú</button></div>';
+    Almacen.finalVisto('ceniza'); finales();
+    var ov = crear('div', 'apoc-fin'); ov.innerHTML = '<div><h1>💀 La ceniza 💀</h1><p>Los robots terminaron la planta y las bombas destruyeron la ciudad. El paisaje quedó árido y vacío… pero aún puedes decidir qué hacer.</p><button type="button" class="bomba-prim">Continuar</button></div>';
     document.body.appendChild(ov);
-    ov.querySelector('button').addEventListener('click', function () { ov.remove(); var b = $('#algoCasa') || $('.algo-botones button'); if (b) b.click(); });
+    ov.querySelector('button').addEventListener('click', function () { ov.remove(); setTimeout(alEntrar, 300); });
   }
   function salvar() {
     var h = H(); fase = 'salvado'; ocupado = true; if (barra) barra.hidden = true; if (planta) { planta.remove(); planta = null; }
-    h.apoc = null; h.finales.salvado = true; Almacen.guardar();
+    h.apoc = null; h.finales.salvado = true; Almacen.finalVisto('constructores'); Almacen.guardar(); finales();
     fx.destello('#bfffd0', 900); Sonidos.efecto('carga', cfg());
     fx.aviso({ icono: '🛠️', titulo: '¡Los robots volvieron en sí!', texto: 'Cultivar, jugar y repartir frutas les devolvió el rumbo. Dejaron de construir y ahora reparan los edificios que se destruyeron.' });
     robs.forEach(function (r) { r.b.textContent = '🔧'; r.est = 'reparan'; });
@@ -183,7 +184,7 @@
     c.querySelector('[data-x=ini]').addEventListener('click', function () { ov.remove(); reiniciar(); });
     c.querySelector('[data-x=rec]').addEventListener('click', function () { ov.remove(); reconstruir(); });
   }
-  function reiniciar() { Almacen.reiniciarSobreviviente(); location.reload(); }
+  function reiniciar() { Almacen.reiniciarSobreviviente(); try { sessionStorage.setItem('reabrirCiudad', '1'); } catch (e) { /* sin guardado */ } location.reload(); }
   // reconstrucción: una plantita verde en el prado, se riega con tiempos; el mapa vuelve a su estado inicial
   function reconstruir() {
     fase = 'reconstruye'; var n = 0, h = H(), nivel = 0; var total = 10;
@@ -211,9 +212,30 @@
     }
   }
 
+  /* ---------- diario de finales ---------- */
+  var FINALES = [
+    { id: 'semilla', icono: '🌱', nombre: 'La semilla', pista: 'Convierte la energía peligrosa en vida.' },
+    { id: 'constructores', icono: '🤖', nombre: 'Los constructores despiertan', pista: 'Detén a los robots antes de que terminen la planta.' },
+    { id: 'fe', icono: '🔮', nombre: 'La fe ciega', pista: 'Mira qué pasa cuando el cristal se carga de más.' },
+    { id: 'ceniza', icono: '💀', nombre: 'La ceniza', pista: 'Mira qué pasa con la energía que nadie cuida.' },
+    { id: 'equilibrio', icono: '🔭', nombre: 'El equilibrio', pista: 'Cuida la tierra, el cielo y el estudio… (próximamente)' }
+  ];
+  function finales() {
+    var fv = Almacen.estado.finalesVistos || {}, n = FINALES.filter(function (f) { return fv[f.id]; }).length, t = $('#textoFinales');
+    if (!t) { var ref = $('#textoSecretos'); if (!ref) return; t = document.createElement('button'); t.id = 'textoFinales'; t.type = 'button'; t.className = 'progreso-texto secretos finales-btn'; ref.parentNode.insertBefore(t, ref.nextSibling); t.addEventListener('click', diario); }
+    t.textContent = '🏁 Finales: ' + n + ' de ' + FINALES.length; t.hidden = n === 0 && !Almacen.estado.sobreviviente;
+  }
+  function diario() {
+    var fv = Almacen.estado.finalesVistos || {}, ov = crear('div', 'bomba-ov'), c = crear('div', 'bomba-caja'); ov.appendChild(c); document.body.appendChild(ov);
+    c.innerHTML = '<h2>🏁 Diario de finales</h2><p>Puedes seguir jugando y descubrir todos. Ningún final cierra el juego.</p><div class="ev-juegos"></div><div class="bomba-pie"><button type="button" class="bomba-prim">Cerrar</button></div>';
+    var fila = c.querySelector('.ev-juegos');
+    FINALES.forEach(function (f) { var v = fv[f.id], b = crear('div', 'bomba-robot' + (v ? ' hecho' : ''), '<span style="font-size:2.2em">' + (v ? f.icono : '❔') + '</span><b>' + (v ? f.nombre : '???') + '</b><small>' + (v ? '✅ desbloqueado' : f.pista) + '</small>'); b.style.cursor = 'default'; fila.appendChild(b); });
+    c.querySelector('button').addEventListener('click', function () { ov.remove(); });
+  }
+
   /* ---------- letrero de sobreviviente ---------- */
   function actualizar() {
-    var h = H(), s = Almacen.estado.sobreviviente;
+    var h = H(), s = Almacen.estado.sobreviviente; finales();
     if (s && !sobre) { sobre = crear('div', 'letrero-sobre', '<b>SOBREVIVIENTE</b><i></i>'); sobre.style.left = pct(1010, AN); sobre.style.top = pct(722, AL); $('#ciudad').appendChild(sobre); }
     if (!s && sobre) { sobre.remove(); sobre = null; }
     $('#ciudad').classList.toggle('apocalipsis', !!(h.apoc && h.apoc.fase === 'fin'));
@@ -230,7 +252,7 @@
 
   window.Apoc = {
     preparar: function () { capa = $('#carrosCapa'); fx = Retos.fx; this.hook(); setInterval(function () { var pa = $('#pantalla-algoritmos'); if (!pa || pa.hidden) avisado = false; }, 1000); },
-    iniciar: iniciar, craterEn: craterEn, paso: paso, resistir: resistir, alEntrar: alEntrar, actualizar: actualizar, fase: function () { return fase; },
+    finales: finales, iniciar: iniciar, craterEn: craterEn, paso: paso, resistir: resistir, alEntrar: alEntrar, actualizar: actualizar, fase: function () { return fase; },
     hook: function () {
       // cada resultado de una actividad y cada entrega de frutas resiste a los robots
       var o = Almacen.registrar; Almacen.registrar = function () { var r = o.apply(this, arguments); resistir(3); return r; };
