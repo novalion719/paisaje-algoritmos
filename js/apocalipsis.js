@@ -99,7 +99,7 @@
     var e = Carros.EDIF()[id], x = e.cx, y = e.cy + e.w * 0.15, h = H();
     if (h.destruidos.indexOf(id) < 0) h.destruidos.push(id);
     fx.bola(x, y, 90, 1.1, '#ffb347'); fx.onda(x, y, 260, 1.1, '#ffd27a', 4); fx.estallido(x, y - 20, '#ff9a5a', 60); fx.estallido(x, y - 40, '#ffe9a0', 30); fx.temblor(380); Sonidos.efecto('explosion', cfg());
-    if (id === 'piano' || Math.random() < 0.4) { if (window.Explosion) Explosion.hongo(x, y); }
+    if (id === 'piano' || Math.random() < 0.4) { if (window.Explosion) Explosion.hongo(x, y, 0.5); }
     craterEn(x + (Math.random() - 0.5) * 30, y + 28, 0.8); Almacen.guardar(); if (window.Ciudad) Ciudad.actualizar();
   }
   function explotarPlanta() {

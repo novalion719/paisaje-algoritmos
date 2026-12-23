@@ -368,17 +368,35 @@
   /* ---------- cristal 3D: gira despacio si está sano y de forma errática si está corrupto ---------- */
   var giro = { fase: 0, v: 0.9, vObj: 0.9, tCambio: 0, tx: 0, ty: 0, rot: 0, sano: null, corr: null, ult: 0, listo: false };
   function iniciarGiro() {
-    giro.sano = new Image(); giro.sano.src = 'assets/ciudad/cristal-bueno.webp';
-    giro.corr = new Image(); giro.corr.src = 'assets/ciudad/cristal-corrupto.webp';
+    giro.at = {}; giro.halo = {};
+    ['bueno', 'corrupto'].forEach(function (k) { giro.at[k] = new Image(); giro.at[k].src = 'assets/ciudad/cristal-' + k + '-piezas.webp'; giro.halo[k] = new Image(); giro.halo[k].src = 'assets/ciudad/cristal-' + k + '-halo.webp'; });
     requestAnimationFrame(bucleGiro);
   }
-  function pintaCristal(cv, img, fase) {
-    if (!img || !img.complete || !img.naturalWidth) return;
-    var c = cv.getContext('2d'), n = 24, fw = img.naturalWidth / n, fh = img.naturalHeight, f = ((fase % n) + n) % n, i = Math.floor(f), k = f - i, j = (i + 1) % n;
-    if (cv.width !== Math.round(fw)) { cv.width = Math.round(fw); cv.height = Math.round(fh); }
-    c.clearRect(0, 0, cv.width, cv.height); c.globalAlpha = 1; c.drawImage(img, i * fw, 0, fw, fh, 0, 0, cv.width, cv.height);
-    if (k > 0.02) { c.globalAlpha = k; c.drawImage(img, j * fw, 0, fw, fh, 0, 0, cv.width, cv.height); }
-    c.globalAlpha = 1;
+  // El cristal se dibuja con las piezas de la imagen de referencia: luz de fondo que late, anillo que oscila,
+  // fragmentos que orbitan y núcleo que gira (sano: suave; corrupto: errático y tembloroso).
+  function destello4(c, x, y, r, a) { c.save(); c.globalAlpha = Math.max(0, a); c.fillStyle = '#fff'; c.beginPath(); c.moveTo(x, y - r); c.lineTo(x + r * 0.16, y - r * 0.16); c.lineTo(x + r, y); c.lineTo(x + r * 0.16, y + r * 0.16); c.lineTo(x, y + r); c.lineTo(x - r * 0.16, y + r * 0.16); c.lineTo(x - r, y); c.lineTo(x - r * 0.16, y - r * 0.16); c.closePath(); c.fill(); c.restore(); }
+  function pintaPiezas(cv, k, fase, t, roja) {
+    var P = window.CRISTAL_PIEZAS && CRISTAL_PIEZAS[k], at = giro.at && giro.at[k], ha = giro.halo && giro.halo[k];
+    if (!P || !at || !at.complete || !at.naturalWidth) return;
+    var S = P.tam, c = cv.getContext('2d'); if (cv.width !== S) { cv.width = S; cv.height = S; }
+    c.clearRect(0, 0, S, S);
+    var ang = fase / 24 * 6.2832, tr = roja, jx = tr ? (Math.random() - 0.5) * 3 : 0, jy = tr ? (Math.random() - 0.5) * 3 : 0;
+    var nuc = P.meta[0], ani = P.meta[1], fr = P.meta.slice(2);
+    function pieza(m, dx, dy, rot, sx, sy) { c.save(); c.translate(m.x + dx, m.y + dy); if (rot) c.rotate(rot); c.scale(sx || 1, sy || 1); c.drawImage(at, m.sx, m.sy, m.w, m.h, -m.w / 2, -m.h / 2, m.w, m.h); c.restore(); }
+    var pul = tr ? 0.55 + 0.45 * Math.random() * Math.abs(Math.sin(t * 7)) : 0.72 + 0.28 * Math.sin(t * 2.2);
+    if (ha && ha.complete) { c.save(); c.globalAlpha = Math.min(1, pul); c.translate(S / 2, S / 2); c.scale(1 + 0.03 * pul, 1 + 0.03 * pul); c.drawImage(ha, -S / 2, -S / 2, S, S); c.restore(); }
+    pieza(ani, Math.sin(t * 0.9) * 3 + jx, Math.sin(t * 1.3) * 2 + jy, Math.sin(t * 0.7) * 0.018 + (tr ? (Math.random() - 0.5) * 0.03 : 0), 1, 1 + 0.025 * Math.sin(t * 1.6));
+    var delante = [];
+    fr.forEach(function (m, i) {
+      var rx = m.x - nuc.x, ry = (m.y - nuc.y) / 0.55, r0 = Math.hypot(rx, ry), a0 = Math.atan2(ry, rx), a = a0 + ang * (i % 2 ? 0.45 : -0.35) + Math.sin(t * 0.8 + i) * 0.05;
+      var px = nuc.x + Math.cos(a) * r0 - m.x + jx, py = nuc.y + Math.sin(a) * r0 * 0.55 - m.y + Math.sin(t * 1.7 + i * 2) * 3 + jy;
+      var o = { m: m, dx: px, dy: py, rot: Math.sin(t * 1.4 + i) * 0.18 }; if (Math.sin(a) > 0) delante.push(o); else pieza(m, px, py, o.rot, 1, 1);
+    });
+    var sxg = 0.9 + 0.1 * Math.abs(Math.cos(ang * 0.5)), bob = Math.sin(t * 1.5) * 4 + jy;
+    pieza(nuc, jx, bob, tr ? (Math.random() - 0.5) * 0.02 : 0, sxg, 1);
+    c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = (tr ? 0.1 + 0.25 * Math.random() : 0.1 + 0.1 * Math.sin(t * 2.2)); pieza(nuc, jx, bob, 0, sxg, 1); c.restore();
+    delante.forEach(function (o) { pieza(o.m, o.dx, o.dy, o.rot, 1, 1); });
+    if (!tr) { destello4(c, nuc.x - 22, nuc.y - 38 + bob, 9 + 4 * Math.sin(t * 3), 0.5 + 0.5 * Math.sin(t * 3)); destello4(c, nuc.x + 34, nuc.y + 6 + bob, 8 + 3 * Math.sin(t * 2.4 + 1), 0.5 + 0.5 * Math.sin(t * 2.4 + 1)); destello4(c, nuc.x - 2, nuc.y + 62 + bob, 7 + 3 * Math.sin(t * 3.4 + 2), 0.5 + 0.5 * Math.sin(t * 3.4 + 2)); }
   }
   function bucleGiro(now) {
     requestAnimationFrame(bucleGiro);
@@ -401,7 +419,8 @@
       giro.tx = (Math.random() - 0.5) * 3.2 * (Math.abs(giro.v) > 6 ? 1.6 : 0.6); giro.ty = (Math.random() - 0.5) * 2.4; giro.rot = (Math.random() - 0.5) * 2.4;
     }
     giro.fase += giro.v * dt;
-    pintaCristal(cristal.querySelector('.cb'), giro.sano, giro.fase); pintaCristal(cristal.querySelector('.cc'), giro.corr, giro.fase);
+    if (giro.roja0 !== roja) { giro.roja0 = roja; giro.trans = 1.4; } if (giro.trans > 0) giro.trans -= dt;
+    var tt = now / 1000; if (!roja || giro.trans > 0) pintaPiezas(cristal.querySelector('.cb'), 'bueno', giro.fase, tt, false); if (roja || giro.trans > 0) pintaPiezas(cristal.querySelector('.cc'), 'corrupto', giro.fase, tt, true);
     giro.sp = (giro.sp || 0) - dt;
     if (giro.sp <= 0 && cfg().animaciones !== false) {   // chispas que orbitan el cristal (rojas y rápidas si está corrupto)
       giro.sp = roja ? 0.035 : 0.075; var an = Math.random() * 6.2832, rr = 46 + Math.random() * 46, px = CRISTAL_X + Math.cos(an) * rr, py = CRISTAL_Y + 24 + Math.sin(an) * rr * 0.42, sg = roja ? -1 : 1;
@@ -414,7 +433,7 @@
   window.Torre = {
     iniciar: function () {
       ciudad = $('#ciudad'); capa = $('#torreCapa'); nuc = $('#nucleo'); fx = Retos.fx;
-      cristal = document.createElement('div'); cristal.className = 'tcristal'; cristal.setAttribute('aria-hidden', 'true'); cristal.innerHTML = '<canvas class="cb" width="256" height="224"></canvas><canvas class="cc" width="256" height="224"></canvas>'; nuc.appendChild(cristal); iniciarGiro();
+      cristal = document.createElement('div'); cristal.className = 'tcristal'; cristal.setAttribute('aria-hidden', 'true'); cristal.innerHTML = '<canvas class="cb" width="512" height="512"></canvas><canvas class="cc" width="512" height="512"></canvas>'; nuc.appendChild(cristal); iniciarGiro();
       peligro = document.createElement('button'); peligro.type = 'button'; peligro.className = 'torre-peligro'; peligro.hidden = true; peligro.innerHTML = '⚠️'; peligro.setAttribute('aria-label', 'Peligro: tocar el cristal');
       peligro.style.left = pct(CRISTAL_X, AN); peligro.style.top = pct(CRISTAL_Y + 20, AL); peligro.addEventListener('click', caer); capa.appendChild(peligro);
       banner = document.createElement('div'); banner.className = 'hist-banner'; banner.hidden = true; banner.textContent = '¡Cuida la tierra!'; document.body.appendChild(banner);

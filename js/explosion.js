@@ -8,6 +8,7 @@
   var AN = 1344, AL = 756;
   var ciudad = null, cv = null, cx = null, escala = 1, parts = [], bolas = [], activo = false, ultimo = 0, t0 = 0, org = null, sprites = {};
   function $(s) { return document.querySelector(s); }
+  function pct(v, t) { return (v / (t || AN) * 100) + '%'; }
   function cfg() { return Almacen.estado.config; }
   function sp(k, stops) {
     if (sprites[k]) return sprites[k];
@@ -23,12 +24,27 @@
   function suave(u) { u = u < 0 ? 0 : (u > 1 ? 1 : u); return u * u * (3 - 2 * u); }
 
   /* ---------- hongo ---------- */
-  function lanzarHongo(x, y) {
-    org = { x: x, y: y }; t0 = performance.now(); parts = []; bolas = [{ x: x, y: y - 24, r: 110, dur: 1.5 }, { x: x, y: y - 6, r: 150, dur: 0.6 }];
-    var i;
-    for (i = 0; i < 170; i++) parts.push({ k: 'c', ph: Math.random() * 6.2832, th: Math.random() * 6.2832, s: 15 + Math.random() * 14, w: Math.random() * 6.2832 });
-    for (i = 0; i < 80; i++) parts.push({ k: 't', u: Math.random(), ph: Math.random() * 6.2832, s: 11 + Math.random() * 8, w: Math.random() * 6.2832 });
-    for (i = 0; i < 46; i++) parts.push({ k: 'd', ph: i / 46 * 6.2832 + Math.random() * 0.3, s: 16 + Math.random() * 14, w: 0.7 + Math.random() * 0.6 });
+  var hongoSrc = null;
+  function hongoImg(x, y, k) {
+    var Hb = Math.max(170, Math.min(440, y + 100)) * (k || 1), Wb = Hb * 0.75;
+    var cont = document.createElement('div'); cont.className = 'hongo-img'; cont.style.left = pct(x); cont.style.top = pct(y + 18, AL); cont.style.width = (Wb / AN * 100) + '%'; cont.style.aspectRatio = '3 / 4';
+    var capas = [
+      { m: 'linear-gradient(to bottom, transparent 60%, #000 70%)', o: '50% 100%', d: 1300, r: 0, de: [{ transform: 'scale(.15,.04)', opacity: 0 }, { transform: 'scale(1,1)', opacity: 1 }] },
+      { m: 'linear-gradient(to bottom, transparent 36%, #000 46%, #000 64%, transparent 74%)', o: '50% 70%', d: 1900, r: 250, de: [{ transform: 'scale(.35,.02)', opacity: 0 }, { transform: 'scale(1,1)', opacity: 1 }] },
+      { m: 'linear-gradient(to bottom, #000 0, #000 42%, transparent 52%)', o: '50% 46%', d: 2700, r: 450, de: [{ transform: 'translateY(36%) scale(.2)', opacity: 0 }, { transform: 'translateY(0) scale(1)', opacity: 1 }] }
+    ];
+    capas.forEach(function (c) {
+      var im = document.createElement('img'); im.alt = ''; im.src = 'assets/ciudad/hongo-ref.webp'; im.style.webkitMaskImage = im.style.maskImage = c.m; im.style.transformOrigin = c.o; cont.appendChild(im);
+      if (im.animate) im.animate(c.de, { duration: c.d, delay: c.r, easing: 'cubic-bezier(.12,.75,.3,1)', fill: 'both' });
+    });
+    ciudad.appendChild(cont);
+    setTimeout(function () { cont.style.filter = 'url(#hervor)'; }, 2800);   // el humo hierve
+    if (cont.animate) { var f = cont.animate([{ opacity: 1, transform: 'translateY(0)' }, { opacity: 1, transform: 'translateY(-1%)', offset: 0.55 }, { opacity: 0, transform: 'translateY(-5%)' }], { duration: 14000, easing: 'linear', fill: 'forwards' }); f.onfinish = function () { cont.remove(); }; } else setTimeout(function () { cont.remove(); }, 14000);
+  }
+  function lanzarHongo(x, y, k) {
+    org = { x: x, y: y }; t0 = performance.now(); parts = []; bolas = [{ x: x, y: y - 24, r: 110 * (k || 1), dur: 1.5 }, { x: x, y: y - 6, r: 150 * (k || 1), dur: 0.6 }];
+    for (var i = 0; i < 46; i++) parts.push({ k: 'd', ph: i / 46 * 6.2832 + Math.random() * 0.3, s: (16 + Math.random() * 14) * (k || 1), w: 0.7 + Math.random() * 0.6 });
+    hongoImg(x, y, k);
     activo = true; ultimo = performance.now(); requestAnimationFrame(bucle);
   }
   function bucle(now) {
@@ -48,7 +64,7 @@
     function llama(px, py, r, a) { if (a <= 0.02) return; var d = r * 2 * escala; cx.globalCompositeOperation = 'lighter'; cx.globalAlpha = Math.min(1, a) * fade; cx.drawImage(fuegoSp(), px * escala - d / 2, py * escala - d / 2, d, d); cx.globalCompositeOperation = 'source-over'; }
     var fr = [];
     // 1) polvo que se abre por el suelo
-    parts.forEach(function (p) { if (p.k !== 'd') return; var dist = 16 + 120 * (1 - Math.exp(-T * p.w)); var a = Math.max(0, 1 - T / 6.5) * 0.55 * Math.min(1, T / 0.2); puff(x + Math.cos(p.ph) * dist, y + 6 + Math.sin(p.ph) * dist * 0.27, p.s * (1 + T * 0.18), 128, a); });
+    parts.forEach(function (p) { if (p.k !== 'd') return; var dist = 16 + 120 * (1 - Math.exp(-T * p.w)); var a = Math.max(0, 1 - T / 6.5) * 0.28 * Math.min(1, T / 0.2); puff(x + Math.cos(p.ph) * dist, y + 6 + Math.sin(p.ph) * dist * 0.27, p.s * (1 + T * 0.18), 84, a); });
     // 2) parte trasera del sombrero
     var cap = [];
     parts.forEach(function (p) {
@@ -97,7 +113,7 @@
     vid = document.createElement('canvas'); vid.id = 'vidrioRoto'; vid.width = vW; vid.height = vH; vid.setAttribute('aria-hidden', 'true'); document.body.appendChild(vid); vctx = vid.getContext('2d');
     vidF = document.createElement('canvas'); vidF.id = 'vidrioFrag'; vidF.width = vW; vidF.height = vH; vidF.setAttribute('aria-hidden', 'true'); document.body.appendChild(vidF); vfx = vidF.getContext('2d');
     vmask = document.createElement('canvas'); vmask.width = vW; vmask.height = vH; vmx = vmask.getContext('2d');
-    vimg = cargaVidrio(1); vnoise = fbm(vW, vH);
+    vimg = cargaVidrio(1 + Math.floor(Math.random() * 3)); vnoise = fbm(vW, vH);
     // trocitos de vidrio que se desprenden alrededor del impacto
     var ix = (cx0 === undefined ? 0.5 : cx0) * vW, iy = (cy0 === undefined ? 0.5 : cy0) * vH;
     fragm = [];
@@ -110,9 +126,6 @@
     vctx.setTransform(1, 0, 0, 1, 0, 0); vctx.globalCompositeOperation = 'source-over'; vctx.clearRect(0, 0, vW, vH);
     var k = Math.max(vW / vimg.naturalWidth, vH / vimg.naturalHeight), w = vimg.naturalWidth * k, h = vimg.naturalHeight * k;
     vctx.drawImage(vimg, (vW - w) / 2, (vH - h) / 2, w, h);
-    // se desvanece hacia las esquinas (la foto tiene ruido en los bordes) y queda fuerte hacia el impacto
-    var gr = vctx.createRadialGradient(vW / 2, vH / 2, vH * 0.12, vW / 2, vH / 2, vW * 0.6); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(0.55, 'rgba(0,0,0,.9)'); gr.addColorStop(1, 'rgba(0,0,0,.05)');
-    vctx.globalCompositeOperation = 'destination-in'; vctx.fillStyle = gr; vctx.fillRect(0, 0, vW, vH); vctx.globalCompositeOperation = 'source-over';
     // la máscara de ruido borra el vidrio poco a poco (sin leer píxeles de la imagen)
     var d = vmx.createImageData(vW, vH), o = d.data, t = p * 1.3 - 0.15;
     for (var i = 0, q = 3; i < vnoise.length; i++, q += 4) { var u = (vnoise[i] - t) / 0.18; u = u < 0 ? 0 : (u > 1 ? 1 : u); o[q] = 255 * u * u * (3 - 2 * u); }
@@ -143,11 +156,11 @@
 
   window.Explosion = {
     iniciar: function () {
-      setTimeout(function () { cargaVidrio(1); }, 6000);
+      setTimeout(function () { cargaVidrio(1); cargaVidrio(2); cargaVidrio(3); var i = new Image(); i.src = 'assets/ciudad/hongo-ref.webp'; hongoSrc = i; }, 6000);
       ciudad = $('#ciudad'); cv = document.createElement('canvas'); cv.id = 'hongoCanvas'; cv.setAttribute('aria-hidden', 'true'); ciudad.appendChild(cv); cx = cv.getContext('2d'); medir();
       if (window.ResizeObserver) new ResizeObserver(medir).observe(cv); else window.addEventListener('resize', medir);
     },
-    hongo: function (x, y) { if (!cv) return; if (cfg().animaciones === false) return; lanzarHongo(x, y); },
+    hongo: function (x, y, k) { if (!cv) return; if (cfg().animaciones === false) return; lanzarHongo(x, y, k); },
     vidrio: function (px, py) { if (cfg().animaciones === false) return; lanzarVidrio(px, py); },
     activo: function () { return { hongo: activo, vidrio: vact, particulas: parts.length }; }
   };
