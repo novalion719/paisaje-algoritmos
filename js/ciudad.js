@@ -85,6 +85,8 @@
     nucleo.dataset.etapa = etapa;
     if (antes && etapa > antes && est.config.animaciones) { nucleo.classList.add('repara'); chispas(6); setTimeout(function () { nucleo.classList.remove('repara'); }, 1900); }
     nucleo.classList.toggle('despierto', !!est.secreto);
+    ciudad.classList.toggle('fiesta', !!hi.finales.bueno);
+    Array.prototype.forEach.call(document.querySelectorAll('#escena .ficha'), function (el) { el.classList.toggle('destruido', (hi.destruidos || []).indexOf(el.getAttribute('data-id')) >= 0); });
     nucleo.setAttribute('aria-label', est.secreto ? 'El núcleo está despierto: entra al juego secreto' : 'Una torre dañada que se va reparando');
     if (est.secreto || !condicionSecreto()) $('#nodo').hidden = true;
     // Intensidad por defecto de cada edificio según sus estrellas (5 estrellas = máximo)
@@ -117,6 +119,7 @@
   function marcar(id) { var v = Almacen.estado.vistas; if (!v[id]) { v[id] = true; Almacen.guardar(); } }
   function entrar(id) {
     if (cineActiva) return;
+    if ((Almacen.estado.historia.destruidos || []).indexOf(id) >= 0) { app.melo('Este edificio quedó destruido. Conserva sus estrellas, pero ya no se puede entrar.'); Sonidos.efecto('error', Almacen.estado.config); return; }
     if (Almacen.estado.vistas[id] || !animar() || window.__rapido) {
       marcar(id); Sonidos.edificio(id, false, Almacen.estado.config); app.abrir(id); return;
     }
@@ -180,7 +183,7 @@
     });
     $('#nucleo').addEventListener('click', function () {
       if (window.Torre && !Almacen.estado.secreto && Torre.manejaClic()) return;
-      if (Almacen.estado.secreto) app.abrir('serpiente');
+      if (Almacen.estado.secreto) app.abrir('invasores');
       else app.melo(condicionSecreto() ? 'Algo se mueve entre los edificios. ¡Atrápalo!' : 'Está dormido… le falta algo.');
     });
     setInterval(function () {

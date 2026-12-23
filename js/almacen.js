@@ -26,7 +26,11 @@
       craterXY: null,             // dónde quedó el cráter de la explosión
       pos: {},                    // posición de carros y obstáculos entre visitas
       curacion: 0,                // 0 a 1: cuánto ha sanado el cráter
-      monedas: 0, premios: 0      // alertas recogidas y plantas ganadas
+      monedas: 0, premios: 0,     // alertas recogidas y plantas ganadas
+      taller: { dentro: [], rep: [] },   // carros averiados dentro del taller / ya reparados
+      entregas: {}, cajasTorre: 0, abundancia: false,   // cajas de fruta repartidas por el carro de frutas
+      pruebas: { rojo: false, azul: false, amarillo: false }, eleccion: null,   // desactivar la bomba y qué se eligió
+      destruidos: [], apoc: null, tomas: 0, capacidad: 0                // edificios destruidos, fase del apocalipsis y veces que se tomaron estrellas de la torre
     };
   }
 
@@ -78,6 +82,7 @@
       }
       base.avisoMostrado = !!(p && p.avisoMostrado);
       base.secreto = !!(p && p.secreto);
+      base.sobreviviente = !!(p && p.sobreviviente);
       if (p && p.vistas && typeof p.vistas === 'object') base.vistas = p.vistas;
       if (p && p.historia && typeof p.historia === 'object') {
         var h = p.historia, hb = base.historia;
@@ -89,7 +94,15 @@
         if (Array.isArray(h.craterXY) && h.craterXY.length === 2) hb.craterXY = h.craterXY.slice();
         if (h.pos && typeof h.pos === 'object') hb.pos = h.pos;
         ['curacion', 'monedas', 'premios'].forEach(function (k) { if (typeof h[k] === 'number') hb[k] = h[k]; });
-        if (h.finales) { hb.finales.malo = !!h.finales.malo; hb.finales.bueno = !!h.finales.bueno; }
+        if (h.finales) { hb.finales.malo = !!h.finales.malo; hb.finales.bueno = !!h.finales.bueno; hb.finales.salvado = !!h.finales.salvado; }
+        if (h.taller && Array.isArray(h.taller.dentro) && Array.isArray(h.taller.rep)) hb.taller = { dentro: h.taller.dentro.slice(0, 8), rep: h.taller.rep.slice(0, 8) };
+        if (h.entregas && typeof h.entregas === 'object') hb.entregas = h.entregas;
+        ['cajasTorre', 'tomas', 'capacidad'].forEach(function (k) { if (typeof h[k] === 'number') hb[k] = h[k]; });
+        hb.abundancia = !!h.abundancia;
+        if (h.pruebas && typeof h.pruebas === 'object') hb.pruebas = { rojo: !!h.pruebas.rojo, azul: !!h.pruebas.azul, amarillo: !!h.pruebas.amarillo };
+        if (typeof h.eleccion === 'string') hb.eleccion = h.eleccion;
+        if (Array.isArray(h.destruidos)) hb.destruidos = h.destruidos.filter(function (id) { return IDS_TODAS.indexOf(id) >= 0; });
+        if (h.apoc && typeof h.apoc === 'object') hb.apoc = h.apoc;
       }
       if (p && p.hallazgos && Array.isArray(p.hallazgos.cielo)) base.hallazgos.cielo = p.hallazgos.cielo.slice();
       if (p && p.retos && typeof p.retos === 'object') Object.keys(base.retos).forEach(function (k) { base.retos[k] = !!p.retos[k]; });
@@ -164,11 +177,13 @@
   }
 
   function reiniciarProgreso() {
-    var cfg = estado.config;
+    var cfg = estado.config, sob = estado.sobreviviente;
     estado = porDefecto();
-    estado.config = cfg; // se conserva la configuración
+    estado.config = cfg; estado.sobreviviente = !!sob; // se conserva la configuración y la marca de sobreviviente
     guardar();
   }
+  // tras el apocalipsis: todo vuelve a empezar, pero queda el letrero de "sobreviviente"
+  function reiniciarSobreviviente() { var cfg = estado.config; estado = porDefecto(); estado.config = cfg; estado.sobreviviente = true; guardar(); }
 
   window.Almacen = {
     get estado() { return estado; },
@@ -184,6 +199,7 @@
     estadoPieza: estadoPieza,
     registrar: registrar,
     demo: demo,
-    reiniciarProgreso: reiniciarProgreso
+    reiniciarProgreso: reiniciarProgreso,
+    reiniciarSobreviviente: reiniciarSobreviviente
   };
 })();

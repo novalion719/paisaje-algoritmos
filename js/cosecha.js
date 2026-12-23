@@ -13,7 +13,7 @@
   var AN = 1344, AL = 756, Q = 0.766;
   var HOME = { x: 520, y: 716 };
   // Cada fruta tiene su campo (elipse sobre la imagen) y su cartel
-  var ZONAS = { tomate: { x: 1215, y: 328, rx: 104, ry: 48 }, zanahoria: { x: 1255, y: 240, rx: 104, ry: 46 }, maiz: { x: 1190, y: 262, rx: 104, ry: 46 } };
+  var ZONAS = { tomate: { x: 1215, y: 328, rx: 118, ry: 54 }, zanahoria: { x: 1255, y: 240, rx: 118, ry: 52 }, maiz: { x: 1190, y: 262, rx: 118, ry: 52 } };
   var LETREROS = { tomate: [1170, 322], zanahoria: [1208, 236], maiz: [1150, 284] };
   var CULT = ['tomate', 'zanahoria', 'maiz'], N_FRUTAS = { tomate: 6, zanahoria: 6, maiz: 5 };
   var NOMBRE = { tomate: 'tomates', zanahoria: 'zanahorias', maiz: 'mazorcas' }, EMOJI = { tomate: '🍅', zanahoria: '🥕', maiz: '🌽' };
@@ -295,6 +295,12 @@
       if (window.ResizeObserver) new ResizeObserver(medir).observe(cv); else window.addEventListener('resize', medir);
       document.addEventListener('pointermove', mueve); document.addEventListener('pointerup', suelta); document.addEventListener('pointercancel', suelta);
       window.__cosecha = { s: s, ZONA: ZONA, ZONAS: ZONAS, HOME: HOME, HW: HWg, HD: HDg * Q, enZona: enZona, Q: Q };
+    },
+    // la torre cobró el logro de la tierra: hay que volver a sembrar
+    reabrir: function () {
+      s.terminada = false; s.hechas = 0; s.listos = {}; s.caja = null; s.frutas = [];
+      CULT.forEach(function (t) { var e = s.parcelas[t]; if (e) { e.classList.remove('plantada', 'florecida'); e.querySelector('.sim').textContent = '🌱'; } if (s.letreros[t]) s.letreros[t].style.display = ''; });
+      ciudad.classList.remove('ret-siembra'); nuevaCaja(false);
     },
     // refleja el estado guardado
     estado: function () {

@@ -22,6 +22,20 @@
       ['Carros al inicio', function () { Carros.preparar('inicio'); }],
       ['6 energizados (torre lista)', function () { Almacen.demo('seis'); }],
       ['Bomba armada + cadena', function () { Carros.preparar('cadena'); }]]],
+    ['Ciudad viva (robots y frutas)', [
+      ['Carros averiados al inicio', function () { Carros.preparar('inicio'); }],
+      ['Reparar todos los carros', function () { __carros.repararTodo(); }],
+      ['Llamar al carro de frutas', function () { Carros.llamarReparto(); }]]],
+    ['Bomba y apocalipsis', [
+      ['Bomba lista: 3 pruebas', function () { Almacen.demo('seis'); var h = H(); h.bomba = 'cargada'; h.pruebas = { rojo: false, azul: false, amarillo: false }; Almacen.guardar(); Carros.actualizar(); Bomba.panel(); }],
+      ['Elegir: 🌱 o 💀', function () { __bomba.eleccion(); }],
+      ['Final bueno épico', function () { __bomba.finalEpico(); }],
+      ['Bomba descontrolada', function () { Almacen.demo('seis'); var h = H(); h.bomba = 'cargada'; Almacen.guardar(); Carros.actualizar(); Bomba.calavera(); }],
+      ['Apocalipsis: robots defectuosos', function () { H().bomba = 'explotada'; H().apoc = null; Apoc.iniciar(); }],
+      ['Apocalipsis: construyen la planta', function () { H().bomba = 'explotada'; H().apoc = { fase: 'construye', p: 0.2, craters: [] }; Apoc.forzar('construye'); }],
+      ['Apocalipsis: salen las bombas', function () { H().bomba = 'explotada'; H().apoc = { fase: 'construye', p: 0.99, craters: [] }; Apoc.forzar('construye'); setTimeout(function () { Apoc.forzar('bombas'); }, 300); }],
+      ['Fin del juego + reconstrucción', function () { Apoc.forzar('fin'); }],
+      ['Reiniciar todo (sobreviviente)', function () { Almacen.reiniciarSobreviviente(); location.reload(); }]]],
     ['Corrupción y finales', [
       ['Empezar corrupción', function () { Torre.demo('corrupcion'); }],
       ['Corrupción crítica', function () { Torre.demo('critica'); }],

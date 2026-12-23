@@ -39,6 +39,7 @@ body.modo-algo #pantalla-algoritmos { position: fixed; inset: 0; z-index: 1; bac
 .nucleo .cuerpo { opacity: 0; transition: opacity 1.4s, filter 1.2s; }
 .nucleo .torre { position: absolute; left: 0; bottom: 0; opacity: 0; transition: opacity 1.6s; }
 .nucleo[data-etapa="1"] .t1, .nucleo[data-etapa="2"] .t2, .nucleo[data-etapa="3"] .t3 { opacity: 1; }
+.nucleo[data-etapa="4"] .cuerpo { opacity: 1; }
 .nucleo.repara { animation: repara 1.8s ease-out; }
 @keyframes repara { 0%, 100% { filter: none; } 35% { filter: drop-shadow(0 0 26px #ffe08a) drop-shadow(0 0 60px #7ff5ff) brightness(1.25); } }
 .nucleo .cristal { position: absolute; left: 0; bottom: 99%; opacity: 0; pointer-events: none; }
@@ -101,3 +102,26 @@ body.modo-algo .leyenda .insignia { font-size: clamp(.7rem, 1.8vmin, 1.1rem); }
 .cine-destello { position: absolute; width: 220px; height: 220px; border-radius: 50%; opacity: 0; pointer-events: none; background: radial-gradient(circle, #fff 0%, var(--c) 32%, transparent 68%); animation: none; }
 .cine-edificio { position: absolute; filter: drop-shadow(0 0 14px var(--c)) drop-shadow(0 0 40px var(--c)); transform-origin: center; }
 @media (prefers-reduced-motion: reduce) { .cine { display: none; } }
+
+/* ===== Juego secreto: invasores de cristal ===== */
+.iv-reto { display: grid; gap: .7em; width: min(96vw, 760px); margin: 0 auto; justify-items: center; text-align: center; color: #fff; font-size: clamp(.85rem, 2vmin, 1.15rem); }
+.iv-escena { position: relative; width: 100%; display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 4px; background: linear-gradient(#0a1237, #1b2c68); border: 4px solid #fff; border-radius: 14px; padding: .4em .4em 2.6em; }
+.iv-col { text-align: center; } .iv-alien { font-size: clamp(1.6rem, 6vmin, 3rem); min-height: 1.3em; transition: transform .4s, opacity .4s; }
+.iv-alien.rompe { animation: iv-rompe .45s ease-out forwards; } @keyframes iv-rompe { 0% { filter: brightness(2); } 60% { transform: scale(1.5) rotate(18deg); opacity: .6; } 100% { transform: scale(.2) rotate(70deg); opacity: 0; } }
+.iv-canon { position: absolute; bottom: .2em; translate: -50% 0; font-size: clamp(1.6rem, 6vmin, 3rem); transition: left .25s ease; } .iv-canon.dispara { animation: iv-dispara .18s; } @keyframes iv-dispara { 50% { transform: translateY(-8px) scale(1.15); filter: drop-shadow(0 -14px 8px #ffd24a); } }
+.iv-texto { margin: 0; opacity: .95; } .iv-pista { margin: 0; opacity: .8; font-size: .9em; }
+.iv-prog { width: 100%; min-height: 5em; background: rgba(255, 255, 255, .08); border: 3px dashed #7ff5ff; border-radius: 12px; padding: .4em; display: flex; flex-wrap: wrap; gap: .35em; align-items: flex-start; justify-content: flex-start; text-align: left; }
+.iv-vacio { margin: auto; opacity: .75; }
+.iv-bloque { position: relative; padding: .25em 1.6em .25em .6em; border-radius: 10px; background: #2a4f9e; border: 2px solid #7ff5ff; font-weight: bold; }
+.iv-bloque.repetir { background: #6b3fb3; border-color: #d3a8ff; } .iv-bloque.si { background: #a8631c; border-color: #ffd28a; }
+.iv-bloque.activo { box-shadow: 0 0 0 3px #ffe680; } .iv-inner { min-height: 1.8em; margin: .25em 0 0 .8em; padding: .25em; border-left: 4px solid rgba(255, 255, 255, .5); display: flex; flex-wrap: wrap; gap: .3em; }
+.iv-bloque select { font: inherit; border-radius: 8px; margin-left: .3em; }
+.iv-x { position: absolute; right: .25em; top: .15em; border: 0; background: transparent; color: #fff; cursor: pointer; font-size: .9em; }
+.iv-paleta, .iv-acc { display: flex; flex-wrap: wrap; gap: .5em; justify-content: center; }
+.iv-pal { padding: .45em .9em; border-radius: 12px; border: 3px solid #7ff5ff; background: #173a7a; color: #fff; font: inherit; font-weight: bold; cursor: pointer; } .iv-pal.repetir { border-color: #d3a8ff; background: #4b2a85; } .iv-pal.si { border-color: #ffd28a; background: #7a4410; }
+.iv-ejec { padding: .5em 1.3em; border-radius: 999px; border: 3px solid #fff; background: #2bb56b; color: #fff; font: inherit; font-weight: bold; cursor: pointer; } .iv-ejec:disabled { opacity: .5; }
+.iv-borrar, .iv-saltar { padding: .5em 1em; border-radius: 999px; border: 3px solid #fff; background: transparent; color: #fff; font: inherit; cursor: pointer; }
+.iv-info { opacity: .9; }
+.iv-zona { display: grid; gap: 1.2vmin; justify-items: center; }
+.iv-canvas { width: min(92vw, calc(54vh * 1.5238)); height: auto; aspect-ratio: 640 / 420; border: 5px solid #fff; border-radius: 14px; background: #0a1237; touch-action: none; }
+.iv-mandos { display: flex; gap: 2vmin; } .iv-mandos button { font-size: clamp(1.8rem, 6vmin, 3.4rem); background: #fff; border: 4px solid #7aa7e0; border-radius: 16px; padding: .1em .45em; box-shadow: 0 5px 0 #6f95d8; touch-action: none; user-select: none; }

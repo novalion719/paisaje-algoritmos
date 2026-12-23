@@ -1,0 +1,99 @@
+/* Robots obreros: nacen en el edificio de los "3 robots", dan una vuelta por la pista de rutinas, van a los cultivos del edificio "Robot",
+   recogen una fruta y la llevan a la caja del edificio. Con la caja llena sale el carro de frutas (lo maneja carros.js) y reparte a los
+   6 edificios y a la torre. Los robots blancos son máximo 3. Comienzan cuando los carros ya están reparados.
+   Medidas en píxeles de la imagen de fondo (1344 x 756). */
+(function () {
+  'use strict';
+  var AN = 1344, AL = 756, ELEV = Math.sin(50 * Math.PI / 180), VEL = 52, N_OBREROS = 3, POR_CAJA = 6, CAJAS_TORRE = 12;
+  // puerta del edificio -> pista de rutinas (asfalto sinuoso) -> calle de los cultivos -> campo
+  var PISTA = [[1035, 556], [1022, 578], [1019, 599], [1054, 616], [1076, 633], [1081, 659], [1105, 680], [1140, 688], [1181, 689], [1237, 680], [1271, 669], [1297, 657], [1312, 640], [1316, 621], [1314, 602], [1299, 590], [1280, 581], [1273, 566], [1261, 538], [1271, 526], [1288, 509], [1305, 492], [1318, 481], [1319, 468], [1309, 455], [1292, 451], [1268, 452], [1237, 455], [1212, 459], [1199, 450], [1150, 426], [1152, 411], [1153, 399], [1155, 385], [1161, 378]];
+  // atajo de ida y vuelta entre el campo y la puerta (por la calle este-oeste y el costado de la plaza)
+  var ATAJO = [[1161, 378], [1155, 398], [1100, 406], [1010, 410], [988, 450], [976, 500], [990, 540], [1035, 556]];
+  var CAJA = { x: 1150, y: 556 };
+  var FRUTAS = ['🍅', '🥕', '🌽', '🍎'];
+  var capa = null, fx = null, ciudad = null, caja = null, cajaN = 0, obreros = [], activo = false, reloj = 0, repartoEnCurso = false, spawnT = 0, creados = 0;
+  function $(s) { return document.querySelector(s); }
+  function H() { return Almacen.estado.historia; }
+  function cfg() { return Almacen.estado.config; }
+  function pct(v, t) { return (v / t * 100) + '%'; }
+  function frameDe(dx, dy) { var ang = Math.atan2(-dy / ELEV, dx) * 180 / Math.PI; return Math.round(((ang % 360) + 360) % 360 / 15) % 24; }
+  function inv(r) { return r.slice().reverse(); }
+
+  function crearCaja() {
+    caja = document.createElement('div'); caja.className = 'caja-reparto'; caja.style.left = pct(CAJA.x, AN); caja.style.top = pct(CAJA.y, AL);
+    caja.innerHTML = '<img alt="" src="assets/ciudad/obs-caja.webp"><span class="pila"></span><b></b>'; caja.setAttribute('aria-label', 'Caja de frutas del taller'); capa.appendChild(caja);
+    pintarCaja();
+  }
+  function pintarCaja() { if (!caja) return; caja.querySelector('b').textContent = cajaN + '/' + POR_CAJA; caja.querySelector('.pila').textContent = cajaN ? FRUTAS.slice(0, Math.min(4, 1 + Math.floor(cajaN / 3))).join('') : ''; caja.hidden = !activo; }
+
+  function crearObrero(i) {
+    var el = document.createElement('div'); el.className = 'rob-obj obrero'; el.style.backgroundImage = 'url(assets/ciudad/robot-blanco.webp)'; el.setAttribute('aria-hidden', 'true'); el.style.opacity = 0;
+    capa.appendChild(el);
+    var w = { i: i, el: el, x: PISTA[0][0], y: PISTA[0][1], hd: { x: 0, y: 1 }, lx: 0, ly: 0, frame: -1, est: 'sale', ruta: PISTA.slice(1), r: 0, t: 0, carga: false, primera: true, spr: 'blanco' };
+    ponerFrame(w, frameDe(0, 1)); pos(w, 0); obreros.push(w); creados++;
+    setTimeout(function () { el.style.transition = 'opacity .8s'; el.style.opacity = 1; }, 30);
+    return w;
+  }
+  function ponerFrame(w, f) { if (w.frame !== f) { w.frame = f; w.el.style.backgroundPosition = (f / 23 * 100) + '% 0'; } }
+  function sprite(w, carga) { var s = carga ? 'blanco-fruta' : 'blanco'; if (w.spr !== s) { w.spr = s; w.el.style.backgroundImage = 'url(assets/ciudad/robot-' + s + '.webp)'; } }
+  function pos(w, dt) {
+    var tx = -w.hd.y * 6, ty = w.hd.x * 5;
+    if (!dt) { w.lx = tx; w.ly = ty; } else { w.lx += (tx - w.lx) * Math.min(1, dt * 5); w.ly += (ty - w.ly) * Math.min(1, dt * 5); }
+    w.px = w.x + w.lx; w.py = w.y + w.ly; w.el.style.left = pct(w.px, AN); w.el.style.top = pct(w.py, AL);
+  }
+  function avanza(w, dt) {
+    var m = VEL * dt;
+    while (m > 0 && w.r < w.ruta.length) {
+      var p = w.ruta[w.r], dx = p[0] - w.x, dy = p[1] - w.y, d = Math.hypot(dx, dy);
+      if (d <= m) { w.x = p[0]; w.y = p[1]; w.r++; m -= d; if (d > 0.01) { w.hd = { x: dx / d, y: dy / d }; } }
+      else { w.x += dx / d * m; w.y += dy / d * m; w.hd = { x: dx / d, y: dy / d }; m = 0; }
+    }
+    ponerFrame(w, frameDe(w.hd.x, w.hd.y)); pos(w, dt);
+    return w.r >= w.ruta.length;
+  }
+  function fruta(x, y, em) {
+    var s = document.createElement('span'); s.className = 'fruta-sube'; s.textContent = em; s.style.left = pct(x, AN); s.style.top = pct(y, AL); capa.appendChild(s); setTimeout(function () { s.remove(); }, 1500);
+  }
+  function paso(dt) {
+    if (!activo || H().objetos === false) return;
+    reloj += dt;
+    if (obreros.length < N_OBREROS) { spawnT -= dt; if (spawnT <= 0) { crearObrero(obreros.length); spawnT = 7; } }
+    obreros.forEach(function (w) {
+      if (w.est === 'sale' || w.est === 'ida' || w.est === 'vuelta') {
+        if (avanza(w, dt)) {
+          if (w.est === 'vuelta') { w.est = 'deja'; w.t = 0; } else { w.est = 'cosecha'; w.t = 0; }
+        }
+      } else if (w.est === 'cosecha') {
+        w.t += dt; w.el.style.translate = '0 ' + (Math.sin(w.t * 9) * 1.2) + 'px';
+        if (w.t > 2.4) {
+          w.el.style.translate = ''; w.carga = true; sprite(w, true); fruta(w.px, w.py - 22, FRUTAS[Math.floor(Math.random() * FRUTAS.length)]); Sonidos.efecto('planta', cfg());
+          w.ruta = ATAJO.slice(1); w.r = 0; w.est = 'vuelta';
+        }
+      } else if (w.est === 'deja') {
+        w.t += dt;
+        if (w.t > 0.5 && w.carga && cajaN < POR_CAJA) {
+          w.carga = false; sprite(w, false); cajaN++; pintarCaja(); fruta(CAJA.x, CAJA.y - 16, '🍎'); Sonidos.efecto('semilla', cfg());
+          if (cajaN >= POR_CAJA && !repartoEnCurso) llamarReparto();
+        }
+        if (w.t > 1 && !w.carga) { w.ruta = inv(ATAJO).slice(1); w.r = 0; w.est = 'ida'; }
+      }
+    });
+  }
+  function llamarReparto() {
+    if (!window.Carros || !Carros.llamarReparto) return;
+    if (H().cajasTorre >= CAJAS_TORRE) return;
+    repartoEnCurso = true; cajaN = 0; pintarCaja();
+    fx.melo('¡La caja de frutas está llena! Sale el carro de frutas a repartir a los edificios y a la torre.');
+    Carros.llamarReparto();
+  }
+
+  window.Obreros = {
+    iniciar: function () { ciudad = $('#ciudad'); capa = $('#carrosCapa'); fx = Retos.fx; crearCaja(); window.__obreros = { lista: function () { return obreros; }, caja: function () { return cajaN; }, paso: paso, activo: function () { return activo; } }; },
+    // los carros están reparados: comienza la ciudad viva
+    activar: function () { if (activo) return; activo = true; spawnT = 2; var h = H(); h.cajasTorre = h.cajasTorre || 0; pintarCaja(); },
+    paso: paso,
+    repartoTerminado: function () { repartoEnCurso = false; var h = H(); if ((h.cajasTorre || 0) >= CAJAS_TORRE && !h.abundancia) { h.abundancia = true; Almacen.guardar(); fx.completar && fx.melo('¡La torre quedó rodeada de cajas de fruta! La ciudad vive de la cosecha de los robots.'); if (window.Ciudad) Ciudad.actualizar(); } },
+    limpiar: function () { obreros.forEach(function (w) { w.el.remove(); }); obreros = []; creados = 0; activo = false; repartoEnCurso = false; cajaN = 0; pintarCaja(); },
+    cajas: function () { return cajaN; }
+  };
+})();

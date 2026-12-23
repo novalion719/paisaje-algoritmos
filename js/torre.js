@@ -28,7 +28,7 @@
   function cfg() { return Almacen.estado.config; }
   function pct(v, t) { return (v / t * 100) + '%'; }
   function cuidado() { return !!(Almacen.estado.retos.cielo && Almacen.estado.retos.siembra); }
-  function lista() { var h = H(); return h.energizados.length >= 6 && !enFinal && h.corrupcion !== 'critica' && h.corrupcion !== 'curso'; }
+  function lista() { var h = H(); return (h.energizados.length >= 6 || Almacen.hechas() >= 3) && !enFinal && h.corrupcion !== 'critica' && h.corrupcion !== 'curso'; }
   function enBase() { var a = Math.random() * 6.2832; return [BASE.x + BASE.rx * Math.cos(a), BASE.y + BASE.ry * Math.sin(a)]; }
 
   /* ---------- carga de la torre con el ratón ---------- */
@@ -57,7 +57,37 @@
     fx.rayoGrueso(CRISTAL_X + (Math.random() - 0.5) * 120, -30, CRISTAL_X, CRISTAL_Y + 10, c);
     setTimeout(function () { fx.rayoGrueso(CRISTAL_X, CRISTAL_Y + 10, BASE.x + (Math.random() - 0.5) * 120, BASE.y, c); }, 90);
     fx.destello(neg ? '#ff7a7a' : '#ffffff', 420); fx.temblor(450); Sonidos.efecto('pulso', cfg());
-    if (cuidado()) setTimeout(finalBueno, 350); else setTimeout(corromper, 350);
+    setTimeout(tomarEstrellas, 350);
+  }
+
+  /* ---------- estrellas de la torre ----------
+     Con 3 niveles terminados la torre regala estrellas a los niveles que faltan (+1 a cada uno por toma). Cada toma cuesta un objetivo del cielo y
+     la tierra. Con ambos logros se pueden tomar 3 veces (la 4.ª corrompe); sin ellos, 2 veces (la 3.ª corrompe). */
+  function tomarEstrellas() {
+    var h = H(), est = Almacen.estado;
+    if (!h.tomas) h.capacidad = (est.retos.cielo && est.retos.siembra) ? 3 : 2;
+    var cap = h.capacidad || 2;
+    if (h.tomas >= cap) { corromper(); return; }          // abusar de la torre la corrompe
+    h.tomas++;
+    var ids = Almacen.IDS_TODAS.slice().sort(function (a, b) { var A = est.actividades[a], B = est.actividades[b]; return (A.hecha ? 1 : 0) - (B.hecha ? 1 : 0) || A.estrellas - B.estrellas; }).slice(0, 3);
+    ids.forEach(function (id, k) {
+      var a = est.actividades[id]; a.estrellas = Math.min(Almacen.MAX_ESTRELLAS, a.estrellas + 1);
+      var p = EDIF_TOP[id]; setTimeout(function () { fx.rayo(CRISTAL_X, CRISTAL_Y + 20, p[0], p[1] + 40, '#ffe680'); fx.estallido(p[0], p[1] + 30, '#ffe680', 26); estrellaFlota(p[0], p[1] + 20); }, 250 + k * 260);
+    });
+    // cada estrella cuesta un objetivo del cielo y de la tierra
+    var perdidoCielo = est.hallazgos.cielo.length ? est.hallazgos.cielo.shift() : null;
+    if (perdidoCielo && window.Retos && Retos.recuperarCielo) Retos.recuperarCielo(perdidoCielo);
+    if (est.retos.cielo && est.hallazgos.cielo.length < 3) est.retos.cielo = false;
+    if (est.retos.siembra) { est.retos.siembra = false; if (window.Cosecha && Cosecha.reabrir) Cosecha.reabrir(); }
+    est.retos.energia = est.retos.energia;
+    Almacen.guardar(); Sonidos.efecto('carga', cfg()); fx.destello('#fff6c0', 600);
+    if (window.Retos) Retos.actualizar(); if (window.Ciudad) Ciudad.actualizar();
+    var quedan = cap - h.tomas;
+    fx.aviso({ icono: '⭐', titulo: 'La torre te regala estrellas', texto: 'Cada nivel que faltaba ganó 1 estrella. Pero cada estrella cuesta un logro del cielo y de la tierra' + (quedan > 0 ? '. Puedes tomar estrellas ' + quedan + (quedan === 1 ? ' vez más' : ' veces más') + '; después la torre se corromperá.' : '. ¡Cuidado! Si vuelves a tomar, la torre se corromperá.') });
+    estado();
+  }
+  function estrellaFlota(x, y) {
+    var s = document.createElement('span'); s.className = 'fruta-sube'; s.textContent = '⭐+1'; s.style.left = pct(x, AN); s.style.top = pct(y, AL); ($('#carrosCapa') || capa).appendChild(s); setTimeout(function () { s.remove(); }, 1500);
   }
 
   /* ---------- corrupción ---------- */
@@ -228,7 +258,7 @@
 
   /* ---------- estado visual ---------- */
   function estado() {
-    var h = H(), listaT = h.energizados.length >= 6 || h.finales.bueno || Almacen.estado.secreto;
+    var h = H(), listaT = h.energizados.length >= 6 || Almacen.hechas() >= 3 || h.finales.bueno || Almacen.estado.secreto;
     var visible = (listaT && !h.torreRota) || h.corrupcion || enFinal;
     if (!enFinal && !h.corrupcion) cristalCaido = false;
     cristal.style.display = !cristalCaido && ((visible && !cristal.classList.contains('cae')) || enFinal) ? '' : 'none';
@@ -238,7 +268,7 @@
     peligro.hidden = h.corrupcion !== 'critica' || enFinal;
     banner.hidden = h.corrupcion !== 'curso';
     ciudad.classList.toggle('corrupta', !!h.corrupcion);
-    ciudad.classList.toggle('torre-lista', !!(h.energizados.length >= 6 && !h.torreRota && !h.corrupcion));
+    ciudad.classList.toggle('torre-lista', !!((h.energizados.length >= 6 || Almacen.hechas() >= 3) && !h.torreRota && !h.corrupcion));
     ciudad.classList.toggle('con-corona', !!h.finales.bueno);
     plantarPremios(false);
     if (window.Meteoros) Meteoros.restaurar();

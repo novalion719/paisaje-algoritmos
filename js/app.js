@@ -29,7 +29,7 @@
 
   function $(sel) { return document.querySelector(sel); }
   // El juego secreto se abre desde el núcleo; no es una actividad ni puntúa
-  var SECRETO = { id: 'serpiente', titulo: 'La serpiente', icono: '🐍', tipo: 'voluntaria', bloom: '', inteligencia: 'Juego secreto' };
+  var SECRETO = { id: 'invasores', titulo: 'Invasores de cristal', icono: '👾', tipo: 'voluntaria', bloom: '', inteligencia: 'Juego secreto' };
   var CORTOS = { piano: 'Piano', receta: 'Receta', robot: 'Robot', arbol: 'Huerto', robots: '3 robots', libro: 'Libro' };
   function porId(id) { return id === SECRETO.id ? SECRETO : ACTIVIDADES.filter(function (a) { return a.id === id; })[0]; }
   function cfg() { return Almacen.estado.config; }
@@ -266,7 +266,7 @@
     });
     Ciudad.actualizar();
     if (window.Retos) Retos.actualizar();
-    if (window.Carros) Carros.actualizar();
+    if (window.Carros) Carros.actualizar(); if (window.Apoc) Apoc.actualizar();
     if (window.Torre) Torre.actualizar();
     if (window.Aves) Aves.actualizar();
     $('#meloAlgo').innerHTML = Marco.mascotaSVG(Almacen.obligatoriasHechas() >= Almacen.IDS_OBLIGATORIAS.length ? 'feliz' : 'normal');
@@ -376,7 +376,7 @@
     Retos.iniciar({ melo: meloAlgo });
     Cosecha.iniciar();
     Meteoros.iniciar();
-    Carros.iniciar({ melo: meloAlgo });
+    Obreros.iniciar(); Carros.iniciar({ melo: meloAlgo }); Bomba.iniciar(); Apoc.preparar();
     Torre.iniciar({ melo: meloAlgo });
     Explosion.iniciar();
     Aves.iniciar();
