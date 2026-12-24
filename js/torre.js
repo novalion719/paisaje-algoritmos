@@ -19,7 +19,7 @@
   var BASE = { x: 672, y: 436, rx: 112, ry: 40 }, ALTO = 300;       // base de la torre y altura hasta el cristal
   var EDIF_TOP = { piano: [270, 120], receta: [525, 520], robot: [1065, 112], arbol: [817, 520], robots: [1075, 335], libro: [270, 375] };
   var SITIOS_CIELO = [[420, 70], [900, 62], [1180, 96], [660, 40]], SITIOS_CAMPO = [[1232, 236], [1276, 312], [1214, 374]];
-  var ARBOLES = [[440, 205], [505, 150], [855, 200], [790, 150], [120, 470], [92, 565], [150, 690], [905, 705], [1250, 650], [1290, 470]];
+  var ARBOLES = Zonas.get('arboles');   // lugares marcados en el editor
   var ADORNOS = ['🌳', '🌷', '🌲', '🌼', '🌳', '🌸', '🌳', '🌻', '🌲', '🌷'];
   var vort = [], porFeCorr = false, feAltaT = 0, vivaT = 0, esperanzaOn = false, calma = false, frenesi = 0, bannerS = -1, vuelos = [], clav = [], clavT = 0, frenT = 0, tregua = 0;
   // tiempo máximo (s) para reparar la corrupción antes de que el cristal caiga solo: más largo si la ciudad está bien cuidada
@@ -298,7 +298,7 @@
   function plantarPremios(animado) {
     var n = Math.min(ARBOLES.length, H().premios);
     for (var i = plantados.length; i < n; i++) {
-      var e = document.createElement('div'); e.className = 'premio-planta' + (animado && i === n - 1 ? ' nace' : ''); e.textContent = ADORNOS[i]; e.style.left = pct(ARBOLES[i][0], AN); e.style.top = pct(ARBOLES[i][1], AL);
+      var e = document.createElement('div'); e.className = 'premio-planta' + (animado && i === n - 1 ? ' nace' : ''); e.textContent = ADORNOS[i % ADORNOS.length]; e.style.left = pct(ARBOLES[i][0], AN); e.style.top = pct(ARBOLES[i][1], AL);
       capa.appendChild(e); plantados.push(e);
       if (animado && i === n - 1) { fx.estallido(ARBOLES[i][0], ARBOLES[i][1], '#9dff8a', 26); Sonidos.efecto('planta', cfg()); fx.melo('¡Premio! Creció una planta nueva en el mapa.'); }
     }
@@ -347,7 +347,7 @@
       var c = h.craterXY || [543, 192];
       cartel = document.createElement('img'); cartel.className = 'cartel-paz nace'; cartel.alt = 'Cartel: Nunca más'; cartel.src = 'assets/ciudad/cartel-paz.webp';
       cartel.style.left = pct(c[0] + 128, AN); cartel.style.top = pct(c[1] + 62, AL); ciudad.appendChild(cartel);
-      Sonidos.efecto('planta', cfg()); fx.melo('Apareció un cartel: "Nunca más". Así se cuida la tierra.');
+      Almacen.finalVisto('nunca'); if (window.Apoc) Apoc.finales(); Sonidos.efecto('planta', cfg()); fx.melo('Apareció un cartel: "Nunca más". Así se cuida la tierra.');
     }
     if (p >= 1) { crater.style.opacity = '0'; }
   }
@@ -365,7 +365,6 @@
     banner.hidden = !h.corrupcion || enFinal;
     ciudad.classList.toggle('corrupta', !!h.corrupcion);
     ciudad.classList.toggle('torre-lista', !!((h.energizados.length >= 6 || Almacen.hechas() >= 3) && !h.torreRota && !h.corrupcion));
-    ciudad.classList.toggle('con-corona', !!h.finales.bueno);
     ciudad.classList.toggle('luz-viva', esp && !esperanzaOn);
     plantarPremios(false);
     if (window.Meteoros) Meteoros.restaurar();
@@ -476,7 +475,7 @@
     // torre en luz viva: sin cristal, la luz sube desde cada edificio hasta lo alto de la torre
     if (viva() && !esperanzaOn && anim && !enFinal) {
       vivaT -= dt; if (vivaT <= 0) {
-        vivaT = 1.1 / (window.Rend ? Rend.k : 1) + Math.random() * 0.9; var ids3 = Object.keys(EDIF_TOP), pv = EDIF_TOP[ids3[Math.floor(Math.random() * ids3.length)]];
+        vivaT = 6 + Math.random() * 13; var ids3 = Object.keys(EDIF_TOP), pv = EDIF_TOP[ids3[Math.floor(Math.random() * ids3.length)]];
         fx.rayo(pv[0], pv[1] + 20, CRISTAL_X + (Math.random() - 0.5) * 18, CRISTAL_Y + 80, Math.random() < 0.5 ? '#fff2a0' : '#9fe8ff');
         var pb3 = enBase(); fx.particula(pb3[0], pb3[1], (Math.random() - 0.5) * 12, -60 - Math.random() * 60, '#fff6c0', 2.4, 1.2 + Math.random() * 1.6);
       }

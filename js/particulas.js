@@ -51,18 +51,18 @@
     var s = sitios[id]; if (!s || parts.length >= LIMITE) return;
     var abajo = s.cy + 0.23 * s.w, alto = s.w * 0.95;
     var p = {
-      color: e.color, v: Math.random() < 0.35 ? 0.45 : 0,
+      color: e.color, v: Math.random() < 0.5 ? 0.6 : 0.25,
       x0: s.cx + (Math.random() - 0.5) * s.w * 0.8,
       y: abajo - Math.random() * alto * 0.55,
       vy: -(14 + Math.random() * 32), vx: 0,
       amp: 4 + Math.random() * 12, fr: 0.7 + Math.random() * 1.6, fase: Math.random() * 6.28,
-      vida: 2.4 + Math.random() * 2, edad: 0, r: 0.9 + Math.pow(Math.random(), 2.2) * 3.2
+      vida: 2.4 + Math.random() * 2, edad: 0, r: 0.45 + Math.pow(Math.random(), 2.2) * 1.6
     };
     p.x = p.x0;
     if (rafaga) {
       var a = Math.random() * 6.28, rap = 50 + Math.random() * 130;
       p.x0 = s.cx + (Math.random() - 0.5) * s.w * 0.4; p.x = p.x0; p.y = abajo - alto * (0.2 + Math.random() * 0.4);
-      p.vx = Math.cos(a) * rap; p.vy = Math.sin(a) * rap - 40; p.amp = 0; p.vida = 1.1 + Math.random() * 1.3; p.r += 0.5;
+      p.vx = Math.cos(a) * rap; p.vy = Math.sin(a) * rap - 40; p.amp = 0; p.vida = 1.1 + Math.random() * 1.3; p.r += 0.25;
     }
     parts.push(p);
   }
@@ -105,7 +105,7 @@
       var f = p.edad / p.vida;
       var a = Math.min(1, p.edad / 0.35) * Math.pow(1 - f, 1.3) * (0.78 + 0.22 * Math.sin(p.edad * 9 + p.fase));
       var d = p.r * 4.6 * (1 - 0.3 * f) * escala;
-      cx.globalAlpha = a;
+      cx.globalAlpha = Math.min(1, a * 1.5);   // pequeñas pero más luminosas
       cx.drawImage(sprite(p.color, p.v), x * escala - d / 2, p.y * escala - d / 2, d, d);
       vivas.push(p);
     }

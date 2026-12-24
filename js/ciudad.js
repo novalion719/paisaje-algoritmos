@@ -119,7 +119,7 @@
   function marcar(id) { var v = Almacen.estado.vistas; if (!v[id]) { v[id] = true; Almacen.guardar(); } }
   function entrar(id) {
     if (cineActiva) return;
-    if ((Almacen.estado.historia.destruidos || []).indexOf(id) >= 0) { app.melo('Este edificio quedó destruido. Conserva sus estrellas, pero ya no se puede entrar.'); Sonidos.efecto('error', Almacen.estado.config); return; }
+    if ((Almacen.estado.historia.destruidos || []).indexOf(id) >= 0) { app.melo('Este edificio quedó destruido: perdió sus estrellas y su cristal. Los robots reparadores pueden levantarlo' + (window.Mina && !Mina.M().agotada ? ', o puedes traerle un cristal de la mina.' : '.')); Sonidos.efecto('error', Almacen.estado.config); return; }
     if (Almacen.estado.vistas[id] || !animar() || window.__rapido) {
       marcar(id); Sonidos.edificio(id, false, Almacen.estado.config); app.abrir(id); return;
     }

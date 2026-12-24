@@ -6,9 +6,19 @@
   'use strict';
   var AN = 1344, AL = 756, ELEV = Math.sin(50 * Math.PI / 180), VEL = 52, N_OBREROS = 3, POR_CAJA = 6, CAJAS_TORRE = 12;
   // puerta del edificio -> pista de rutinas (asfalto sinuoso) -> calle de los cultivos -> campo
-  var PISTA = Zonas.get('obrerosPista');   // editable con el editor de zonas ✏️
-  // atajo de ida y vuelta entre el campo y la puerta (por la calle este-oeste y el costado de la plaza)
-  var ATAJO = Zonas.get('obrerosAtajo');
+  // red de caminos del editor: 'p' = puerta del Taller, 'c' = entradas al campo. Los robots pueden usar cualquier camino dibujado.
+  var RED = Zonas.get('redRobots');
+  function tipo(t) { var v = []; RED.n.forEach(function (q, i) { if (q[2] === t) v.push(i); }); return v; }
+  var PTA = tipo('p')[0] || 0, CAMPOS_R = tipo('c'); if (!CAMPOS_R.length) CAMPOS_R = [RED.n.length - 1];
+  function pts(c) { return (c || []).map(function (i) { return [RED.n[i][0], RED.n[i][1]]; }); }
+  function largo(P) { var d = 0; for (var i = 1; i < P.length; i++) d += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); return P.length ? d : 1e9; }
+  // caminos de la puerta a cada entrada del campo, del más corto al más largo
+  var CAMINOS = CAMPOS_R.map(function (i) { return pts(Zonas.camino(RED, PTA, i)); }).filter(function (P) { return P.length > 1; }).sort(function (a, b) { return largo(a) - largo(b); });
+  if (!CAMINOS.length) CAMINOS = [pts([PTA]).concat(pts([CAMPOS_R[0]]))];
+  var PISTA = CAMINOS[CAMINOS.length - 1];
+  // paseo: de la puerta a un punto cualquiera de la red y de ahí al campo
+  function paseo() { var m = Math.floor(Math.random() * RED.n.length), f = CAMPOS_R[Math.floor(Math.random() * CAMPOS_R.length)], a = Zonas.camino(RED, PTA, m), b = Zonas.camino(RED, m, f); return a && b ? pts(a.concat(b.slice(1))) : PISTA; }
+  function vuelta(w) { var m = null, md = 1e9; CAMINOS.forEach(function (P) { var f = P[P.length - 1], d = Math.hypot(f[0] - w.x, f[1] - w.y); if (d < md) { md = d; m = P; } }); return inv(m); }
   var CAJA = Zonas.get('obrerosCaja');
   var FRUTAS = ['🍅', '🥕', '🌽', '🍎'];
   var capa = null, fx = null, ciudad = null, caja = null, cajaN = 0, obreros = [], activo = false, reloj = 0, repartoEnCurso = false, spawnT = 0, creados = 0;
@@ -77,7 +87,7 @@
         w.t += dt; w.el.style.translate = '0 ' + (Math.sin(w.t * 9) * 1.2) + 'px';
         if (w.t > 2.4) {
           w.el.style.translate = ''; var tipo = window.Cosecha && Cosecha.cosechar(w.obj); w.obj = null;
-          if (tipo) { w.carga = true; sprite(w, true); fruta(w.px, w.py - 22, { tomate: '🍅', zanahoria: '🥕', maiz: '🌽' }[tipo] || '🍎'); Sonidos.efecto('planta', cfg()); w.ruta = [ATAJO[0]].concat(ATAJO.slice(1)); w.r = 0; w.est = 'vuelta'; }
+          if (tipo) { w.carga = true; sprite(w, true); fruta(w.px, w.py - 22, { tomate: '🍅', zanahoria: '🥕', maiz: '🌽' }[tipo] || '🍎'); Sonidos.efecto('planta', cfg()); w.ruta = vuelta(w); w.r = 0; w.est = 'vuelta'; }
           else { w.est = 'busca'; w.t = 0; }   // era una planta podrida: la limpió y sigue buscando
         }
       } else if (w.est === 'deja') {
@@ -86,7 +96,7 @@
           w.carga = false; sprite(w, false); cajaN++; pintarCaja(); fruta(CAJA.x, CAJA.y - 16, '🍎'); Sonidos.efecto('semilla', cfg());
           if (cajaN >= POR_CAJA && !repartoEnCurso) llamarReparto();
         }
-        if (w.t > 1 && !w.carga) { w.ruta = inv(ATAJO).slice(1); w.r = 0; w.est = 'ida'; }
+        if (w.t > 1 && !w.carga) { w.ruta = (Math.random() < 0.25 ? paseo() : CAMINOS[0]).slice(1); w.r = 0; w.est = 'ida'; }
       }
     });
   }

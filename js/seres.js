@@ -6,7 +6,7 @@
   var AN = 1344, AL = 756;
   var DEF = {
     piano:  { emo: ['♪', '♫', '♬'], color: '#7ff5ff', sube: 70, vida: 3200 },
-    receta: { emo: ['🏮'], color: '#ffb347', sube: 90, vida: 5200 }
+    receta: { farol: true }
   };
   var capa = null, ciudad = null, vivos = {}, drones = {}, t = 0;
   function H() { return Almacen.estado.historia; }
@@ -17,8 +17,22 @@
     var e = window.Energia ? Energia.valor(id) : undefined; return e === undefined ? true : e > 0;   // un edificio apagado (energía 0) no crea nada
   }
   function nivel(id) { var s = est(id); return puede(id) ? (s >= 5 ? 2 : (s >= 3 ? 1 : 0)) : 0; }
+  /* Faroles de papel: suben desde Cultura, se los lleva el viento por toda la ciudad y alumbran la noche por donde pasan. */
+  var faroles = [], viento = 1;
+  function soltarFarol(p) {
+    var col = ['rojo', 'ambar', 'ambar', 'rosa'][Math.floor(Math.random() * 4)], el = document.createElement('span'); el.className = 'ser-farol ' + col; el.innerHTML = '<i></i><img alt="" src="assets/ciudad/farol-' + col + '.webp">'; capa.appendChild(el);
+    vivos.receta = (vivos.receta || 0) + 1; if (Math.random() < 0.4) viento = -viento;
+    faroles.push({ el: el, x: p.cx + (Math.random() - 0.5) * p.w * 0.5, y: p.cy - p.w * 0.35, alto: 130 + Math.random() * 330, vx: viento * (7 + Math.random() * 13), f: Math.random() * 6.28, t: 0, vida: 34 + Math.random() * 22, tam: 0.75 + Math.random() * 0.45 });
+  }
+  function moverFaroles(dt) {
+    faroles = faroles.filter(function (q) {
+      q.t += dt; q.y += (q.alto - q.y) * dt * 0.07 + Math.sin(q.t * 0.7 + q.f) * 2.2 * dt; q.x += (q.vx * Math.min(1, q.t / 7) + Math.sin(q.t * 0.45 + q.f) * 9) * dt;
+      var o = Math.min(1, q.t / 2.5, (q.vida - q.t) / 5); if (o <= 0 || q.x < -40 || q.x > AN + 40) { q.el.remove(); vivos.receta = Math.max(0, (vivos.receta || 1) - 1); return false; }
+      q.el.style.left = (q.x / AN * 100) + '%'; q.el.style.top = (q.y / AL * 100) + '%'; q.el.style.opacity = o.toFixed(2); q.el.style.transform = 'scale(' + q.tam + ') rotate(' + (Math.sin(q.t * 1.1 + q.f) * 7).toFixed(1) + 'deg)'; q.el.firstChild.style.opacity = (0.82 + 0.18 * Math.sin(q.t * 6 + q.f) * Math.sin(q.t * 2.3)).toFixed(2); return true;
+    });
+  }
   function flota(id) {
-    var d = DEF[id], p = sitio(id); if (!p) return;
+    var d = DEF[id], p = sitio(id); if (!p) return; if (d.farol) { soltarFarol(p); return; }
     var el = document.createElement('span'); el.className = 'ser-flota'; el.textContent = d.emo[Math.floor(Math.random() * d.emo.length)]; el.style.color = d.color;
     el.style.left = ((p.cx + (Math.random() - 0.5) * p.w * 0.7) / AN * 100) + '%'; el.style.top = ((p.cy - p.w * (0.2 + Math.random() * 0.25)) / AL * 100) + '%';
     capa.appendChild(el); vivos[id] = (vivos[id] || 0) + 1;
@@ -40,18 +54,20 @@
   function ajustarDrones() {
     var nv = nivel('robot'), n = nv === 0 ? 0 : (nv === 2 ? 2 : 1); if (!ronda) construirRonda();
     while ((drones.n || 0) < n) {
-      var el = document.createElement('span'); el.className = 'ser-dron'; el.innerHTML = '<i class="dron-luz"></i><b>🚁</b>'; capa.appendChild(el);
+      var el = document.createElement('span'); el.className = 'ser-dron'; el.innerHTML = '<i class="dron-luz"></i><b></b>'; capa.appendChild(el);
       var k = drones.n || 0; el.__dron = { s0: k * rondaLen / 2 + Math.random() * 100, t0: performance.now(), gx: 0, gy: 0 };
       (drones.lista = drones.lista || []).push(el); drones.n = (drones.n || 0) + 1;
     }
     while ((drones.n || 0) > n) { var e2 = drones.lista.pop(); e2.remove(); drones.n--; }
   }
+  var ultF = 0;
   function frameDrones(now) {
-    requestAnimationFrame(frameDrones);
+    requestAnimationFrame(frameDrones); var dt = Math.min(0.1, (now - ultF) / 1000 || 0); ultF = now; if (faroles.length) { var pf = document.querySelector('#pantalla-algoritmos'); if (pf && !pf.hidden) moverFaroles(dt); }
     if (!drones.lista || !drones.lista.length || !ronda) return;
     var pa = document.querySelector('#pantalla-algoritmos'); if (!pa || pa.hidden) return;
     drones.lista.forEach(function (el) {
-      var d = el.__dron, p = puntoRonda(d.s0 + (now - d.t0) / 1000 * VEL_DRON); d.gx = p[0]; d.gy = p[1];
+      var d = el.__dron, s = d.s0 + (now - d.t0) / 1000 * VEL_DRON, p = puntoRonda(s), q = puntoRonda(s + 16); d.gx = p[0]; d.gy = p[1];
+      var an = ((Math.atan2(-(q[1] - p[1]) / 0.766, q[0] - p[0]) * 180 / Math.PI) + 360) % 360, fr = Math.round(an / 7.5) % 48; if (d.fr !== fr) { d.fr = fr; el.lastChild.style.backgroundPosition = (fr / 47 * 100) + '% 0'; }
       el.style.left = (p[0] / AN * 100) + '%'; el.style.top = ((p[1] - 36 + Math.sin(now / 420 + d.s0) * 3) / AL * 100) + '%';
     });
   }
@@ -85,7 +101,7 @@
     var k = window.Rend ? Rend.k : 1;
     Object.keys(DEF).forEach(function (id) {
       var n = nivel(id); if (!n) return;
-      var tope = n === 2 ? 4 : 2, prob = (n === 2 ? 0.55 : 0.25) * k;
+      var fa = DEF[id].farol, tope = fa ? (n === 2 ? 8 : 4) : (n === 2 ? 4 : 2), prob = (fa ? (n === 2 ? 0.3 : 0.14) : (n === 2 ? 0.55 : 0.25)) * k;
       if ((vivos[id] || 0) < tope && Math.random() < prob) flota(id);
     });
     ajustarDrones();

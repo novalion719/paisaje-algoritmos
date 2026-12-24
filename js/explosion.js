@@ -117,7 +117,9 @@
     // trocitos de vidrio que se desprenden alrededor del impacto
     var ix = (cx0 === undefined ? 0.5 : cx0) * vW, iy = (cy0 === undefined ? 0.5 : cy0) * vH;
     fragm = [];
-    for (var f = 0, nf = window.Rend ? Rend.n(46) : 46; f < nf; f++) { var ang = Math.random() * 6.2832, r = Math.random() * 260; fragm.push({ x: ix + Math.cos(ang) * r, y: iy + Math.sin(ang) * r * 0.7, vx: Math.cos(ang) * (20 + Math.random() * 70), vy: -30 + Math.sin(ang) * 40 + Math.random() * 30, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 9, s: 3 + Math.random() * 9, edad: 0, ret: Math.random() * 0.7, k: Math.random() }); }
+    for (var f = 0, nf = window.Rend ? Rend.n(170) : 170; f < nf; f++) { var ang = Math.random() * 6.2832, lejos = Math.random(), r = lejos * vW * 0.55, fz = 260 + Math.random() * 760, s0 = 3 + Math.pow(Math.random(), 2) * 22, pz = []; for (var q = 0, nq = 3 + Math.floor(Math.random() * 3); q < nq; q++) { var aq = (q + Math.random() * 0.7) / nq * 6.2832, rq = 0.5 + Math.random() * 0.6; pz.push([Math.cos(aq) * rq, Math.sin(aq) * rq]); }
+      // cada trozo es una placa 3D: posición y velocidad en profundidad (z) y giro en los tres ejes
+      fragm.push({ x: ix + Math.cos(ang) * r, y: iy + Math.sin(ang) * r * 0.62, z: 0, vx: Math.cos(ang) * fz, vy: Math.sin(ang) * fz * 0.7 - 160 - Math.random() * 260, vz: -140 + Math.random() * 620, rx: Math.random() * 6, ry: Math.random() * 6, rz: Math.random() * 6, wx: (Math.random() - 0.5) * 22, wy: (Math.random() - 0.5) * 22, wz: (Math.random() - 0.5) * 14, s: s0, P: pz, edad: 0, ret: lejos * 0.28 }); }
     vT0 = performance.now(); vact = true; vult = vT0; vproc = 0; requestAnimationFrame(bucleVidrio);
   }
   var vimg = null, vnW = 240, vnH = 135, vmask2 = null;
@@ -147,11 +149,16 @@
     // los trocitos de vidrio caen (capa propia que se borra en cada cuadro)
     var T = (now - vT0) / 1000;
     vfx.clearRect(0, 0, vW, vH);
-    if (T < 4.5) fragm.forEach(function (f) {
-      if (T < f.ret) return; f.edad += dt; f.vy += 520 * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.rot += f.vr * dt;
-      var al = Math.max(0, 1 - f.edad / 2.6); if (al <= 0) return;
-      vfx.save(); vfx.translate(f.x, f.y); vfx.rotate(f.rot); vfx.globalAlpha = al; var gr = vfx.createLinearGradient(-f.s, -f.s, f.s, f.s); gr.addColorStop(0, 'rgba(235,248,255,.55)'); gr.addColorStop(0.5, 'rgba(150,200,235,.25)'); gr.addColorStop(1, 'rgba(255,255,255,.5)'); vfx.fillStyle = gr; vfx.strokeStyle = 'rgba(255,255,255,.95)'; vfx.lineWidth = 1.2;
-      vfx.beginPath(); vfx.moveTo(-f.s, f.s * 0.6); vfx.lineTo(f.s * 0.2, -f.s); vfx.lineTo(f.s, f.s * 0.5); vfx.closePath(); vfx.fill(); vfx.stroke(); vfx.restore();
+    if (T < 5) fragm.forEach(function (f) {
+      if (T < f.ret) return; f.edad += dt; var roce = 1 - 0.7 * dt; f.vx *= roce; f.vy = f.vy * roce + 900 * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.z += f.vz * dt; f.rx += f.wx * dt; f.ry += f.wy * dt; f.rz += f.wz * dt;
+      var al = Math.min(1, (3.6 - f.edad) / 1.2); if (al <= 0 || f.y > vH + 60 || f.x < -60 || f.x > vW + 60) return;
+      // perspectiva: los trozos que vienen hacia la cámara crecen; las caras brillan según hacia dónde miran
+      var e = 700 / Math.max(180, 700 - f.z), cxr = Math.cos(f.rx), sxr = Math.sin(f.rx), cyr = Math.cos(f.ry), syr = Math.sin(f.ry), cz = Math.cos(f.rz), sz = Math.sin(f.rz), luz = Math.pow(Math.abs(cxr * cyr * 0.7 + sxr * 0.5 - syr * 0.3), 6), S = f.s * e;
+      function pto(q, g) { var x = q[0] * cz - q[1] * sz, y = q[0] * sz + q[1] * cz, y2 = y * cxr - g * sxr, z2 = y * sxr + g * cxr, x2 = x * cyr + z2 * syr; return [f.x + x2 * S, f.y + y2 * S]; }
+      function cara(g) { vfx.beginPath(); f.P.forEach(function (q, i) { var o = pto(q, g); if (i) vfx.lineTo(o[0], o[1]); else vfx.moveTo(o[0], o[1]); }); vfx.closePath(); }
+      vfx.globalAlpha = al; vfx.lineWidth = 0.9; cara(0.16); vfx.fillStyle = 'rgba(120,190,215,.35)'; vfx.fill(); vfx.strokeStyle = 'rgba(190,230,245,.6)'; vfx.stroke();   // canto (grosor)
+      cara(-0.16); vfx.fillStyle = 'rgba(' + Math.round(150 + 105 * luz) + ',' + Math.round(205 + 50 * luz) + ',255,' + (0.18 + 0.75 * luz).toFixed(2) + ')'; vfx.fill(); vfx.strokeStyle = 'rgba(255,255,255,.95)'; vfx.stroke();
+      vfx.globalAlpha = 1;
     });
     requestAnimationFrame(bucleVidrio);
   }

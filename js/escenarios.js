@@ -29,11 +29,14 @@
     ['Eventos aleatorios', [
       ['Que caiga una estrella fugaz', function () { Eventos.lanzar(); }]]],
     ['Bomba y apocalipsis', [
-      ['Bomba lista: 3 pruebas', function () { Almacen.demo('seis'); var h = H(); h.bomba = 'cargada'; h.pruebas = { rojo: false, azul: false, amarillo: false }; Almacen.guardar(); Carros.actualizar(); Bomba.panel(); }],
+      ['Bomba lista: 3 pruebas', function () { Almacen.demo('seis'); var h = H(); h.bomba = 'cargada'; h.pruebas = { rojo: 0, azul: 0, amarillo: 0 }; h.errores = 0; Almacen.guardar(); Carros.actualizar(); Bomba.panel(); }],
       ['Elegir: 🌱 o 💀', function () { __bomba.eleccion(); }],
       ['Final bueno épico', function () { __bomba.finalEpico(); }],
       ['Bomba descontrolada', function () { Almacen.demo('seis'); var h = H(); h.bomba = 'cargada'; Almacen.guardar(); Carros.actualizar(); Bomba.calavera(); }],
-      ['Apocalipsis: robots defectuosos', function () { H().bomba = 'explotada'; H().apoc = null; Apoc.iniciar(); }],
+      ['Robots reparadores (salen a arreglar)', function () { H().bomba = 'explotada'; H().apoc = null; if (!H().destruidos.length) H().destruidos = ['libro']; Ciudad.actualizar(); Apoc.iniciar(); }],
+      ['Llamar al robot de Ética por la bomba', function () { Almacen.demo('oro'); H().bomba = 'cargada'; H().mina.tipo = 'atomica'; H().mina.agotada = true; Almacen.guardar(); Carros.actualizar(); Etica.llamar(); }],
+      ['Destrucción del mundo (7 paisajes)', function () { if (Mundo.nivel() > 0) Mundo.ir(0, 1.5); else Mundo.destruir(); }],
+      ['Robots que fallan todos', function () { H().bomba = 'explotada'; H().apoc = null; window.__riesgoFalla = 1; Apoc.iniciar(); }],
       ['Apocalipsis: construyen la planta', function () { H().bomba = 'explotada'; H().apoc = { fase: 'construye', p: 0.2, craters: [] }; Apoc.forzar('construye'); }],
       ['Apocalipsis: salen las bombas', function () { H().bomba = 'explotada'; H().apoc = { fase: 'construye', p: 0.99, craters: [] }; Apoc.forzar('construye'); setTimeout(function () { Apoc.forzar('bombas'); }, 300); }],
       ['Fin del juego + reconstrucción', function () { Apoc.forzar('fin'); }],

@@ -29,7 +29,7 @@
       monedas: 0, premios: 0,     // alertas recogidas y plantas ganadas
       taller: { dentro: [], rep: [] },   // carros averiados dentro del taller / ya reparados
       entregas: {}, cajasTorre: 0, abundancia: false,   // cajas de fruta repartidas por el carro de frutas
-      pruebas: { rojo: false, azul: false, amarillo: false }, eleccion: null,   // desactivar la bomba y qué se eligió
+      pruebas: { rojo: 0, azul: 0, amarillo: 0 }, errores: 0, etica: null, cartel: null, eleccion: null,   // desactivar la bomba y qué se eligió
       destruidos: [], apoc: null, tomas: 0, capacidad: 0, estrellasCaidas: 0, plantas: [], entregasT: {}, torreT: [], cieloVal: 50, observatorio: 0, fallos: 0, combos: {}, energia: {}, mina: { torre: 0, carga: 0, sacados: 0, avisos: 0, agotada: false, tipo: null }, mapaBomba: null                // edificios destruidos, fase del apocalipsis y veces que se tomaron estrellas de la torre
     };
   }
@@ -109,7 +109,8 @@
         if (h.mapaBomba && typeof h.mapaBomba.v === 'number' && typeof h.mapaBomba.t === 'string') hb.mapaBomba = { t: h.mapaBomba.t, v: Math.max(0, Math.min(1, h.mapaBomba.v)) };
         if (h.energia && typeof h.energia === 'object') { hb.energia = {}; Object.keys(h.energia).forEach(function (k) { if (IDS_TODAS.indexOf(k) >= 0 && typeof h.energia[k] === 'number') hb.energia[k] = Math.max(0, Math.min(100, h.energia[k])); }); }
         ['cieloVal', 'observatorio', 'fallos', 'mejoras'].forEach(function (k) { if (typeof h[k] === 'number') hb[k] = h[k]; });
-        if (h.pruebas && typeof h.pruebas === 'object') hb.pruebas = { rojo: !!h.pruebas.rojo, azul: !!h.pruebas.azul, amarillo: !!h.pruebas.amarillo };
+        if (h.pruebas && typeof h.pruebas === 'object') ['rojo', 'azul', 'amarillo'].forEach(function (k) { var v = h.pruebas[k]; hb.pruebas[k] = v === true ? 3 : Math.max(0, Math.min(3, v | 0)); });
+        hb.errores = Math.max(0, h.errores | 0); if (h.etica === 'listo') hb.etica = 'listo'; if (Array.isArray(h.cartel) && h.cartel.length === 2) hb.cartel = h.cartel.slice();
         if (typeof h.eleccion === 'string') hb.eleccion = h.eleccion;
         if (Array.isArray(h.destruidos)) hb.destruidos = h.destruidos.filter(function (id) { return IDS_TODAS.indexOf(id) >= 0; });
         if (h.apoc && typeof h.apoc === 'object') hb.apoc = h.apoc;

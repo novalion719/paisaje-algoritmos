@@ -4,7 +4,7 @@
 #carrosLineas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none !important; }
 #carrosLineas line { stroke: #7ff5ff; stroke-width: 3; stroke-dasharray: 4 5; stroke-linecap: round; filter: drop-shadow(0 0 4px #7ff5ff); animation: ret-flujo 1.2s linear infinite; }
 .car-obj { position: absolute; translate: -50% -50%; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
-.car-obj.coche { aspect-ratio: 1; background-repeat: no-repeat; background-size: 2400% 100%; filter: drop-shadow(0 4px 3px rgba(0, 0, 0, .55)); }
+.car-obj.coche { aspect-ratio: 1; background-repeat: no-repeat; background-size: 4800% 100%; filter: drop-shadow(0 4px 3px rgba(0, 0, 0, .55)); }
 .car-obj img { display: block; width: 100%; height: auto; pointer-events: none; filter: drop-shadow(0 4px 3px rgba(0, 0, 0, .55)); }
 .car-obj.lleva { cursor: grabbing; z-index: 9; scale: 1.1; }
 .car-obj.coche.lleva { filter: drop-shadow(0 10px 6px rgba(0, 0, 0, .45)); }
@@ -30,7 +30,6 @@
 @keyframes cristal-cae { to { translate: 0 500%; rotate: 25deg; } }
 .ciudad.torre-lista #nucleo { filter: drop-shadow(0 0 calc(6px + var(--carga, 0) * 30px) rgba(127, 245, 255, .85)); }
 .ciudad.corrupta #nucleo { filter: drop-shadow(0 0 16px rgba(255, 42, 58, .9)); }
-.ciudad.con-corona #nucleo::before { content: ""; position: absolute; left: 20%; top: -34%; width: 60%; aspect-ratio: 3 / 1; border-radius: 50%; border: 4px solid #ffe680; box-shadow: 0 0 18px #ffe680, inset 0 0 14px #ffe680; pointer-events: none; animation: car-flota 3s ease-in-out infinite; }
 .torre-peligro { position: absolute; translate: -50% -50%; width: 5.6%; aspect-ratio: 1; padding: 0; border-radius: 50%; border: 4px solid #fff; background: #e0202a; color: #fff; font-size: clamp(1.2rem, 2.6vw, 2.6rem); cursor: pointer; box-shadow: 0 0 26px #ff2a3a; animation: ret-pide .45s ease-in-out infinite alternate; }
 .torre-peligro[hidden] { display: none; }
 .hist-banner { position: fixed; left: 50%; top: 1.4vmin; translate: -50% 0; z-index: 60; background: rgba(120, 10, 20, .93); border: 3px solid #ff6a6a; color: #fff; padding: .2em 1.1em; border-radius: 999px; font-weight: 900; font-size: clamp(.9rem, 2.2vmin, 1.6rem); box-shadow: 0 0 18px #ff2a3a; animation: ret-pide .8s ease-in-out infinite alternate; }
@@ -343,8 +342,6 @@
 /* fragmentos del cristal roto */
 .cristal-frag { position: absolute; z-index: 9; width: 1.1%; aspect-ratio: .6; translate: -50% -50%; background: linear-gradient(135deg, #fff, #ff6a6a 55%, #7a0a18); clip-path: polygon(50% 0, 100% 40%, 70% 100%, 20% 85%, 0 35%); filter: drop-shadow(0 0 6px #ff3a3a); pointer-events: none; }
 
-/* giro suave de los carros: segundo fotograma mezclado */
-.car-obj.coche .gx { position: absolute; inset: 0; background-image: inherit; background-size: inherit; background-repeat: no-repeat; opacity: 0; pointer-events: none; }
 
 /* ===== Final bueno: el cristal azul se agrieta y se rompe; lluvia de plata. Cristal corrupto: estalla en la base ===== */
 .fx-cr { position: absolute; translate: -50% -50%; pointer-events: none; z-index: 9; height: auto; }
@@ -375,7 +372,7 @@
 
 /* drones con luz y aviones de papel */
 .ser-dron { position: absolute; translate: -50% -50%; width: 0; height: 0; }
-.ser-dron b { position: absolute; left: 0; top: 0; translate: -50% -50%; font-weight: 400; font-size: clamp(.9rem, 1.7vw, 1.7rem); line-height: 1; filter: drop-shadow(0 0 6px #fff3b0); }
+.ser-dron b { position: absolute; left: 0; top: 0; translate: -50% -50%; width: calc(var(--mw, 1344px) * .044); aspect-ratio: 1; background: url(../assets/ciudad/dron.webp) 0 0 / 4800% 100% no-repeat; filter: drop-shadow(0 0 5px rgba(255, 243, 176, .8)); }
 .ser-dron .dron-luz { position: absolute; left: 0; top: 0; width: calc(var(--mw, 1344px) * 0.1488); aspect-ratio: 1.62; translate: -50% 20%; border-radius: 50%; background: radial-gradient(ellipse, rgba(255, 238, 170, .42) 0%, rgba(255, 238, 170, .16) 55%, transparent 72%); pointer-events: none; }
 .ser-avion { position: absolute; translate: -50% -50%; width: clamp(18px, 2.2vw, 30px); filter: drop-shadow(0 0 5px rgba(255, 240, 190, .9)); pointer-events: none; }
 .ser-avion svg { display: block; width: 100%; height: auto; }
@@ -420,3 +417,40 @@
 @keyframes est-pierde { 0%, 60% { color: #ff5a5a; scale: 1.35; } 100% { scale: 1; } }
 
 body.hay-meteoro .panel-progreso, body.hay-meteoro .panel-progreso * { pointer-events: none; }
+
+/* editor: mapa claro, botón y pasos */
+.ciudad.editando #ciuLuz { -webkit-mask-image: none !important; mask-image: none !important; opacity: 1 !important; } .ciudad.editando .ciu-marchito, .ciudad.editando .campo-arido, .ciudad.editando .ciu-destruido, .ciudad.editando .ciu-bomba { opacity: 0 !important; }
+.ciudad.editando #escena .ficha img, .ciudad.editando .nucleo { opacity: .72; }
+#btnEditor { position: fixed; right: 14px; top: 46px; z-index: 119; border: 2px solid #ffd966; border-radius: 999px; background: rgba(8, 16, 46, .94); color: #ffd966; font: inherit; font-weight: 800; padding: .35em 1em; cursor: pointer; }
+#panelEditor .ed-t { font-weight: 800; color: #ffd966; margin-top: 4px; } #panelEditor .ed-bot .ed-nueva { background: #ffd966; }
+#panelEditor .ed-imp { background: #24407c; border-radius: 9px; padding: 7px 8px; cursor: pointer; font-weight: 700; } #panelEditor .ed-imp input { display: none; }
+
+.ed-mapas { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; } .ed-mapas button, .ed-capas button { border: 0; border-radius: 8px; padding: 6px 7px; font: inherit; font-weight: 700; font-size: .8rem; background: #24407c; color: #fff; cursor: pointer; text-align: left; } .ed-mapas button.on, .ed-herr button.on, .ed-capas button.on { background: #ffd966; color: #06122e; }
+.ed-herr { display: flex; gap: 4px; } .ed-herr button { flex: 1; border: 0; border-radius: 10px; padding: 6px 2px; font: inherit; font-size: 1.25rem; background: #24407c; color: #fff; cursor: pointer; line-height: 1.1; } .ed-herr small { display: block; font-size: .7rem; font-weight: 700; }
+.ed-capas { display: flex; flex-direction: column; gap: 3px; } .ed-capas button { font-weight: 600; padding: 4px 7px; } .ed-capas i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 6px; border: 1px solid #000; }
+#panelEditor .ed-rev { margin: 0; font-weight: 700; } #panelEditor .ed-rev:empty, #panelEditor .ed-estado:empty { display: none; } #panelEditor > * { flex: none; }
+body.con-editor .ret-melo, body.con-editor .met-hit, body.con-editor #burbujaAlgo, body.con-editor #guiaAhora, body.con-editor .ret-aviso { display: none !important; }
+.halo-prado { position: absolute; inset: 0; z-index: 4; pointer-events: none; animation: halo-prado 1.4s ease-in-out infinite alternate; } .halo-prado svg { width: 100%; height: 100%; } .halo-prado polygon { fill: rgba(255, 90, 90, .1); stroke: #ff7a6a; stroke-width: 4; stroke-dasharray: 14 10; } .halo-prado[hidden] { display: none; } @keyframes halo-prado { from { opacity: .55; } }
+
+/* con el editor abierto el mapa se encoge para que el panel no tape nada */
+body.con-editor .ciudad { width: min(calc(100vw - 300px), calc(100vh * 1344 / 756)); margin: auto auto auto 8px; overflow: visible; }
+body.con-editor .panel-progreso, body.con-editor .barra-algo, body.con-editor .algo-botones, body.con-editor #btnEditor, body.con-editor .ciu-tarjeta, body.con-editor .ev-chip { display: none !important; }
+body.con-editor .algo-melo, body.con-editor .taller-cont, body.con-editor .mina-boton, body.con-editor .halo-destino { display: none !important; } body.con-editor #escena .cartel, body.con-editor .ciu-letrero { opacity: .45; }
+
+/* faroles de papel: flotan por la ciudad y alumbran la noche */
+.ser-farol { position: absolute; width: calc(var(--mw, 1344px) * .034); translate: -50% -50%; will-change: left, top; } .ser-farol img { position: relative; display: block; width: 100%; filter: brightness(1.12); }
+.ser-farol i { position: absolute; left: 50%; top: 60%; width: 620%; aspect-ratio: 1.15; translate: -50% -42%; border-radius: 50%; background: radial-gradient(ellipse, rgba(255, 214, 130, .5) 0%, rgba(255, 176, 80, .2) 38%, transparent 70%); } .ser-farol.rojo i { background: radial-gradient(ellipse, rgba(255, 170, 110, .5) 0%, rgba(255, 110, 70, .2) 38%, transparent 70%); } .ser-farol.rosa i { background: radial-gradient(ellipse, rgba(255, 190, 225, .48) 0%, rgba(255, 120, 190, .18) 38%, transparent 70%); }
+
+/* ===== destrucción del mundo, robot de Ética, radiación y bombas de los robots ===== */
+#mundoCapa { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 10; pointer-events: none; } #mundoCapa[hidden] { display: none; }
+.ciudad.mundo-lleno #escena, .ciudad.mundo-lleno #torreCapa, .ciudad.mundo-lleno #nucleo, .ciudad.mundo-lleno #carrosAtras, .ciudad.mundo-lleno #carrosCapa, .ciudad.mundo-lleno #seresCapa, .ciudad.mundo-lleno #retosCapa, .ciudad.mundo-lleno #mina { visibility: hidden; }
+.ciudad > .parche-verde { z-index: 14; }
+.etica-barra { position: absolute; z-index: 9; width: 4.4%; height: 7px; translate: -50% 0; border-radius: 6px; background: rgba(4, 10, 30, .85); border: 1px solid #7dffb0; pointer-events: none; overflow: hidden; } .etica-barra[hidden] { display: none; } .etica-barra i { display: block; height: 100%; width: 0; background: #7dffb0; } .etica-barra.obra { border-color: #7ff5ff; } .etica-barra.obra i { background: #7ff5ff; } .etica-barra.baja { border-color: #ff9a5a; } .etica-barra.baja i { background: #ff9a5a; }
+body.radiacion::after { content: ''; position: fixed; inset: 0; z-index: 90; pointer-events: none; background: radial-gradient(transparent 45%, rgba(120, 255, 60, .4)); animation: radia .5s ease-in-out infinite alternate; } @keyframes radia { from { opacity: .45; } }
+.bomba-errores { font-size: 1.25em; letter-spacing: .1em; margin: .2em 0; }
+.cristal-edif.se-rompe { animation: cr-rompe .9s ease-in forwards; } @keyframes cr-rompe { 30% { scale: 1.25; filter: brightness(2); } 100% { scale: .2; opacity: 0; translate: -50% 60%; } }
+.bomba-suelta-robot { position: absolute; width: 3%; translate: -50% -78%; z-index: 7; pointer-events: none; text-align: center; } .bomba-suelta-robot img { display: block; width: 100%; } .bomba-suelta-robot b { position: absolute; left: 50%; top: -1.5em; translate: -50% 0; background: rgba(60, 0, 0, .92); border: 2px solid #ff5a5a; border-radius: 999px; color: #fff; padding: 0 .5em; font-size: clamp(.7rem, 1.1vw, 1.05rem); white-space: nowrap; }
+.bomba-suelta-robot.lista { filter: grayscale(.7) brightness(.8); transition: opacity 3s 1s; opacity: 0; } .bomba-suelta-robot.lista b { background: rgba(0, 60, 30, .92); border-color: #7dffb0; }
+.rob-obj.falla { animation: rob-falla .35s steps(2) infinite; } @keyframes rob-falla { 50% { filter: hue-rotate(-60deg) saturate(3) brightness(1.7) drop-shadow(0 0 6px #ff3030); } }
+.rob-obj.dormido { filter: brightness(.6) saturate(.6); }
+.planta-nuclear.se-va { transition: opacity 7s linear, filter 7s linear; opacity: 0; filter: blur(5px) brightness(1.7); }
