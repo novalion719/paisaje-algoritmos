@@ -52,6 +52,12 @@
       ['Quitar el observatorio', function () { Observatorio.demo('quitar'); }],
       ['Subir la Fe ciega (fallos)', function () { Salud.masFallos(5); }],
       ['Bomba descontrolada + robot desactivador', function () { Almacen.demo('oro'); var h = H(); h.energizados = Object.keys(Carros.EDIF()).slice(0, 6); h.bomba = 'cargada'; Almacen.guardar(); Carros.actualizar(); Bomba.calavera(); }]]],
+    ['Mina', [
+      ['Empezar en la mina (partida nueva)', function () { limpiarHistoria(); Carros.recuperar(); Mina.pintar(); }],
+      ['Torre encendida', function () { H().mina.torre = 3; H().torreRota = false; Almacen.guardar(); Torre.actualizar(); Mina.pintar(); }],
+      ['Sale la bomba atómica', function () { Mina.despertar('atomica'); }], ['Sale la de antimateria', function () { Mina.despertar('antimateria'); }],
+      ['Sale el colapso gravitatorio', function () { Mina.despertar('gravitatoria'); }], ['Sale la biomutágena', function () { Mina.despertar('mutagena'); }],
+      ['¡Que explote la bomba!', function () { if (H().bomba !== 'cargada') Mina.despertar(); __bomba.explotar(); }]]],
     ['Editor', [
       ['✏️ Editor de zonas (plantas, calles, robots…)', function () { if (panel) panel.hidden = true; Editor.abrir(); }]]],
     ['Efectos', [

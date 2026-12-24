@@ -313,6 +313,7 @@
       window.__cosecha = { plantar: function (x, y, t, tipo) { var p = { x: x, y: y, tipo: tipo || 'tomate', t: t || 0, e: '' }; plantas.push(p); pintaPlanta(p); return p; }, s: s, ZONA: ZONA, CAMPO: CAMPO, HOME: HOME, HW: HWg, HD: HDg * Q, enZona: enZona, enCampo: enCampo, Q: Q, plantas: function () { return plantas; }, crecer: crecer, etapa: etapa, CAP: CAP, T: { brote: T_BROTE, madura: T_MADURA, podrida: T_PODRIDA } };
     },
     // la torre (o la corrupción) cobra parte de lo sembrado: se pierden plantas y hay que volver a sembrar
+    dañarEn: function (x, y, r) { var hubo = false; plantas.forEach(function (p) { if (Math.hypot(p.x - x, (p.y - y) * 1.3) < r && p.t < T_PODRIDA) { p.t = T_PODRIDA; hubo = true; pintaPlanta(p); } }); if (hubo) guardarPlantas(); },
     acelerar: function (dt) { crecer(dt); },   // las aves polinizan: las plantas crecen un poco más rápido
     reabrir: function () { plantas.forEach(function (p) { if (p.el) p.el.remove(); }); plantas = []; guardarPlantas(); if (window.Salud) Salud.actualizar(); programarCaja(1500); },
     dañar: function (n) { var v = plantas.filter(function (p) { return etapa(p) !== 'podrida'; }); for (var i = 0; i < n && v.length; i++) { var p = v.splice(Math.floor(Math.random() * v.length), 1)[0]; p.t = T_PODRIDA + 1; pintaPlanta(p); } guardarPlantas(); if (window.Salud) Salud.actualizar(); },

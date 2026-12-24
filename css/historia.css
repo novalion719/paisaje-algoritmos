@@ -146,7 +146,7 @@
 .caja-reparto[hidden] { display: none; }
 .fruta-sube { position: absolute; z-index: 9; translate: -50% -50%; font-size: clamp(.9rem, 1.6vw, 1.6rem); pointer-events: none; animation: fruta-sube 1.4s ease-out forwards; }
 @keyframes fruta-sube { from { opacity: 1; transform: translateY(0) scale(.7); } to { opacity: 0; transform: translateY(-34px) scale(1.2); } }
-.caja-entrega { position: absolute; width: 2.4%; translate: -50% -60%; z-index: 5; pointer-events: none; }
+.caja-entrega { position: absolute; width: 1.7%; translate: -50% -60%; z-index: 5; pointer-events: none; }
 .caja-entrega img { display: block; width: 100%; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .55)); }
 .caja-entrega i { position: absolute; left: 50%; top: -8%; translate: -50% 0; font-style: normal; font-size: clamp(.5rem, .9vw, .9rem); }
 .caja-entrega.cae { animation: caja-cae .5s cubic-bezier(.3, 1.6, .5, 1); }
@@ -379,3 +379,44 @@
 .ser-dron .dron-luz { position: absolute; left: 0; top: 0; width: calc(var(--mw, 1344px) * 0.1488); aspect-ratio: 1.62; translate: -50% 20%; border-radius: 50%; background: radial-gradient(ellipse, rgba(255, 238, 170, .42) 0%, rgba(255, 238, 170, .16) 55%, transparent 72%); pointer-events: none; }
 .ser-avion { position: absolute; translate: -50% -50%; width: clamp(18px, 2.2vw, 30px); filter: drop-shadow(0 0 5px rgba(255, 240, 190, .9)); pointer-events: none; }
 .ser-avion svg { display: block; width: 100%; height: auto; }
+
+/* el meteoro se desvía con un clic sobre él */
+.met-hit { position: absolute; z-index: 8; translate: -50% -50%; width: 8.5%; aspect-ratio: 1; border: 0; padding: 0; border-radius: 50%; background: transparent; cursor: pointer; pointer-events: auto; }
+
+/* cajas de fruta llenas */
+.caja-entrega .pila { position: absolute; inset: 0; pointer-events: none; }
+.caja-entrega .pila .fr { position: absolute; width: 34%; height: auto; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .5)); }
+
+/* esquirlas del cristal corrupto */
+.esq-vuelo { position: absolute; z-index: 9; width: 1%; aspect-ratio: .55; translate: -50% -50%; background: linear-gradient(160deg, #ff6a5a, #2a0508 70%); clip-path: polygon(50% 0, 100% 45%, 65% 100%, 25% 85%, 0 40%); filter: drop-shadow(0 0 6px #ff2a2a); pointer-events: none; opacity: 0; }
+.esq-clav { position: absolute; z-index: 4; width: 3.1%; aspect-ratio: 1; translate: -50% -80%; rotate: calc(var(--g, 0deg) * .35); background: center / contain no-repeat; filter: drop-shadow(0 0 7px rgba(255, 42, 42, .8)); pointer-events: none; animation: esq-late 1.8s ease-in-out infinite; }
+@keyframes esq-late { 50% { filter: drop-shadow(0 0 13px rgba(255, 60, 40, 1)); } }
+.esq-clav::after { content: ''; position: absolute; left: -10%; right: -10%; bottom: -4%; height: 34%; border-radius: 50%; background: radial-gradient(ellipse, rgba(255, 40, 40, .32), transparent 70%); z-index: -1; }
+
+/* ===== Mina del Éter ===== */
+#mina { position: absolute; z-index: 2; translate: -50% -100%; padding: 0; border: 0; background: transparent; cursor: pointer; }
+#mina img { display: block; width: 100%; height: auto; filter: brightness(.8); transition: filter .5s; }
+#mina.activa img { filter: brightness(1.05) drop-shadow(0 0 10px rgba(110, 210, 255, .85)); }
+#mina.agotada { cursor: default; } #mina.agotada img { filter: grayscale(.8) brightness(.42); }
+#mina.picando img { animation: mina-pica .28s linear infinite; }
+@keyframes mina-pica { 25% { translate: 1px 0; } 75% { translate: -1px 1px; } }
+#mina .mina-prog { position: absolute; left: 14%; right: 14%; bottom: -5%; height: 6px; border-radius: 4px; background: linear-gradient(90deg, #7ff5ff calc(var(--p, 0) * 100%), rgba(0, 0, 0, .55) 0); opacity: 0; } #mina.picando .mina-prog { opacity: 1; }
+#mina:focus-visible { outline: 3px solid #ffe680; outline-offset: 4px; border-radius: 12px; }
+.mina-boton { position: absolute; z-index: 9; translate: -50% -100%; white-space: nowrap; pointer-events: auto; cursor: pointer; border: 3px solid #7ff5ff; border-radius: 999px; background: rgba(8, 24, 56, .94); color: #fff; font: inherit; font-weight: 800; font-size: clamp(.72rem, 1.15vw, 1.15rem); padding: .3em .9em; animation: ev-flota 1.8s ease-in-out infinite; } .mina-boton[hidden] { display: none; }
+.mina-bomba { width: min(260px, 60vw); height: auto; } .foto-etica { width: 130px; border-radius: 16px; border: 3px solid #58d6b0; }
+.car-obj .bt { position: absolute; left: 8%; top: -14%; width: 84%; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .6)); animation: ev-flota 1.4s ease-in-out infinite; } .car-obj .bt[hidden], .car-obj .carga[hidden] { display: none; }
+.car-obj .carga { position: absolute; left: 50%; top: -20%; translate: -50% 0; font-size: clamp(.62rem, .95vw, .95rem); color: #fff; background: rgba(8, 24, 56, .85); border-radius: 999px; padding: 0 .5em; white-space: nowrap; pointer-events: none; }
+.ciu-bomba { position: absolute; inset: 0; background: center / 100% 100% no-repeat; pointer-events: none; z-index: 1; opacity: 0; transition: opacity 2.5s ease; }
+.rob-obj.etica { z-index: 9; width: 4.6%; filter: drop-shadow(0 0 9px rgba(110, 255, 190, .9)); }
+
+/* lo decorativo nunca debe comerse los clics del mapa */
+#retosCapa > .halo-destino, #retosCapa > .mas-uno { pointer-events: none; }
+#carrosCapa > .taller-cont, #carrosCapa > .rob-obj, #carrosCapa > .fruta-sube, #carrosCapa > .crater-fijo, #carrosCapa > .bomba-cuenta, #carrosCapa > .glitch-burbuja, #carrosCapa > .planta-nuclear, #carrosCapa > .car-obj { pointer-events: none; }
+#torreCapa > .mas-uno, #torreCapa > .fruta-sube, #torreCapa > .premio-planta { pointer-events: none; }
+#burbujaAlgo { pointer-events: none; }
+
+.ret-aviso { z-index: 130; }   /* por encima del vidrio roto */
+#escena .cartel .estrellas.pierde { animation: est-pierde 1.6s ease-out; }
+@keyframes est-pierde { 0%, 60% { color: #ff5a5a; scale: 1.35; } 100% { scale: 1; } }
+
+body.hay-meteoro .panel-progreso, body.hay-meteoro .panel-progreso * { pointer-events: none; }

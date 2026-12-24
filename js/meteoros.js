@@ -64,31 +64,28 @@
   var lluviaOn = false, tLl = 4;
   /* Un meteoro avisa primero con una marca en el suelo (AVISO s). Un clic sobre la marca lo desvía (+10 Cielo);
      si nadie lo desvía cae y deja un agujero (−15 Cielo). Con el Observatorio terminado se desvían solos. */
-  function avisoSeg() { return window.__avisoSeg !== undefined ? window.__avisoSeg : 4.5; }
+  /* Un meteoro baja despacio desde el cielo, bien visible. Se puede desviar con un clic sobre el propio meteoro (+10 Cielo) y se deshace
+     en un fuego artificial suave. Los drones de Ingeniería desvían algunos solos. Con el Observatorio terminado, su láser los destruye.
+     Si nadie lo detiene cae y deja un agujero (−15 Cielo). No hay marca en el suelo. */
+  function caidaSeg() { return window.__avisoSeg !== undefined ? window.__avisoSeg : 3.7 + Math.random() * 0.8; }
   function lanzar() {
-    if (agujeros.length + meteoros.length + avisos.length >= 11) return false;
-    if (H().observatorio >= 4) { var bl = elegirBlanco(); soltar({ tx: bl[0], ty: bl[1] }, true); despertar(); return true; }   // el Observatorio los destruye con su láser
-    var b = elegirBlanco(), el = document.createElement('button');
-    el.type = 'button'; el.className = 'met-aviso'; el.setAttribute('aria-label', 'Un meteoro va a caer aquí: haz clic para desviarlo');
-    el.style.left = pct(b[0], AN); el.style.top = pct(b[1], AL); el.innerHTML = '<i></i><span>☄️</span>'; capa.appendChild(el);
-    var nd = window.Seres ? Seres.nivel('robot') : 0, a = { tx: b[0], ty: b[1], el: el, t: 0, T: avisoSeg(), dron: Math.random() < (nd === 2 ? 0.7 : (nd === 1 ? 0.4 : 0)) };   // los drones de Ingeniería desvían algunos solos
-    el.style.setProperty('--aviso', a.T + 's');
-    el.addEventListener('click', function (e) { e.stopPropagation(); desviar(a, true); });
-    avisos.push(a); Sonidos.efecto('error', cfg()); despertar(); return true;
+    if (agujeros.length + meteoros.length >= 11) return false;
+    var b = elegirBlanco(); soltar({ tx: b[0], ty: b[1] }, H().observatorio >= 4 ? 'laser' : 'clic'); despertar(); return true;
   }
-  function soltar(a, laser) {
-    var T = laser ? 2.5 + Math.random() * 0.5 : 1.25 + Math.random() * 0.4, x0 = a.tx - (laser ? 200 : 280) - Math.random() * 160, y0 = -50;
-    meteoros.push({ x: x0, y: y0, tx: a.tx, ty: a.ty, vx: (a.tx - x0) / T, vy: (a.ty - y0) / T, t: 0, T: T, modoLaser: !!laser });
-    Sonidos.efecto('pulso', cfg());
-  }
-  function desviar(a, jugador) {
-    var i = avisos.indexOf(a); if (i < 0) return; avisos.splice(i, 1); a.el.remove();
-    var sx = a.tx - 120, sy = 140;
-    fx.estallido(sx, sy, '#bfe8ff', 34); fx.onda(sx, sy, 150, 0.8, '#bfe8ff', 3); Sonidos.efecto('carga', cfg());
-    if (jugador) {
-      var f = document.createElement('span'); f.className = 'mas-uno'; f.textContent = '+10 🌌'; f.style.left = pct(a.tx, AN); f.style.top = pct(a.ty - 16, AL); capa.appendChild(f); setTimeout(function () { f.remove(); }, 1300);
-      if (window.Salud) Salud.subeCielo(10);
+  function soltar(a, modo) {
+    var T = modo === 'laser' ? 2.5 + Math.random() * 0.5 : caidaSeg(), lado = a.tx < 440 ? 1 : -1, x0 = a.tx + lado * (210 + Math.random() * 150), y0 = -50;   // siempre entra por dentro de la pantalla
+    var nd = window.Seres ? Seres.nivel('robot') : 0, m = { x: x0, y: y0, tx: a.tx, ty: a.ty, vx: (a.tx - x0) / T, vy: (a.ty - y0) / T, t: 0, T: T, modoLaser: modo === 'laser', dron: modo === 'clic' && Math.random() < (nd === 2 ? 0.6 : (nd === 1 ? 0.3 : 0)) };
+    if (modo === 'clic') {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'met-hit'; b.setAttribute('aria-label', 'Un meteoro cae: haz clic para desviarlo'); capa.appendChild(b); m.hit = b;
+      ['pointerdown', 'click'].forEach(function (tipo) { b.addEventListener(tipo, function (e) { e.stopPropagation(); desviar(m, true); }); });   // basta con tocarlo: como se mueve, un clic completo podía fallar
     }
+    meteoros.push(m); Sonidos.efecto('pulso', cfg());
+  }
+  function desviar(m, jugador) {
+    if (m.muerto) return; m.muerto = true; if (m.hit) { m.hit.remove(); m.hit = null; }
+    fuegoArtificial(m.x, m.y);
+    var f = document.createElement('span'); f.className = 'mas-uno'; f.textContent = jugador ? '+10 🌌' : '🚁 +5 🌌'; f.style.left = pct(m.x, AN); f.style.top = pct(m.y - 18, AL); capa.appendChild(f); setTimeout(function () { f.remove(); }, 1300);
+    if (window.Salud) Salud.subeCielo(jugador ? 10 : 5);
   }
   // punta del telescopio del Observatorio (de donde sale el láser)
   function origenLaser() { var z = window.Observatorio ? Observatorio.sitio() : { x: 672, y: 232, w: 210 }; return [z.x + 0.18 * z.w, z.y - 0.67 * z.w]; }
@@ -101,7 +98,7 @@
     fx.onda(x, y, 150, 1.6, '#ffe9b0', 2); Sonidos.efecto('chispa', cfg()); despertar();
   }
   function impacto(x, y) {
-    if (window.Salud) Salud.subeCielo(-15);
+    if (window.Salud) Salud.subeCielo(lluviaOn ? -15 : -6);   // uno suelto, fuera de la corrupción, castiga menos
     fx.bola(x, y - 6, 80, 0.9, '#ffb347'); fx.onda(x, y, 170, 0.8, '#ffd27a', 4); fx.destello('#ffd9a0', 260); fx.temblor(450);
     fx.estallido(x, y - 6, '#ffcf70', 40); Sonidos.efecto('explosion', cfg());
     for (var i = 0; i < 16; i++) escombros.push({ x: x, y: y, z: 4, vx: (Math.random() - 0.5) * 300, vy: (Math.random() - 0.5) * 130, vz: 160 + Math.random() * 280, r: 1.6 + Math.random() * 2.6, edad: 0, rebotes: 0 });
@@ -117,7 +114,7 @@
 
   /* ---------- sanar los agujeros ---------- */
   var sana = null;
-  function limpiarAvisos() { avisos.forEach(function (a) { a.el.remove(); }); avisos = []; }
+  function limpiarAvisos() { meteoros.forEach(function (m) { if (m.hit) { m.hit.remove(); m.hit = null; } m.muerto = true; }); }
   function sanar(ms) { limpiarAvisos(); if (!agujeros.length) return; sana = { t: 0, dur: (ms || 20000) / 1000, desde: agujeros.map(function (a) { return a.el.style.opacity === '' ? 1 : parseFloat(a.el.style.opacity); }) }; despertar(); }
   function progreso(p) { agujeros.forEach(function (a) { a.el.style.opacity = Math.max(0, 1 - p).toFixed(3); a.fuego = 0; }); if (p >= 1) vaciar(); }
   function vaciar() { limpiarAvisos(); agujeros.forEach(function (a) { a.el.remove(); }); agujeros = []; var h = H(); h.agujeros = []; Almacen.guardar(); }
@@ -141,12 +138,6 @@
     var anim = cfg().animaciones;
     // lluvia de meteoros: uno cada 8-15 s mientras haya corrupción; cada agujero se va desvaneciendo con el tiempo (máx. 11 a la vez)
     if (lluviaOn && anim !== false) { tLl -= dt; if (tLl <= 0) { lanzar(); tLl = 8 + Math.random() * 7; } }
-    for (var vi = avisos.length - 1; vi >= 0; vi--) {
-      var av = avisos[vi]; av.t += dt;
-      if (H().observatorio >= 4 && av.t > 1.2) { desviar(av, false); continue; }
-      if (av.dron && av.t > Math.min(2.2, av.T * 0.5)) { var ff = document.createElement('span'); ff.className = 'mas-uno'; ff.textContent = '🚁 +5 🌌'; ff.style.left = pct(av.tx, AN); ff.style.top = pct(av.ty - 16, AL); capa.appendChild(ff); setTimeout(function () { ff.remove(); }, 1300); if (window.Salud) Salud.subeCielo(5); desviar(av, false); continue; }
-      if (av.t >= av.T) { avisos.splice(vi, 1); av.el.remove(); soltar(av); }
-    }
     for (var ai = agujeros.length - 1; ai >= 0; ai--) {
       var ag = agujeros[ai]; ag.edad = (ag.edad === undefined ? 0 : ag.edad) + dt;
       if (!sana && ag.edad > 75) { var op = 1 - (ag.edad - 75) / 28; if (op <= 0) { ag.el.remove(); agujeros.splice(ai, 1); var hh = H(); hh.agujeros = agujeros.map(function (q) { return [Math.round(q.x), Math.round(q.y)]; }); Almacen.guardar(); } else ag.el.style.opacity = op.toFixed(3); }
@@ -165,8 +156,11 @@
     cx.globalCompositeOperation = 'lighter';
     var mv = [];
     meteoros.forEach(function (m) {
+      if (m.muerto) return;
       m.t += dt; m.x += m.vx * dt; m.y += m.vy * dt;
-      if (m.t >= m.T) { impacto(m.tx, m.ty); return; }
+      if (m.t >= m.T) { if (m.hit) { m.hit.remove(); m.hit = null; } impacto(m.tx, m.ty); return; }
+      if (m.hit) { m.hit.style.left = pct(m.x, AN); m.hit.style.top = pct(m.y, AL); }
+      if (m.dron && m.t / m.T > 0.55) { desviar(m, false); return; }
       var f = m.t / m.T, r = 9 + 16 * f;
       if (m.modoLaser && !m.laser && f >= 0.5) { m.laser = { t: 0, dur: 0.34 }; Sonidos.efecto('pulso', cfg()); }
       if (m.laser) {
@@ -181,7 +175,7 @@
       d = r * 1.2 * escala; cx.drawImage(sprite('#fff0c0'), m.x * escala - d / 2, m.y * escala - d / 2, d, d);
       mv.push(m);
     });
-    meteoros = mv;
+    meteoros = mv; document.body.classList.toggle('hay-meteoro', mv.some(function (m) { return !!m.hit; }));   // el panel de arriba deja pasar el clic
     // fuego en los agujeros
     agujeros.forEach(function (a) {
       if (a.fuego > 0 && anim) {
@@ -209,7 +203,7 @@
     cx.globalAlpha = 1;
     // curación de los agujeros
     if (sana) { sana.t += dt; var p = Math.min(1, sana.t / sana.dur); agujeros.forEach(function (a, i) { a.el.style.opacity = Math.max(0, (sana.desde[i] === undefined ? 1 : sana.desde[i]) * (1 - p)).toFixed(3); a.fuego = 0; }); if (p >= 1) { sana = null; vaciar(); } }
-    if (extras.length || meteoros.length || avisos.length || chispas.length || humos.length || escombros.length || sana || agujeros.some(function (a) { return a.fuego > 0; })) requestAnimationFrame(bucle);
+    if (extras.length || meteoros.length || chispas.length || humos.length || escombros.length || sana || agujeros.some(function (a) { return a.fuego > 0; })) requestAnimationFrame(bucle);
     else activo = false;
   }
   function despertar() { if (activo || !cv) return; activo = true; ultimo = performance.now(); requestAnimationFrame(bucle); }
@@ -224,8 +218,13 @@
       ciudad = $('#ciudad'); capa = $('#retosCapa'); fx = Retos.fx;
       cv = document.createElement('canvas'); cv.id = 'meteorosCanvas'; cv.setAttribute('aria-hidden', 'true'); ciudad.insertBefore(cv, $('#retosCapa')); cx = cv.getContext('2d'); medir();
       if (window.ResizeObserver) new ResizeObserver(medir).observe(cv); else window.addEventListener('resize', medir);
+      // de vez en cuando cae un meteoro suelto aunque no haya corrupción: así el Cielo se puede cuidar siempre
+      var tSuelto = 50; setInterval(function () {
+        var pa = $('#pantalla-algoritmos'), h = H(); if (!pa || pa.hidden || !window.Mina || !Mina.encendida() || h.observatorio >= 4 || h.corrupcion || (h.apoc && h.apoc.fase) || cfg().animaciones === false || document.querySelector('.ret-aviso, .bomba-ov')) return;
+        if (--tSuelto <= 0) { tSuelto = 55 + Math.random() * 50; lanzar(); }
+      }, 1000);
       var tAmb = 25; setInterval(function () { var pa = $('#pantalla-algoritmos'); if (!pa || pa.hidden || !H() || H().observatorio < 4 || cfg().animaciones === false) return; if (--tAmb <= 0) { tAmb = 45 + Math.random() * 45; lanzar(); } }, 1000);
-      window.__meteoros = { agujeros: function () { return agujeros; }, extras: function () { return extras; }, meteoros: function () { return meteoros; }, avisos: function () { return avisos; } };
+      window.__meteoros = { agujeros: function () { return agujeros; }, extras: function () { return extras; }, meteoros: function () { return meteoros; }, avisos: function () { return []; } };
     },
     // vuelve a dibujar los agujeros guardados
     restaurar: function () {

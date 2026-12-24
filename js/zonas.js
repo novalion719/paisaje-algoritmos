@@ -14,7 +14,7 @@
   capa('observatorio', 'Sitios', 'Observatorio (final del equilibrio)', 'punto', { x: 672, y: 232, w: 210 }, 'Punto = centro de la base. «w» = ancho en píxeles.', '#ffd966');
   capa('plantaNuclear', 'Sitios', 'Prado de la planta nuclear (robots corruptos)', 'punto', { x: 470, y: 196 }, 'Dónde construyen la planta y queda el cráter final.', '#ff9a5a');
   capa('prado', 'Sitios', 'Prado donde se deja la bomba', 'punto', { x: 470, y: 225, r: 180 }, 'Punto central y radio «r» del halo de la bomba.', '#ff6a6a');
-  capa('mina', 'Sitios', 'Entrada de la mina de cristal (próximamente)', 'punto', { x: 40, y: 404 }, 'Todavía no se usa: aquí irá la mina cuando la construyamos.', '#7ff5ff');
+  capa('mina', 'Sitios', 'Mina del Éter', 'punto', { x: 876, y: 196, w: 150 }, 'Punto = centro de la base. «w» = ancho. Si la mueves, mueve también la «Vía de la mina».', '#7ff5ff');
   // ---- calles
   capa('anillo', 'Calles', 'Rotonda central (elipse)', 'elipse', { x: 672, y: 400, rx: 150, ry: 66 }, 'Arrastra el centro (●) y los dos asas (◆) del ancho y el alto.', '#ffee00');
   var CALLES = [
@@ -22,6 +22,7 @@
     ['avNE', 'Avenida noreste (sale por la colina)', [[799, 300], [891, 226], [982, 152], [994, 138]]],
     ['avSO', 'Avenida suroeste (sale por abajo)', [[557, 499], [417, 622], [328, 700], [264, 756], [250, 796]]],
     ['avSE', 'Avenida sureste (sale por abajo)', [[788, 499], [927, 622], [1015, 700], [1077, 756], [1092, 796]]],
+    ['mina', 'Vía de la mina (sale de la avenida noreste)', [[940, 176], [922, 178]]],
     ['libro', 'Calle de Lenguaje', [[480, 462], [410, 474], [360, 492], [338, 506]]],
     ['piano', 'Calle de Artes', [[480, 330], [410, 320], [366, 312], [344, 306]]],
     ['robot', 'Calle de Ingeniería', [[870, 332], [940, 322], [985, 318], [1010, 318]]],
@@ -38,6 +39,8 @@
   capa('obrerosPista', 'Robots y drones', 'Pista de rutinas de los robots obreros', 'linea', [[1035, 556], [1022, 578], [1019, 599], [1054, 616], [1076, 633], [1081, 659], [1105, 680], [1140, 688], [1181, 689], [1237, 680], [1271, 669], [1297, 657], [1312, 640], [1316, 621], [1314, 602], [1299, 590]], 'Vuelta que dan los robots blancos al salir del Taller (el último punto conecta con el atajo).', '#c8f0ff');
   capa('obrerosAtajo', 'Robots y drones', 'Atajo de los robots entre el campo y el Taller', 'linea', [[1161, 378], [1155, 398], [1100, 406], [1010, 410], [988, 450], [976, 500], [990, 540], [1035, 556]], 'El primer punto es donde cosechan; el último, la puerta del Taller.', '#c8f0ff');
   capa('obrerosCaja', 'Robots y drones', 'Caja de reparto de frutas', 'punto', { x: 1150, y: 556 }, 'Donde dejan la fruta los robots.', '#c8f0ff');
+  capa('tallerCarros', 'Robots y drones', 'Patio del taller: lugares de los 5 carros', 'linea', [[990, 548], [952, 554], [914, 548], [956, 522], [918, 516]], 'Cada punto es un lugar donde espera un carro averiado (hasta 5, en el mismo sitio).', '#ffb0b0');
+  capa('tallerBanco', 'Robots y drones', 'Banco de trabajo de los robots reparadores', 'linea', [[1146, 508], [1170, 522], [1146, 536]], 'Tres lugares donde los robots arreglan aparatos cuando no hay carros.', '#b0ffb0');
   capa('drones', 'Robots y drones', 'Ronda de los drones (circuito cerrado)', 'linea', [[672, 120], [800, 150], [930, 215], [1000, 330], [940, 480], [820, 570], [672, 600], [524, 570], [404, 480], [344, 330], [414, 215], [544, 150]], 'Circuito por el que vuelan los drones luminosos.', '#9fe8ff', true);
 
   var por = {}; C.forEach(function (c) { por[c.id] = c; });

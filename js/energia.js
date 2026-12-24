@@ -17,7 +17,7 @@
   function mapa() { H().energia = H().energia || {}; return H().energia; }
   function acota(v) { return Math.max(0, Math.min(100, v)); }
   function final() { var h = H(); return !!(h.finales.bueno || h.observatorio >= 4); }
-  function cristalActivo() { var h = H(); return (h.energizados.length >= 6 || Almacen.hechas() >= 3) && !h.torreRota && !final(); }
+  function cristalActivo() { var h = H(); return (h.energizados.length >= 6 || Almacen.hechas() >= 3 || (window.Mina && Mina.encendida())) && !h.torreRota && !final(); }
   function vivo(id) { var h = H(); return (h.destruidos || []).indexOf(id) < 0; }
 
   function pintar() {
@@ -25,6 +25,8 @@
     IDS.forEach(function (id) {
       var f = document.querySelector('#escena .ficha[data-id="' + id + '"]'); if (!f) return;
       var v = m[id], c = f.querySelector('.cartel');
+      // las estrellas del letrero siempre al día (el cristal puede gastar alguna)
+      var se = c && c.querySelector('.estrellas'), ne = est(id); if (se && se.dataset.n !== String(ne)) { var antes = se.dataset.n; se.dataset.n = ne; se.textContent = '★'.repeat(ne) + '☆'.repeat(Almacen.MAX_ESTRELLAS - ne); if (antes !== undefined && ne < +antes) { se.classList.remove('pierde'); void se.offsetWidth; se.classList.add('pierde'); } }
       var b = f.querySelector('.en-barra');
       if (v === undefined || !c) { if (b) b.hidden = true; f.classList.remove('apagado', 'baja'); return; }
       if (!b) { b = document.createElement('u'); b.className = 'en-barra'; b.setAttribute('aria-hidden', 'true'); b.innerHTML = '<i></i>'; c.appendChild(b); }
@@ -59,8 +61,10 @@
   var E = window.Energia = {
     valor: function (id) { return mapa()[id]; },
     gastar: gastar, recargar: recargar, pintar: pintar,
+    llenar: function (id) { mapa()[id] = 100; Almacen.guardar(); pintar(); },
     // un carro sano visitó el edificio: lo recarga un poco
     visita: function (id, cant) { var m = mapa(); if (m[id] === undefined) return; window.__nVisitas = (window.__nVisitas || 0) + 1; cant = cant || 8; m[id] = acota(m[id] + cant); Almacen.guardar(); pintar(); var p = puntos(); if (p && cfg().animaciones !== false) { fx = fx || (window.Retos && Retos.fx); var t = p.top[id]; if (fx && t) { fx.estallido(t[0], t[1] + 60, '#7ff5ff', window.Rend ? Rend.n(12) : 12); flota(t[0], t[1] + 30, '+' + cant + ' ⚡'); } } },
+    dano: function (id, n) { var m = mapa(), v = m[id]; if (v === undefined) return; m[id] = acota(v - (v > 70 ? n * 0.4 : n)); Almacen.guardar(); pintar(); },
     // un fragmento del cristal roto cae sobre el edificio: si estaba bien cuidado (energía > 70) resiste; si no, se apaga y pierde una estrella
     golpe: function (id) {
       var m = mapa(), v = m[id], a = Almacen.estado.actividades[id]; if (!a) return false;
@@ -73,7 +77,7 @@
       if (final()) { IDS.forEach(function (id) { if (m[id] !== undefined && m[id] < 100) m[id] = 100; }); pintar(); return; }
       if (h.apoc && h.apoc.fase) return;
       // la energía existe para un edificio cuando está energizado o el cristal ya sostiene la ciudad
-      IDS.forEach(function (id) { if (m[id] === undefined && (act || h.energizados.indexOf(id) >= 0)) m[id] = 100; });
+      IDS.forEach(function (id) { if (m[id] === undefined && (act || h.energizados.indexOf(id) >= 0)) m[id] = h.energizados.indexOf(id) >= 0 || h.energizados.length >= 6 || !(window.Mina && Mina.encendida()) ? 100 : 65; });   // la torre reparte 65 %; con su propio cristal un edificio llega a 100
       var na = window.Seres ? Seres.nivel('piano') : 0, armonia = 1 - (na === 2 ? 0.35 : (na === 1 ? 0.2 : 0));   // notas de Artes: la energía baja más lento
       IDS.forEach(function (id) { if (m[id] === undefined || !vivo(id)) return; m[id] = Math.max(0, m[id] - BAJA * dt * (1 - FRENO * est(id)) * armonia); });
       esperaT -= dt;
@@ -101,6 +105,7 @@
       Almacen.registrar = function (id, r) {
         var antes = Almacen.estado.actividades[id] ? Almacen.estado.actividades[id].estrellas : 0, res = o.apply(this, arguments);
         var a = Almacen.estado.actividades[id], m = mapa();
+        if (a && r && r.aprobado && window.Torre && Torre.estudiar) Torre.estudiar(a.estrellas > antes ? 4 : 2);
         if (a && m[id] !== undefined && r && r.aprobado) { m[id] = a.estrellas > antes ? 100 : acota(m[id] + 15); Almacen.guardar(); pintar(); }
         return res;
       };

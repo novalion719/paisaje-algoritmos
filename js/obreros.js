@@ -42,6 +42,7 @@
     w.px = w.x + w.lx; w.py = w.y + w.ly; w.el.style.left = pct(w.px, AN); w.el.style.top = pct(w.py, AL);
   }
   function avanza(w, dt) {
+    if (w.stun > 0) { w.stun -= dt; return false; }
     var m = VEL * dt * (window.Seres ? Seres.impulso(w.x, w.y) : 1);   // la luz de los drones acelera a los robots obreros
     while (m > 0 && w.r < w.ruta.length) {
       var p = w.ruta[w.r], dx = p[0] - w.x, dy = p[1] - w.y, d = Math.hypot(dx, dy);
@@ -103,6 +104,7 @@
     activar: function () { if (activo) return; activo = true; spawnT = 2; var h = H(); h.cajasTorre = h.cajasTorre || 0; pintarCaja(); },
     paso: paso,
     repartoTerminado: function () { repartoEnCurso = false; var h = H(); if ((h.cajasTorre || 0) >= CAJAS_TORRE && !h.abundancia) { h.abundancia = true; Almacen.guardar(); fx.completar && fx.melo('¡La torre quedó rodeada de cajas de fruta! La ciudad vive de la cosecha de los robots.'); if (window.Ciudad) Ciudad.actualizar(); } },
+    golpear: function (x, y, r) { obreros.forEach(function (w) { if (Math.hypot(w.x - x, (w.y - y) * 1.3) < r) w.stun = 2.5; }); },
     limpiar: function () { obreros.forEach(function (w) { w.el.remove(); }); obreros = []; creados = 0; activo = false; repartoEnCurso = false; cajaN = 0; pintarCaja(); },
     cajas: function () { return cajaN; }
   };

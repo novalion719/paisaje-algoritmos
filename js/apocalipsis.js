@@ -22,10 +22,10 @@
   function puerta(id) { var e = Carros.EDIF()[id]; return { x: e.cx + 6, y: e.cy + e.w * 0.2 + 12 }; }
 
   /* ---------- cráteres ---------- */
-  function craterEn(x, y, k, fijar) {
-    var img = crear('img', 'crater-fijo'); img.alt = ''; img.src = 'assets/ciudad/crater.webp'; img.style.left = pct(x, AN); img.style.top = pct(y + 8, AL); img.style.width = pct(250 * (k || 1), AN);
-    img.style.transform = 'translate(-50%, -50%) rotate(' + ((x * 7) % 9 - 4) + 'deg)'; $('#carrosAtras').parentNode.insertBefore(img, $('#carrosAtras')); craters.push(img);   // debajo de los edificios y de sus carteles
-    if (fijar !== false) { var h = H(); h.apoc = h.apoc || {}; h.apoc.craters = (h.apoc.craters || []).concat([[Math.round(x), Math.round(y), k || 1]]); Almacen.guardar(); }
+  function craterEn(x, y, k, fijar, tipo) {
+    var img = crear('img', 'crater-fijo' + (tipo ? ' destrozo' : '')); img.alt = ''; img.src = 'assets/ciudad/' + (tipo ? 'destrozo-' + tipo : 'crater') + '.webp'; img.style.left = pct(x, AN); img.style.top = pct(y + 8, AL); img.style.width = pct((tipo ? 300 : 250) * (k || 1), AN);
+    img.style.transform = 'translate(-50%, -50%)' + (tipo ? '' : ' rotate(' + ((x * 7) % 9 - 4) + 'deg)'); $('#carrosAtras').parentNode.insertBefore(img, $('#carrosAtras')); craters.push(img);   // debajo de los edificios y de sus carteles
+    if (fijar !== false) { var h = H(); h.apoc = h.apoc || {}; h.apoc.craters = (h.apoc.craters || []).concat([[Math.round(x), Math.round(y), k || 1, tipo || null]]); Almacen.guardar(); }
     return img;
   }
   function borrarCrateres() { craters.forEach(function (c) { c.remove(); }); craters = []; }
@@ -86,14 +86,34 @@
     while (robs.length < N_ROBOTS) { var nr = crearRobot(robs.length); nr.x = SITIO.x; nr.y = SITIO.y + 50; poner(nr); }
     fx.melo('¡La planta está lista! Los robots salen con bombas… ¡y cada edificio estallará al azar en 10 segundos!'); Sonidos.efecto('barrera', cfg()); fx.destello('#ff3030', 900); fx.temblor(900);
     planta.classList.add('encendida');
+    var etica = window.Salud && Salud.desactivadorListo() ? salirEtica(objetivos) : null;
     robs.forEach(function (r) { r.bomba = true; r.b.textContent = '💣'; r.est = 'bomba'; });
     objetivos.forEach(function (id, k) {
       var r = robs[k % robs.length]; r.cola.push(id);
+      if (etica && etica.salva[id]) return;   // la desactivó el robot de Ética
       var t = 600 + Math.random() * 9400;
       setTimeout(function () { explotarEdificio(id); }, t);
     });
-    var tFin = 11500; setTimeout(explotarPlanta, tFin);
+    var tFin = 11500;
+    if (etica && etica.planta) { setTimeout(function () { fase = 'salvado'; etica.fin(); salvar(true); }, tFin); return; }
+    setTimeout(function () { if (etica) etica.fin(); explotarPlanta(); }, tFin);
     setTimeout(function () { finDelJuego(); }, tFin + 5200);
+  }
+  /* El robot de Ética (5★ en Ética) corre de bomba en bomba. Cada una se decide con la probabilidad de los logros;
+     al final intenta apagar la planta: si lo consigue, los constructores despiertan y nadie pierde la ciudad. */
+  function salirEtica(objetivos) {
+    var pr = Salud.probDesactivar() / 100, salva = {}, plan = objetivos.filter(function (id) { return (salva[id] = Math.random() < pr); });
+    var ok = Math.random() < pr, el = crear('div', 'rob-obj etica'); el.style.backgroundImage = 'url(assets/ciudad/robot-etica.webp)'; capa.appendChild(el);
+    var P = [{ x: PUERTA.x, y: PUERTA.y }].concat(plan.map(function (id) { var q = puerta(id); return { x: q.x, y: q.y, id: id }; })).concat([{ x: SITIO.x + 20, y: SITIO.y + 50, fin: true }]);
+    var t0e = performance.now(), dur = 10600, tramo = dur / (P.length - 1), k = 0, vivo = true;
+    fx.melo('¡Sale el robot de Ética! Va por las bombas (' + Math.round(pr * 100) + '% de éxito en cada una).');
+    (function anda(now) {
+      if (!vivo) return; var t = Math.max(0, now - t0e), i = Math.min(P.length - 2, Math.floor(t / tramo)), f = Math.min(1, (t - i * tramo) / (tramo * 0.72)), a = P[i], b = P[i + 1];
+      var x = a.x + (b.x - a.x) * f, y = a.y + (b.y - a.y) * f; el.style.left = pct(x, AN); el.style.top = pct(y, AL); el.style.backgroundPosition = (frameDe(b.x - a.x, b.y - a.y) / 23 * 100) + '% 0';
+      if (f >= 1 && k <= i) { k = i + 1; if (b.id || ok) { fx.estallido(b.x, b.y - 16, '#7dffb0', 30); fx.onda(b.x, b.y, 90, 0.8, '#7dffb0', 3); Sonidos.efecto('carga', cfg()); var s = crear('span', 'mas-uno', b.id ? '✂️ ¡desactivada!' : '✂️ ¡planta apagada!'); s.style.left = pct(b.x, AN); s.style.top = pct(b.y - 40, AL); $('#torreCapa').appendChild(s); setTimeout(function () { s.remove(); }, 1500); } else { fx.melo('El robot de Ética no alcanzó a apagar la planta…'); Sonidos.efecto('error', cfg()); } }
+      requestAnimationFrame(anda);
+    })(t0e);
+    return { salva: salva, planta: ok, fin: function () { vivo = false; setTimeout(function () { el.remove(); }, ok ? 2500 : 0); } };
   }
   function explotarEdificio(id) {
     var e = Carros.EDIF()[id], x = e.cx, y = e.cy + e.w * 0.15, h = H();
@@ -120,18 +140,20 @@
     document.body.appendChild(ov);
     ov.querySelector('button').addEventListener('click', function () { ov.remove(); setTimeout(alEntrar, 300); });
   }
-  function salvar() {
+  function salvar(porEtica) {
     var h = H(); fase = 'salvado'; ocupado = true; if (barra) barra.hidden = true; if (planta) { planta.remove(); planta = null; }
     h.apoc = null; h.finales.salvado = true; Almacen.finalVisto('constructores'); Almacen.guardar(); finales();
     fx.destello('#bfffd0', 900); Sonidos.efecto('carga', cfg());
-    fx.aviso({ icono: '🛠️', titulo: '¡Los robots volvieron en sí!', texto: 'Cultivar, jugar y repartir frutas les devolvió el rumbo. Dejaron de construir y ahora reparan los edificios que se destruyeron.' });
+    fx.aviso({ icono: '🛠️', titulo: '¡Los robots volvieron en sí!', texto: porEtica ? 'El robot de Ética apagó la planta y les recordó para qué fueron hechos. Ahora reparan los edificios que se destruyeron.' : 'Cultivar, jugar y repartir frutas les devolvió el rumbo. Dejaron de construir y ahora reparan los edificios que se destruyeron.' });
     robs.forEach(function (r) { r.b.textContent = '🔧'; r.est = 'reparan'; });
     var d = (h.destruidos || []).slice();
     d.forEach(function (id, k) {
       setTimeout(function () { var hh = H(); hh.destruidos = hh.destruidos.filter(function (x) { return x !== id; }); Almacen.guardar(); var pt = puerta(id); fx.estallido(pt.x, pt.y - 30, '#9dff8a', 40); Sonidos.efecto('planta', cfg()); if (window.Ciudad) Ciudad.actualizar(); }, 1500 + k * 2200);
     });
     setTimeout(function () { craters.forEach(function (c) { c.style.transition = 'opacity 6s'; c.style.opacity = 0; }); setTimeout(borrarCrateres, 6500); }, 1500);
-    setTimeout(function () { robs.forEach(function (r) { r.el.remove(); r.b.remove(); }); robs = []; fase = null; }, 3000 + d.length * 2200);
+    setTimeout(function () { robs.forEach(function (r) { r.el.remove(); r.b.remove(); }); robs = []; fase = null;
+      // la historia sigue: vuelven la vagoneta y los carros, y el paisaje empieza a curarse
+      var hf = H(); if (hf.bomba === 'explotada') hf.bomba = 'descartada'; if (hf.mapaBomba) hf.mapaBomba.v = Math.min(hf.mapaBomba.v, 0.5); Almacen.guardar(); if (window.Bomba) Bomba.mapa(); if (window.Carros) Carros.recuperar(); }, 3000 + d.length * 2200);
   }
   // resistencia: cada cosa buena frena la construcción
   function resistir(n) {
@@ -218,7 +240,7 @@
     { id: 'constructores', icono: '🤖', nombre: 'Los constructores despiertan', pista: 'Detén a los robots antes de que terminen la planta.' },
     { id: 'fe', icono: '🔮', nombre: 'La fe ciega', pista: 'Mira qué pasa cuando el cristal se carga de más.' },
     { id: 'ceniza', icono: '💀', nombre: 'La ceniza', pista: 'Mira qué pasa con la energía que nadie cuida.' },
-    { id: 'equilibrio', icono: '🔭', nombre: 'El equilibrio', pista: 'Cuida la tierra, el cielo y el estudio… (próximamente)' }
+    { id: 'equilibrio', icono: '🔭', nombre: 'El equilibrio', pista: 'Cuida la tierra, el cielo y el estudio a la vez.' }
   ];
   function finales() {
     var fv = Almacen.estado.finalesVistos || {}, n = FINALES.filter(function (f) { return fv[f.id]; }).length, t = $('#textoFinales');
@@ -227,7 +249,12 @@
   }
   function diario() {
     var fv = Almacen.estado.finalesVistos || {}, ov = crear('div', 'bomba-ov'), c = crear('div', 'bomba-caja'); ov.appendChild(c); document.body.appendChild(ov);
-    c.innerHTML = '<h2>🏁 Diario de finales</h2><p>Puedes seguir jugando y descubrir todos. Ningún final cierra el juego.</p><div class="ev-juegos"></div><div class="bomba-pie"><button type="button" class="bomba-prim">Cerrar</button></div>';
+    c.innerHTML = '<h2>🏁 Diario de finales</h2><p>Puedes seguir jugando y descubrir todos. Ningún final cierra el juego.</p><div class="ev-juegos"></div><div class="bomba-pie"><button type="button" class="bomba-prim">Cerrar</button><button type="button" class="bomba-sec" data-x="nueva">🔄 Empezar otra historia</button></div>';
+    // otra historia desde la mina: el diario se conserva, así todos los finales se pueden descubrir
+    c.querySelector('[data-x=nueva]').addEventListener('click', function () {
+      var b = this; if (b.dataset.seguro) { ov.remove(); Almacen.reiniciarProgreso(); try { sessionStorage.setItem('reabrirCiudad', '1'); } catch (e) { /* sin guardado */ } location.reload(); return; }
+      b.dataset.seguro = 1; b.textContent = '¿Seguro? Empiezas de cero (el diario se queda)';
+    });
     var fila = c.querySelector('.ev-juegos');
     FINALES.forEach(function (f) { var v = fv[f.id], b = crear('div', 'bomba-robot' + (v ? ' hecho' : ''), '<span style="font-size:2.2em">' + (v ? f.icono : '❔') + '</span><b>' + (v ? f.nombre : '???') + '</b><small>' + (v ? '✅ desbloqueado' : f.pista) + '</small>'); b.style.cursor = 'default'; fila.appendChild(b); });
     c.querySelector('button').addEventListener('click', function () { ov.remove(); });
@@ -242,7 +269,7 @@
     if (!(h.apoc && h.apoc.fase === 'fin') && fase !== 'reconstruye' && fase !== 'bombas') ruina(0); else if (h.apoc && h.apoc.fase === 'fin' && fase !== 'reconstruye') ruina(1);
     // retomar lo que estaba pasando al recargar
     if (h.apoc && h.apoc.fase && !fase && h.objetos !== false) {
-      if (!craters.length && h.apoc.craters) h.apoc.craters.forEach(function (c) { craterEn(c[0], c[1], c[2], false); });
+      if (!craters.length && h.apoc.craters) h.apoc.craters.forEach(function (c) { craterEn(c[0], c[1], c[2], false, c[3]); });
       if (h.apoc.fase === 'fin') { fase = 'fin'; if (window.Meteoros) Meteoros.arido(1); }
       else if (h.apoc.fase === 'robots') empezarFase('robots');
       else if (h.apoc.fase === 'construye') { empezarFase('construye'); }

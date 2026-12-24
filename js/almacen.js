@@ -30,7 +30,7 @@
       taller: { dentro: [], rep: [] },   // carros averiados dentro del taller / ya reparados
       entregas: {}, cajasTorre: 0, abundancia: false,   // cajas de fruta repartidas por el carro de frutas
       pruebas: { rojo: false, azul: false, amarillo: false }, eleccion: null,   // desactivar la bomba y qué se eligió
-      destruidos: [], apoc: null, tomas: 0, capacidad: 0, estrellasCaidas: 0, plantas: [], entregasT: {}, torreT: [], cieloVal: 50, observatorio: 0, fallos: 0, combos: {}, energia: {}                // edificios destruidos, fase del apocalipsis y veces que se tomaron estrellas de la torre
+      destruidos: [], apoc: null, tomas: 0, capacidad: 0, estrellasCaidas: 0, plantas: [], entregasT: {}, torreT: [], cieloVal: 50, observatorio: 0, fallos: 0, combos: {}, energia: {}, mina: { torre: 0, carga: 0, sacados: 0, avisos: 0, agotada: false, tipo: null }, mapaBomba: null                // edificios destruidos, fase del apocalipsis y veces que se tomaron estrellas de la torre
     };
   }
 
@@ -96,7 +96,7 @@
         if (h.pos && typeof h.pos === 'object') hb.pos = h.pos;
         ['curacion', 'monedas', 'premios'].forEach(function (k) { if (typeof h[k] === 'number') hb[k] = h[k]; });
         if (h.finales) { hb.finales.malo = !!h.finales.malo; hb.finales.bueno = !!h.finales.bueno; hb.finales.salvado = !!h.finales.salvado; }
-        if (h.taller && Array.isArray(h.taller.dentro) && Array.isArray(h.taller.rep)) hb.taller = { dentro: h.taller.dentro.slice(0, 8), rep: h.taller.rep.slice(0, 8) };
+        if (h.taller && Array.isArray(h.taller.dentro) && Array.isArray(h.taller.rep)) hb.taller = { dentro: h.taller.dentro.slice(0, 8), rep: h.taller.rep.slice(0, 8), abierto: !!h.taller.abierto };
         if (h.entregas && typeof h.entregas === 'object') hb.entregas = h.entregas;
         ['cajasTorre', 'tomas', 'capacidad', 'estrellasCaidas'].forEach(function (k) { if (typeof h[k] === 'number') hb[k] = h[k]; });
         hb.abundancia = !!h.abundancia;
@@ -104,8 +104,11 @@
         if (h.entregasT && typeof h.entregasT === 'object') hb.entregasT = h.entregasT;
         if (Array.isArray(h.torreT)) hb.torreT = h.torreT.slice(0, 30);
         if (h.combos && typeof h.combos === 'object') hb.combos = { desact: !!h.combos.desact, festival: !!h.combos.festival, pagina: !!h.combos.pagina };
+        if (h.mina && typeof h.mina === 'object') { ['torre', 'carga', 'sacados', 'avisos'].forEach(function (k) { hb.mina[k] = Math.max(0, Math.min(k === 'sacados' ? 999 : 3, h.mina[k] | 0)); }); hb.mina.agotada = !!h.mina.agotada; hb.mina.tipo = ['atomica', 'antimateria', 'gravitatoria', 'mutagena'].indexOf(h.mina.tipo) >= 0 ? h.mina.tipo : null; }
+        else if (hb.energizados.length || hb.bomba !== 'no' || IDS_TODAS.some(function (id) { return base.actividades[id].estrellas > 0; })) hb.mina.torre = 3;   // partidas guardadas antes de que existiera la mina: la torre ya estaba encendida
+        if (h.mapaBomba && typeof h.mapaBomba.v === 'number' && typeof h.mapaBomba.t === 'string') hb.mapaBomba = { t: h.mapaBomba.t, v: Math.max(0, Math.min(1, h.mapaBomba.v)) };
         if (h.energia && typeof h.energia === 'object') { hb.energia = {}; Object.keys(h.energia).forEach(function (k) { if (IDS_TODAS.indexOf(k) >= 0 && typeof h.energia[k] === 'number') hb.energia[k] = Math.max(0, Math.min(100, h.energia[k])); }); }
-        ['cieloVal', 'observatorio', 'fallos'].forEach(function (k) { if (typeof h[k] === 'number') hb[k] = h[k]; });
+        ['cieloVal', 'observatorio', 'fallos', 'mejoras'].forEach(function (k) { if (typeof h[k] === 'number') hb[k] = h[k]; });
         if (h.pruebas && typeof h.pruebas === 'object') hb.pruebas = { rojo: !!h.pruebas.rojo, azul: !!h.pruebas.azul, amarillo: !!h.pruebas.amarillo };
         if (typeof h.eleccion === 'string') hb.eleccion = h.eleccion;
         if (Array.isArray(h.destruidos)) hb.destruidos = h.destruidos.filter(function (id) { return IDS_TODAS.indexOf(id) >= 0; });

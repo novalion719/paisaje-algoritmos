@@ -142,7 +142,7 @@
     if (reloj <= 0) { activo = false; explotar(); return; }
     requestAnimationFrame(bucle);
   }
-  /* ---------- robot desactivador (se desbloquea con 5★ en Ingeniería, Biología y Lenguaje) ---------- */
+  /* ---------- robot de Ética (se desbloquea con 5★ en Ética) ---------- */
   var btnD = null, halo = null;
   function botonDesactivador(on) {
     if (on && window.Salud && Salud.desactivadorListo()) {
@@ -152,7 +152,7 @@
   }
   function ofrecerDesactivador() {
     var c = abrir(), p = Salud.probDesactivar();
-    c.innerHTML = '<h2>🤖 Robot desactivador</h2><p>Va por la bomba y trata de desarmarla. Su éxito depende de tus estrellas, de la Tierra y del Cielo: <b>' + p + '%</b>. Si falla, la bomba explota.</p><div class="bomba-pie"><button type="button" class="bomba-prim" data-x="si">Enviar al robot</button><button type="button" class="bomba-sec" data-x="no">Lo haré yo</button></div>';
+    c.innerHTML = '<img class="foto-etica" alt="" src="assets/ciudad/robot-etica-accion.webp"><h2>Robot de Ética</h2><p>Va por la bomba y trata de desarmarla. Su éxito depende de tus estrellas, de la Tierra y del Cielo: <b>' + p + '%</b>. Si falla, la bomba explota.</p><div class="bomba-pie"><button type="button" class="bomba-prim" data-x="si">Enviar al robot</button><button type="button" class="bomba-sec" data-x="no">Lo haré yo</button></div>';
     c.querySelector('[data-x=no]').addEventListener('click', cerrar);
     c.querySelector('[data-x=si]').addEventListener('click', function () {
       c.innerHTML = '<h2>🤖 Trabajando…</h2><p class="bomba-gran">🤖 ➜ 💣</p>' + barra(2.4); Sonidos.efecto('carga', cfg());
@@ -169,15 +169,48 @@
     var h = H();
     Carros.estallarBomba(function (x, y) {
       h.bomba = 'explotada'; h.finales.malo = true; h.objetos = true;
-      var tocados = Carros.edificiosCerca(x, y, RADIO);
+      var tb = window.Mina && Mina.tipo(), tocados = Carros.edificiosCerca(x, y, tb ? Mina.TIPOS[tb].radio : RADIO);
+      if (tb === 'antimateria' && window.Energia) Object.keys(Carros.EDIF()).forEach(function (id) { Energia.dano(id, 35); });
+      if (tb === 'gravitatoria') Carros.golpear(x, y, 520, 9999);
+      if (tb === 'mutagena' && window.Cosecha) Cosecha.dañar(99);
+      if (tb) { h.mapaBomba = { t: tb, v: 1 }; ponerMapa(); }
       tocados.forEach(function (id) { if (h.destruidos.indexOf(id) < 0) h.destruidos.push(id); });
       Almacen.guardar();
       if (window.Ciudad) Ciudad.actualizar();
       setTimeout(function () {
         fx.aviso({ icono: '💥', titulo: tocados.length ? 'La explosión destruyó ' + tocados.length + (tocados.length === 1 ? ' edificio' : ' edificios') : 'Explotó en un lugar vacío', texto: tocados.length ? 'Los edificios destruidos conservan sus estrellas, pero ya no se puede entrar. Algo se mueve en el edificio de los robots…' : 'Dejó un cráter, pero no destruyó nada. Aun así, de los 3 robots salen unos robots extraños…' });
         if (window.Apoc) Apoc.iniciar();
-      }, 2600);
+      }, 6500);   // antes deja ver cómo quedó el paisaje
     });
+  }
+
+  /* ---------- el paisaje que deja cada bomba: se cura con el tiempo y, sobre todo, estudiando ---------- */
+  var mapaEl = null;
+  function ponerMapa() {
+    var m = H().mapaBomba; if (!mapaEl) { var ref = $('.ciu-destruido'); if (!ref) return; mapaEl = crear('div', 'ciu-bomba'); mapaEl.setAttribute('aria-hidden', 'true'); ref.parentNode.insertBefore(mapaEl, ref); }
+    if (!m || m.v <= 0) { mapaEl.style.opacity = 0; return; }
+    if (mapaEl.dataset.t !== m.t) { mapaEl.dataset.t = m.t; mapaEl.style.backgroundImage = 'url(assets/ciudad/mapa-' + m.t + '.webp)'; }
+    mapaEl.style.opacity = Math.min(1, m.v * 1.15).toFixed(3);
+  }
+  function curarMapa(d) { var h = H(); if (!h.mapaBomba) return; h.mapaBomba.v = Math.max(0, h.mapaBomba.v - d); if (h.mapaBomba.v <= 0) h.mapaBomba = null; ponerMapa(); }
+  /* ---------- la bomba de la mina no espera para siempre ----------
+     Tras 90 s de calma, cada minuto puede despertar: 25 % menos 4 % por cada estrella de promedio (mínimo 3 %).
+     Si la dejaron en el prado de arriba estalla allí, lejos de todo; si no, la vagoneta se descontrola. */
+  var espera = 0, tMapa = 0;
+  function cadaSegundo() {
+    var pa = $('#pantalla-algoritmos'); if (!pa || pa.hidden) return; var h = H();
+    if (h.mapaBomba && !(h.apoc && h.apoc.fase)) { curarMapa(1 / 480); if (++tMapa % 10 === 0) Almacen.guardar(); }
+    if (h.bomba !== 'cargada' || !(window.Mina && Mina.tipo())) { espera = 0; return; }
+    if (document.querySelector('.bomba-ov, .ret-aviso') || (h.corrupcion)) return;
+    if (++espera < 90) return;
+    if (Math.random() < riesgo() / 60) despertarBomba();
+  }
+  function riesgo() { var prom = window.Salud ? Salud.estrellas() / 6 : 0; return Math.max(0.03, 0.25 - 0.04 * prom); }
+  function enPrado() { var p = Carros.posCar(), z = Zonas.get('prado'); return !!p && Math.hypot(p.x - z.x, (p.y - z.y) * 1.6) < (z.r || 180); }
+  function despertarBomba() {
+    espera = 0; var h = H();
+    if (enPrado()) { fx.melo('La bomba despertó en el prado… ¡menos mal que la dejaste lejos de todo!'); h.bomba = 'descontrolada'; Almacen.guardar(); muerta = false; setTimeout(explotar, 1600); }
+    else elegirCalavera();
   }
 
   /* ---------- final bueno épico ---------- */
@@ -213,11 +246,18 @@
   window.Bomba = {
     iniciar: function () {
       fx = Retos.fx;
-      window.__bomba = { desactivador: ofrecerDesactivador, robotOk: desactivadoPorRobot, panel: panel, prueba: prueba, eleccion: eleccion, finalEpico: finalEpico, explotar: explotar, reloj: function () { return reloj; }, fijarReloj: function (s) { reloj = s; }, cerrar: cerrar, activo: function () { return activo; } };
+      setInterval(cadaSegundo, 1000); ponerMapa();
+      var rg = Almacen.registrar; Almacen.registrar = function (id, r) { var res = rg.apply(this, arguments); if (r && r.aprobado) curarMapa(0.15); return res; };
+      window.__bomba = { riesgo: riesgo, enPrado: enPrado, despertarBomba: despertarBomba, segundo: cadaSegundo, espera: function (v) { if (v !== undefined) espera = v; return espera; }, desactivador: ofrecerDesactivador, robotOk: desactivadoPorRobot, panel: panel, prueba: prueba, eleccion: eleccion, finalEpico: finalEpico, explotar: explotar, reloj: function () { return reloj; }, fijarReloj: function (s) { reloj = s; }, cerrar: cerrar, activo: function () { return activo; } };
       if (H().bomba === 'descontrolada') setTimeout(function () { Carros.descontrol(true); iniciarCuenta(Math.max(25, TIEMPO_BOMBA / 2)); }, 600);
     },
     // el carro con la bomba llegó al Taller de Ética
-    llegada: function () { if (H().bomba !== 'cargada') return; fx.melo('¡Llegaste con la bomba! Los robots reparadores la revisan: te darán 3 pruebas.'); setTimeout(panel, 1200); },
+    llegada: function () {
+      if (H().bomba !== 'cargada') return; var er = Almacen.estado.actividades.robots.estrellas;
+      if (er < 3) { fx.melo('Los tres robots del taller tienen que estar encendidos para desarmar la bomba: gana 3 estrellas en «Los 3 robots» (llevas ' + er + '). Mientras tanto, déjala en el prado de arriba.'); return; }
+      fx.melo('¡Llegaste con la bomba! Los robots reparadores la revisan: te darán 3 pruebas.'); setTimeout(panel, 1200);
+    },
+    mapa: ponerMapa,
     panel: panel, cerrar: cerrar, calavera: elegirCalavera
   };
 })();
