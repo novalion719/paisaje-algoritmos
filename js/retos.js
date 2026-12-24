@@ -340,8 +340,6 @@
     },
     fx: { rayoPeq: function (x1, y1, x2, y2, c) { rayo(x1, y1, x2, y2, c, { peq: true }); }, rayoGrueso: function (x1, y1, x2, y2, c) { rayo(x1, y1, x2, y2, c, { grueso: true, vida: 0.6 }); }, particula: particula, humo: humo, lluvia: lluviaIntensa, estallido: estallido, bola: bola, onda: onda, rayo: rayo, melo: melo, aviso: aviso, confirmar: confirmar, destello: destelloPantalla, temblor: temblor, completar: function () { return completar.apply(null, arguments); }, aBase: aBase, resultado: function () { return resultado(); }, hecho: hecho },
     descubrir: function (id) { var ob = cielo.objs[id]; if (ob) { if (!ob.x) { ob.x = 600; ob.y = 80; } tocarCielo(id); } },
-    // devuelve al cielo un objeto lejano que ya se había encontrado (la torre lo cobró)
-    recuperarCielo: function (id) { var ob = cielo.objs[id]; if (!ob) return; ob.quitado = false; ob.apagando = 0; ob.el.style.display = ''; ob.el.style.transition = ''; ob.el.style.opacity = '1'; ob.el.style.pointerEvents = ''; ciudad.classList.remove('ret-cielo-hecho'); },
     actualizar: function () {
       if (!ciudad) return;
       estadoSiembra();

@@ -20,8 +20,9 @@
       ['Quitar los retos', function () { Object.keys(Almacen.estado.retos).forEach(function (k) { Almacen.estado.retos[k] = false; }); Almacen.estado.hallazgos.cielo = []; Almacen.guardar(); }]]],
     ['Carros y torre', [
       ['Carros al inicio', function () { Carros.preparar('inicio'); }],
-      ['6 energizados (torre lista)', function () { Almacen.demo('seis'); }],
-      ['Bomba armada + cadena', function () { Carros.preparar('cadena'); }]]],
+      ['Los 6 edificios con cristal propio', function () { Almacen.demo('seis'); }],
+      ['La torre pierde su cristal', function () { H().mina.torre = 1; Almacen.guardar(); Torre.demo('caer'); }],
+      ['Dar las 5 pistas del cristal', function () { Pistas.LISTA.forEach(function (q) { Pistas.dar(q.id); }); }]]],
     ['Ciudad viva (robots y frutas)', [
       ['Carros averiados al inicio', function () { Carros.preparar('inicio'); }],
       ['Reparar todos los carros', function () { __carros.repararTodo(); }],
@@ -46,8 +47,7 @@
       ['Corrupción crítica', function () { Torre.demo('critica'); }],
       ['Lanzar un meteoro', function () { Meteoros.lanzar(); }],
       ['Detener corrupción', function () { Torre.demo('detener'); }],
-      ['Caer el cristal (final malo)', function () { Torre.demo('caer'); }],
-      ['Final bueno', function () { Torre.demo('bueno'); }]]],
+      ['Caer el cristal (final malo)', function () { Torre.demo('caer'); }]]],
     ['Equilibrio (medidores y observatorio)', [
       ['6 edificios a 5★ + Tierra y Cielo altos', function () { Almacen.demo('oro'); H().cieloVal = 90; Almacen.guardar(); if (window.Salud) { Salud.tierra = function () { return 80; }; Salud.actualizar(); } }],
       ['Observatorio: siguiente etapa', function () { Observatorio.demo('siguiente'); }],
@@ -57,7 +57,7 @@
       ['Bomba descontrolada + robot desactivador', function () { Almacen.demo('oro'); var h = H(); h.energizados = Object.keys(Carros.EDIF()).slice(0, 6); h.bomba = 'cargada'; Almacen.guardar(); Carros.actualizar(); Bomba.calavera(); }]]],
     ['Mina', [
       ['Empezar en la mina (partida nueva)', function () { limpiarHistoria(); Carros.recuperar(); Mina.pintar(); }],
-      ['Torre encendida', function () { H().mina.torre = 3; H().torreRota = false; Almacen.guardar(); Torre.actualizar(); Mina.pintar(); }],
+      ['Primer cristal en la torre (aparece la ciudad)', function () { H().mina.torre = 1; H().torreRota = false; Almacen.guardar(); Torre.actualizar(); Ciudad.crear(); Mina.pintar(); }],
       ['Sale la bomba atómica', function () { Mina.despertar('atomica'); }], ['Sale la de antimateria', function () { Mina.despertar('antimateria'); }],
       ['Sale el colapso gravitatorio', function () { Mina.despertar('gravitatoria'); }], ['Sale la biomutágena', function () { Mina.despertar('mutagena'); }],
       ['¡Que explote la bomba!', function () { if (H().bomba !== 'cargada') Mina.despertar(); __bomba.explotar(); }]]],
@@ -76,18 +76,12 @@
       g[1].forEach(function (b, bi) { html += '<button type="button" data-g="' + gi + '" data-b="' + bi + '">' + b[0] + '</button>'; });
       html += '</div>';
     });
-    html += '<div class="pe-grupo"><span class="pe-tit">Cráter que sana: <output id="peCur">0</output>%</span><input type="range" id="peCurac" min="0" max="100" value="0"></div>';
     html += '<div class="pe-grupo"><span class="pe-tit">Campo seco: <output id="peAr">0</output>%</span><input type="range" id="peArido" min="0" max="100" value="0"></div>';
     panel.innerHTML = html; document.body.appendChild(panel);
     panel.addEventListener('click', function (e) {
       var b = e.target.closest('button[data-g]');
       if (b) { GRUPOS[b.dataset.g][1][b.dataset.b][1](); refrescar(); return; }
       if (e.target.closest('.pe-x')) alternar(false);
-    });
-    $('#peCurac').addEventListener('input', function (e) {
-      var v = +e.target.value; $('#peCur').textContent = v; var h = H();
-      if (!h.finales.malo) { h.finales.malo = true; h.torreRota = true; refrescar(); }
-      h.curacion = v / 100; Almacen.guardar();
     });
     $('#peArido').addEventListener('input', function (e) { var v = +e.target.value; $('#peAr').textContent = v; if (window.Meteoros) Meteoros.arido(v / 100); });
   }

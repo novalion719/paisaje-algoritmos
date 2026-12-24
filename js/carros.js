@@ -1,15 +1,12 @@
-/* El puzle de los carros: energizar los 6 edificios.
-   - Todos los carros circulan SOLO por las calles: se arrastran con clic sostenido y siguen la vía hacia el puntero.
-   - Un carro no puede atravesar a otro ni a los obstáculos (cajas, bloques y vallas), que están fijos sobre las vías.
-   - Hay bahías de estacionamiento (calles sin salida) donde guardar los carros que estorban; son pocas y hay que ordenarlos.
-   - El carro de mina con cristal sale de la calle del Libro: al llegar a un edificio, le deja un cristal flotante que gira.
-   - Con los 6, el cristal se cambia por una bomba: se puede quitar, o llevar a la carretera de arriba, donde el carro se voltea
-     y la bomba parpadea; entonces hay que dejar todos los carros pegados en cadena detrás del de la bomba.
+/* Las calles de la ciudad y todo lo que rueda por ellas.
+   - La vagoneta de la mina lleva los cristales (a la torre y a los edificios) o la bomba. Se arrastra con clic sostenido y sigue la calle.
+   - Los carros averiados se llevan a mano al Taller de Ética; los robots los reparan y salen a circular solos: visitan edificios y los recargan.
+   - El carro de frutas reparte la cosecha a los edificios y a la torre.
    Medidas en píxeles de la imagen de fondo (1344 x 756). */
 (function () {
   'use strict';
   var AN = 1344, AL = 756, ELEV = Math.sin(50 * Math.PI / 180);
-  var capaAtras = null, cvSil = null, cxSil = null, escSil = 1, fondoSil = null, tiras = {}, ciudad = null, capa = null, lineas = null, fx = null, activo = false, ultimo = 0, sinConsejo = true;
+  var capaAtras = null, cvSil = null, cxSil = null, escSil = 1, fondoSil = null, tiras = {}, ciudad = null, capa = null, fx = null, activo = false, ultimo = 0, sinConsejo = true;
   var DIST_VEH = 40, R_OBST = 24, VEL = 320;
   function $(s) { return document.querySelector(s); }
   function H() { return Almacen.estado.historia; }
@@ -32,7 +29,7 @@
   ];
 
   var red = { n: [], ady: [], ramas: {}, fin: {}, inicio: 0, pad: 0, anillo: [] }, SALIDAS = [];
-  var veh = {}, obst = {}, car = null, ctl = null, clasesCad = null;
+  var veh = {}, obst = {}, car = null, ctl = null;
 
   /* ---------- red de vías ---------- */
   function nodo(x, y) { red.n.push({ x: x, y: y }); red.ady.push([]); return red.n.length - 1; }
@@ -132,7 +129,7 @@
     return v;
   }
   function refrescarSprite() {
-    var b = H().bomba, con = b === 'cargada' || b === 'armada' || b === 'descontrolada', tipo = window.Mina && Mina.tipo(), carga = window.Mina ? Mina.carga() : 3;
+    var b = H().bomba, con = b === 'cargada' || b === 'descontrolada', tipo = window.Mina && Mina.tipo(), carga = window.Mina ? Mina.carga() : 3;
     var spr = con ? (tipo ? 'carrito-vacio' : 'coche-bomba') : (carga > 0 ? 'carrito' : 'carrito-vacio');
     if (!car.bt) { car.bt = document.createElement('img'); car.bt.className = 'bt'; car.bt.alt = ''; car.bt.hidden = true; car.el.appendChild(car.bt); car.cg = document.createElement('b'); car.cg.className = 'carga'; car.el.appendChild(car.cg); }
     car.bt.hidden = !(con && tipo); if (con && tipo) car.bt.src = 'assets/ciudad/bomba-' + tipo + '.webp';   // la bomba que salió de la mina viaja sobre la vagoneta
@@ -228,7 +225,7 @@
   function guardarPos(v) { var h = H(); h.pos = h.pos || {}; h.pos[v.id] = [Math.round(red.n[v.n].x), Math.round(red.n[v.n].y)]; Almacen.guardar(); }
   function llegar(v) {
     if (v.remolque) { if (!v.camino.length) { v.remolque = 0; guardarPos(v); var fr = v.alRemolcar; v.alRemolcar = null; if (fr) fr(); } return; }
-    if (v !== car && !v.reparado && !v.auto && v.n === red.ramas.robots.fin) { entrarTaller(v); return; }
+    if (v !== car && !v.reparado && !v.auto && v.n === red.ramas.robots.fin) { if (window.Ciudad && !Ciudad.creada()) { fx.melo('Aquí todavía no hay ningún taller: solo una plaza vacía.'); guardarPos(v); return; } entrarTaller(v); return; }
     if (!v.camino.length) guardarPos(v);
     if (v !== car) return;
     if (v.n === red.ramas.mina.fin && window.Mina) Mina.pintar();
@@ -258,6 +255,13 @@
 
   /* ---------- cristales sobre los edificios ---------- */
   var cristales = {};
+  // en los finales buenos los cristales se rompen y ya no vuelven a verse
+  var idos = null, rompiendo = false;
+  function sinCristales() { return idos === true; }
+  function romperCristales() {
+    if (rompiendo) return; rompiendo = true; setTimeout(function () { rompiendo = false; idos = true; if (car) refrescarSprite(); }, 4400);
+    Object.keys(cristales).forEach(function (id, k) { setTimeout(function () { var el = cristales[id]; if (!el) return; delete cristales[id]; var e = EDIF[id], y = e.cy - e.w * 0.75; el.classList.add('se-rompe'); fx.estallido(e.cx, y, '#e8f4ff', 34); fx.onda(e.cx, y, 120, 1, '#e8f4ff', 2); Sonidos.efecto('chispa', cfg()); setTimeout(function () { el.remove(); }, 900); }, 500 + k * 480); });
+  }
   function mostrarCristal(id, animado) {
     if (cristales[id]) return;
     var e = EDIF[id], el = document.createElement('div');
@@ -276,82 +280,8 @@
     else fx.melo('¡Energizaste ' + e.nombre + '! Faltan ' + (6 - h.energizados.length) + '.');
   }
   function seisListos() {
-    var h = H(); if (h.bomba !== 'no') return;
-    fx.completar('energia', null, { icono: '⚡', titulo: '¡Los 6 edificios tienen energía!', texto: 'La producción de cristal ya es constante y la ciudad tiene lo que necesita. Seguir cavando en la mina es decisión tuya…' });
+    fx.completar('energia', null, { icono: '⚡', titulo: '¡Los 6 edificios tienen energía!', texto: 'Cada edificio tiene su propio cristal: si la torre pierde el suyo, seguirán encendidos. En la mina ya no hace falta nada más. Seguir cavando es decisión tuya…' });
     if (window.Torre) Torre.actualizar();
-  }
-
-  /* ---------- la bomba ---------- */
-  var botonQuitar = null;
-  function botonBomba() {
-    return;   // (versión anterior: botón para quitar la bomba)
-    var h = H();
-    if (h.bomba !== 'cargada') { if (botonQuitar) { botonQuitar.remove(); botonQuitar = null; } return; }
-    if (botonQuitar) return;
-    botonQuitar = document.createElement('button'); botonQuitar.type = 'button'; botonQuitar.className = 'car-boton';
-    botonQuitar.innerHTML = '✖ Quitar bomba'; botonQuitar.setAttribute('aria-label', 'Quitar la bomba del carro');
-    botonQuitar.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
-    botonQuitar.addEventListener('click', function () {
-      fx.confirmar({ icono: '💣', titulo: '¿Quitar la bomba?', texto: 'Si la quitas, el cristal vuelve a tu carro y la torre se podrá encender de forma tranquila.', si: 'Quitarla', no: 'Dejarla' }, function () {
-        var hh = H(); hh.bomba = 'descartada'; Almacen.guardar(); refrescarSprite(); botonBomba();
-        fx.melo('Quitaste la bomba. El cristal volvió al carro.'); Sonidos.efecto('carga', cfg()); if (window.Torre) Torre.actualizar();
-      });
-    });
-    capa.appendChild(botonQuitar);
-  }
-  function armar(inmediato) {
-    var h = H(); h.bomba = 'armada'; car.fijo = true; car.camino = []; Almacen.guardar();
-    car.n = red.pad; car.sig = null; posV(car, 0); car.el.classList.remove('lleva');
-    function caer() {
-      var b = document.createElement('div'); b.className = 'bomba-suelta' + (inmediato ? ' quieta' : ''); b.style.left = pct(car.x + 6, AN); b.style.top = pct(car.y + 10, AL); b.style.width = pct(34, AN);
-      b.innerHTML = '<img alt="" src="assets/ciudad/bomba.webp"><i class="piloto"></i>'; capa.appendChild(b); car.bomba = b;
-      if (!inmediato) { Sonidos.efecto('barrera', cfg()); fx.estallido(car.x + 6, car.y + 14, '#ffd27a', 18); }
-    }
-    car.el.classList.add('volcado');
-    if (inmediato) caer(); else { setTimeout(caer, 700); fx.melo('¡La bomba quedó lista! Ahora deja todos los carros pegados en fila detrás de ella.'); }
-    botonBomba(); if (window.Torre) Torre.actualizar();
-  }
-  // ¿están todos los carros unidos en cadena con el de la bomba?
-  function cadena() {
-    var h = H(); if (h.bomba !== 'armada' || !car) return { lista: false, enlaces: [] };
-    var coches = Object.keys(veh).map(function (k) { return veh[k]; }).filter(function (o) { return o !== car && !o.roto && !o.auto; });
-    var nodos = [car].concat(coches), vistos = [true], cola = [0], enlaces = [];
-    for (var i = 1; i < nodos.length; i++) vistos.push(false);
-    while (cola.length) {
-      var u = cola.shift();
-      for (var j = 0; j < nodos.length; j++) if (!vistos[j] && Math.hypot(nodos[u].x - nodos[j].x, nodos[u].y - nodos[j].y) < DIST_VEH + 24) { vistos[j] = true; cola.push(j); enlaces.push([nodos[u], nodos[j]]); }
-    }
-    return { lista: vistos.every(function (v) { return v; }), enlaces: enlaces };
-  }
-
-  /* ---------- explosión en cadena (la dispara la torre) ---------- */
-  function detonar(alTerminar) {
-    var coches = Object.keys(veh).map(function (k) { return veh[k]; }).filter(function (o) { return o !== car && !o.roto; }).sort(function (a, b) { return Math.hypot(a.x - 672, a.y - 430) - Math.hypot(b.x - 672, b.y - 430); });
-    var fijos = Object.keys(obst).map(function (k) { return obst[k]; }).filter(function (o) { return !o.roto; });
-    function romper(o, grande) {
-      o.roto = true; o.el.classList.add('rompe');
-      fx.bola(o.x, o.y - 8, grande ? 52 : 34, 0.8, '#ffb347'); fx.onda(o.x, o.y, grande ? 120 : 70, 0.7, '#ffd27a', 3);
-      fx.estallido(o.x, o.y - 6, grande ? '#ffdf9a' : (o.tipo === 'coche' || o.tipo === 'principal' ? '#ff9a5a' : '#b08a5a'), grande ? 36 : 22);
-      Sonidos.efecto('explosion', cfg()); if (o.hit) o.hit.style.display = 'none'; setTimeout(function () { o.el.remove(); if (o.hit) o.hit.remove(); }, 500);
-    }
-    var t = 0;
-    coches.forEach(function (o, i) {
-      t = 450 * (i + 1);
-      setTimeout(function () { romper(o); fijos.forEach(function (q) { if (!q.roto && Math.hypot(q.x - o.x, q.y - o.y) < 130) setTimeout(function () { romper(q); }, 120); }); }, t);
-    });
-    setTimeout(function () { fijos.forEach(function (q, i) { if (!q.roto) setTimeout(function () { romper(q); }, 90 * i); }); }, t + 250);
-    setTimeout(function () {
-      var x = car.x, y = car.y;
-      if (car.bomba) car.bomba.remove(); car.el.style.display = 'none'; car.hit.style.display = 'none';
-      fx.destello('#fffbe0', 1800); fx.temblor(1900); if (window.Explosion) { Explosion.hongo(x, y); setTimeout(Explosion.vidrio, 350); }
-      setTimeout(function () { if (window.Torre && Torre.crater) Torre.crater(x, y); }, 450);
-      fx.bola(x, y, 190, 1.8, '#fff0b0'); fx.bola(x, y, 120, 1.4, '#ffb347');
-      fx.onda(x, y, 620, 1.7, '#fffbe0', 8); fx.onda(x, y, 900, 2.3, '#ffd27a', 5); fx.onda(x, y, 1250, 3, '#ff9a5a', 3);
-      fx.estallido(x, y, '#ffe9a0', 120); fx.estallido(x, y, '#ff9a5a', 80);
-      Sonidos.efecto('gran', cfg());
-      setTimeout(function () { alTerminar && alTerminar(x, y); }, 1700);
-    }, t + 900 + fijos.length * 90);
-    var h = H(); h.objetos = false; h.pos = {}; Almacen.guardar();
   }
 
   /* ---------- detrás de los edificios: se ve solo la silueta resaltada; al seleccionarlo pasa al frente ---------- */
@@ -360,7 +290,7 @@
     var imgs = document.querySelectorAll('#escena .ficha img, #nucleo img.torre, #nucleo img.cuerpo');
     for (var i = 0; i < imgs.length; i++) {
       var im = imgs[i];
-      if (im.closest('#nucleo') && parseFloat(getComputedStyle(im).opacity) < 0.5) continue;
+      if (im.closest('#nucleo') && parseFloat(getComputedStyle(im).opacity) < 0.5) continue; if (im.closest('.por-nacer')) continue;
       var r = im.getBoundingClientRect(); if (!r.width) continue;
       out.push({ img: im, x0: (r.left - cr.left) / cr.width * AN, x1: (r.right - cr.left) / cr.width * AN, y0: (r.top - cr.top) / cr.height * AL, y1: (r.bottom - cr.top) / cr.height * AL });
     }
@@ -633,7 +563,7 @@
   }
   function actualizarContador() {
     if (!contador) return; var t = taller(), n = INICIO.length;
-    contador.hidden = !(H().objetos !== false) || t.rep.length >= n;
+    contador.hidden = !(window.Ciudad && Ciudad.creada()) || t.rep.length >= n;
     contador.textContent = '🔧 ' + t.rep.length + '/' + n + (t.dentro.length > t.rep.length ? ' · esperan ' + (t.dentro.length - t.rep.length) : '');
   }
   /* El taller: los carros averiados esperan VISIBLES en el patio (hasta 5 en el mismo lugar, en fila) y los robots van a ellos.
@@ -880,30 +810,20 @@
     var dt = Math.min(0.05, Math.max(0.001, (t - ultimo) / 1000)); ultimo = t;
     paso(dt);
     actualizarCapas();
-    if (car && botonQuitar) { botonQuitar.style.left = pct(car.x, AN); botonQuitar.style.top = pct(car.y - 40, AL); }
-    var c = cadena(), h = H(), s = '';
-    c.enlaces.forEach(function (e) { s += '<line x1="' + e[0].x.toFixed(0) + '" y1="' + e[0].y.toFixed(0) + '" x2="' + e[1].x.toFixed(0) + '" y2="' + e[1].y.toFixed(0) + '"/>'; });
-    if (s !== clasesCad) { lineas.innerHTML = s; clasesCad = s; }
-    if (c.lista !== h.cadenaLista && h.bomba === 'armada') {
-      h.cadenaLista = c.lista; Almacen.guardar();
-      if (c.lista) { fx.melo('¡Cadena lista! Todos los carros están unidos. La torre puede disparar.'); Sonidos.efecto('carga', cfg()); }
-      if (window.Torre) Torre.actualizar();
-    }
     requestAnimationFrame(bucle);
   }
   function despertar() { if (activo) return; activo = true; ultimo = performance.now(); requestAnimationFrame(bucle); }
 
   /* ---------- montaje ---------- */
   function limpiar() {
-    Object.keys(veh).forEach(function (k) { veh[k].el.remove(); veh[k].hit.remove(); if (veh[k].bomba) veh[k].bomba.remove(); }); veh = {}; car = null; ctl = null;
+    Object.keys(veh).forEach(function (k) { veh[k].el.remove(); veh[k].hit.remove(); }); veh = {}; car = null; ctl = null;
     Object.keys(obst).forEach(function (k) { obst[k].el.remove(); }); obst = {};
     robs.forEach(function (r) { r.el.remove(); }); robs = []; reserva = {}; programado = false; carroF = null; if (window.Obreros) Obreros.limpiar(); entregasEl.forEach(function (e) { e.remove(); }); entregasEl = [];
     Object.keys(cristales).forEach(function (k) { cristales[k].remove(); }); cristales = {};
-    if (botonQuitar) { botonQuitar.remove(); botonQuitar = null; }
   }
   function nodoInicial(d) { return d.ang !== undefined ? red.anillo[d.ang] : nodoCerca(d.x, d.y); }
   function montar() {
-    var h = H(); limpiar();
+    var h = H(), esp = !!(window.Torre && Torre.esperanzada && Torre.esperanzada()); limpiar(); if (!esp) idos = false; else if (idos === null) idos = true;
     var pos = h.pos || {};
     if (h.objetos !== false) {
       OBSTACULOS.forEach(crearObstaculo);
@@ -919,9 +839,7 @@
     var pp = pos.principal; car = crearVehiculo('principal', 'principal', pp ? nodoCerca(pp[0], pp[1]) : red.inicio);
     refrescarSprite();
     if (h.objetos === false) { car.el.style.display = 'none'; car.hit.style.display = 'none'; car.fijo = true; }
-    h.energizados.forEach(function (id) { mostrarCristal(id, false); });
-    if (h.bomba === 'armada' && h.objetos !== false) armar(true);
-    botonBomba();
+    if (!sinCristales()) h.energizados.forEach(function (id) { mostrarCristal(id, false); });
     if (h.bomba === 'explotada' && car) { car.roto = true; car.el.style.display = 'none'; car.hit.style.display = 'none'; }
     if (h.bomba === 'descontrolada' && h.objetos !== false) descontrol(true);
     if (h.objetos !== false && (taller().abierto || taller().rep.length >= INICIO.length)) programarSalida();
@@ -930,13 +848,13 @@
   }
   window.Carros = {
     iniciar: function () {
-      ciudad = $('#ciudad'); capa = $('#carrosCapa'); capaAtras = $('#carrosAtras'); lineas = $('#carrosLineas'); fx = Retos.fx;
+      ciudad = $('#ciudad'); capa = $('#carrosCapa'); capaAtras = $('#carrosAtras'); fx = Retos.fx;
       cvSil = document.createElement('canvas'); cvSil.id = 'siluetasCanvas'; cvSil.setAttribute('aria-hidden', 'true'); capa.insertBefore(cvSil, capa.firstChild); cxSil = cvSil.getContext('2d'); medirSil();
       if (window.ResizeObserver) new ResizeObserver(medirSil).observe(cvSil); else window.addEventListener('resize', medirSil);
       contador = document.createElement('div'); contador.className = 'taller-cont'; contador.hidden = true; contador.style.left = pct(1010, AN); contador.style.top = pct(472, AL); capa.appendChild(contador);
       construirRed(); montar();
       document.addEventListener('pointermove', mueve); document.addEventListener('pointerup', suelta); document.addEventListener('pointercancel', suelta);
-      window.__carros = { red: red, vehiculos: function () { return veh; }, obstaculos: function () { return obst; }, car: function () { return car; }, EDIF: EDIF, nodoCerca: nodoCerca, cadena: cadena, pad: function () { return red.pad; },
+      window.__carros = { red: red, vehiculos: function () { return veh; }, obstaculos: function () { return obst; }, car: function () { return car; }, EDIF: EDIF, nodoCerca: nodoCerca, pad: function () { return red.pad; },
         bloqueadosPara: bloqueadosPara, ramas: red.ramas, frameDe: frameDe,
         // para pruebas: lleva un vehículo hacia un punto de la imagen como si se arrastrara hasta allí
         ir: function (id, x, y, radio) { var v = veh[id]; planear(v, { x: x, y: y }, radio, true); }, rumbo: rumboNodo,
@@ -960,27 +878,21 @@
     actualizar: function () {
       if (!ciudad) return;
       var h = H();
-      if (!car || (h.objetos === false) !== (car.el.style.display === 'none') || Object.keys(cristales).length !== h.energizados.length || (h.bomba === 'armada') !== !!(car && car.bomba) || (h.bomba === 'no' && car.spr.indexOf('carrito') !== 0)) montar();
-      else { refrescarSprite(); botonBomba(); }
-      if (sinConsejo && h.energizados.length === 0 && !taller().dentro.length && h.objetos !== false && !(window.Mina && Mina.enInicio())) { sinConsejo = false; setTimeout(function () { fx.melo('Los carros grises están averiados y tapan las calles. Arrástralos hasta el Taller de Ética.'); }, 1200); }
+      if (!car || (h.objetos === false) !== (car.el.style.display === 'none') || (!rompiendo && Object.keys(cristales).length !== (sinCristales() ? 0 : h.energizados.length)) || (h.bomba === 'no' && car.spr.indexOf('carrito') !== 0)) montar();
+      else refrescarSprite();
+      if (sinConsejo && h.energizados.length === 0 && !taller().dentro.length && h.objetos !== false && !(window.Mina && Mina.enInicio()) && !ciudad.classList.contains('plazas')) { sinConsejo = false; setTimeout(function () { fx.melo('Los carros grises están averiados y tapan las calles. Arrástralos hasta el Taller de Ética.'); }, 1200); }
       despertar();
     },
     // deja listo un escenario para el panel de pruebas
-    preparar: function (n) {
-      var h = H();
-      if (n === 'cadena') {
-        var nodos = red.ramas.cima.nodos, pos = {}, ids = ['rojo', 'azul', 'morado', 'verde', 'naranja'];
-        for (var i = 0, k = nodos.length - 1 - 7; i < ids.length; i++, k -= 7) pos[ids[i]] = [Math.round(red.n[nodos[k]].x), Math.round(red.n[nodos[k]].y)];
-        h.energizados = Object.keys(EDIF); h.bomba = 'armada'; h.objetos = true; h.pos = pos; h.cadenaLista = false; Almacen.estado.retos.energia = true;
-      } else if (n === 'inicio') { h.energizados = []; h.bomba = 'no'; h.objetos = true; h.pos = {}; h.cadenaLista = false; }
-      Almacen.guardar();
-    },
-    arrastrando: function () { return !!ctl; }, arrastraBomba: function () { return !!car && ctl === car && conBomba(); },
-    remolcar: remolcar, frenteCar: frenteCar, camino: camino, quitarCristal: quitarCristal,
+    preparar: function () { var h = H(); h.energizados = []; h.bomba = 'no'; h.pos = {}; Almacen.guardar(); },
+    arrastrando: function () { return !!ctl; },
+    // ¿quien juega está llevando la vagoneta justo a la torre?
+    apuntaTorre: function () { var q = ctl === car && car && car.puntero; return !!q && (Math.hypot((q.x - CENTRO.x) / RX, (q.y - CENTRO.y) / RY) < 1 || (Math.abs(q.x - CENTRO.x) < 70 && q.y > 100 && q.y < CENTRO.y)); }, arrastraBomba: function () { return !!car && ctl === car && conBomba(); },
+    remolcar: remolcar, frenteCar: frenteCar, camino: camino, quitarCristal: quitarCristal, romperCristales: romperCristales,
     brillo: function (f) { if (car && !car.roto) { var s = f > 0.02 ? 'brightness(' + (1 + f * 1.1).toFixed(2) + ') drop-shadow(0 0 ' + (f * 9).toFixed(1) + 'px #ff3b2a)' : ''; if (car.flt !== s) { car.flt = s; car.el.style.filter = s; } } },
     llamarReparto: llamarReparto, expirarEntregas: expirar, descontrol: descontrol, calmar: calmar, golpear: golpear, puntoAlAzar: puntoAlAzar, estallarBomba: estallarBomba, edificiosCerca: edificiosCerca, cosechaFiesta: cosechaFiesta,
     posCar: function () { return car && !car.roto && car.el.style.display !== 'none' ? { x: car.x, y: car.y } : null; }, EDIF: function () { return EDIF; },
-    detonar: detonar, energizar: energizar,
+    energizar: energizar,
     bahiaMina: function () { var n = red.ramas.mina && red.n[red.ramas.mina.fin]; return n ? { x: n.x, y: n.y } : null; },
     recuperar: function () { montar(); despertar(); },   // tras una explosión que se superó vuelven la vagoneta y los carros
     pad: function () { return { x: red.n[red.pad].x, y: red.n[red.pad].y }; }

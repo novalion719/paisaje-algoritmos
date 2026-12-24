@@ -1,19 +1,16 @@
-/* La torre: carga con el ratón, corrupción, alertas (monedas) y finales.
-   - Con los 6 edificios energizados la torre queda "lista". Se carga manteniendo el ratón encima unos 7 segundos:
-     la energía sube desde la BASE (partículas) hasta la altura del cristal. Cuando salen los primeros rayitos de estática
-     es el momento justo (1,4 s) para quitar el ratón; antes o después, la torre se reinicia.
-   - Si se cuidó el cielo y la siembra, la energía es pura y se llega al FINAL BUENO.
-   - Si no, la energía se CORROMPE: la torre se pone rojiza, la corrupción sube desde la base, giran partículas como un torbellino
-     y caen rayos. Recogiendo alertas a tiempo se detiene; pasado el punto crítico aparece el aviso de peligro: al pulsarlo cae el cristal,
-     la torre lanza el pulso y, si hay bomba y carros en cadena, ocurre el FINAL MALO (explosión en hongo, cráter que sana y cartel).
+/* La torre: el cristal, la corrupción, las alertas (monedas) y la caída.
+   - El primer cristal de la mina la enciende (js/mina.js) y hace aparecer los edificios. Puede perderlo y volver a tenerlo.
+   - Si el Éter (fe ciega: mucha tradición y poco estudio) queda alto, el cristal se CORROMPE: rojo, torbellino, rayos y meteoros.
+     Se detiene recogiendo alertas o estudiando; si se acaba el tiempo, el cristal cae y se rompe.
+   - Al caer, los edificios con cristal propio o con estrellas siguen encendidos: la torre no era la que los sostenía.
+   - En los finales buenos todos los cristales se rompen… y no se apaga ninguna luz (torre de la Esperanza).
    Medidas en píxeles de la imagen de fondo (1344 x 756). */
 (function () {
   'use strict';
   var AN = 1344, AL = 756;
-  var T_OK = 7.0, T_FIN = 8.4, T_CRITICO = 75, MONEDAS_PARA_DETENER = 5;
+  var T_CRITICO = 75, MONEDAS_PARA_DETENER = 5;
   var ciudad = null, capa = null, nuc = null, fx = null, activo = false, ultimo = 0;
-  var cristT = 0, cristal = null, peligro = null, banner = null, crater = null, cartel = null, humoT = 0, rayoT = 0, monedaT = 0, guardaT = 0, chispaT = 0, craterT = 0;
-  var hold = { activo: false, t: 0, aviso: false };
+  var cristT = 0, cristal = null, banner = null, humoT = 0, rayoT = 0, monedaT = 0, guardaT = 0;
   var metTotal = 0, metT = 3, metIniciado = false, objPrev = 0, aridoAct = 0, cristalCaido = false, marchito = 0, enFinal = false, tCorr = 0, cogidas = 0, monedas = [];
   var CRISTAL_X = 672, CRISTAL_Y = 128;
   var BASE = { x: 672, y: 436, rx: 112, ry: 40 }, ALTO = 300;       // base de la torre y altura hasta el cristal
@@ -30,69 +27,10 @@
   function H() { return Almacen.estado.historia; }
   function cfg() { return Almacen.estado.config; }
   function pct(v, t) { return (v / t * 100) + '%'; }
-  function cuidado() { return !!(Almacen.estado.retos.cielo && Almacen.estado.retos.siembra); }
-  function lista() { var h = H(); return (h.energizados.length >= 6 || Almacen.hechas() >= 3) && !viva() && !enFinal && h.corrupcion !== 'critica' && h.corrupcion !== 'curso'; }
+  // ¿hay cristal en lo alto?
+  function hayCristal() { return !window.Mina || Mina.libre() || Mina.encendida(); }
+  function lista() { var h = H(); return hayCristal() && (h.energizados.length >= 6 || Almacen.hechas() >= 3) && !viva() && !enFinal && h.corrupcion !== 'critica' && h.corrupcion !== 'curso'; }
   function enBase() { var a = Math.random() * 6.2832; return [BASE.x + BASE.rx * Math.cos(a), BASE.y + BASE.ry * Math.sin(a)]; }
-
-  /* ---------- carga de la torre con el ratón ---------- */
-  function empezar() {
-    if (!lista() || hold.activo) return;
-    hold.activo = true; hold.t = 0; hold.aviso = false;
-    Sonidos.efecto('carga', cfg());
-  }
-  function terminar() {
-    if (!hold.activo) return;
-    var t = hold.t; hold.activo = false;
-    if (t < 0.6) { hold.t = 0; ciudad.style.setProperty('--carga', '0'); return; }   // un roce al pasar el ratón no cuenta
-    if (t >= T_OK && t <= T_FIN) exito();
-    else fallo(t < T_OK ? 'pronto' : 'tarde');
-  }
-  function fallo(tipo) {
-    marchito = Math.min(1, marchito + 0.07); hold.t = 0; ciudad.style.setProperty('--carga', '0');
-    Sonidos.efecto(tipo === 'tarde' ? 'explosion' : 'error', cfg());
-    if (tipo === 'tarde') { fx.destello('#ff5a5a', 500); fx.temblor(500); fx.melo('¡Te pasaste! La torre perdió su energía y se reinició.'); }
-    else { for (var i = 0; i < 12; i++) { var p = enBase(); fx.particula(p[0], p[1], (Math.random() - 0.5) * 40, -20, '#9ac8ff', 0.6, 1.6); } if (Math.random() < 0.5) fx.melo('Muy pronto. La torre se apagó. Hay que esperar a que salgan los primeros rayitos.'); }
-  }
-  function exito() {
-    hold.activo = false; ciudad.style.setProperty('--carga', '0');
-    // un rayo fuerte cae sobre el cristal y baja hasta la torre
-    var neg = !cuidado(), c = neg ? '#ff3a3a' : '#9fe8ff';
-    fx.rayoGrueso(CRISTAL_X + (Math.random() - 0.5) * 120, -30, CRISTAL_X, CRISTAL_Y + 10, c);
-    setTimeout(function () { fx.rayoGrueso(CRISTAL_X, CRISTAL_Y + 10, BASE.x + (Math.random() - 0.5) * 120, BASE.y, c); }, 90);
-    fx.destello(neg ? '#ff7a7a' : '#ffffff', 420); fx.temblor(450); Sonidos.efecto('pulso', cfg());
-    setTimeout(tomarEstrellas, 350);
-  }
-
-  /* ---------- estrellas de la torre ----------
-     Con 3 niveles terminados la torre regala estrellas a los niveles que faltan (+1 a cada uno por toma). Cada toma cuesta un objetivo del cielo y
-     la tierra. Con ambos logros se pueden tomar 3 veces (la 4.ª corrompe); sin ellos, 2 veces (la 3.ª corrompe). */
-  function tomarEstrellas() {
-    var h = H(), est = Almacen.estado;
-    if (!h.tomas) h.capacidad = (est.retos.cielo && est.retos.siembra) ? 3 : 2;
-    var cap = h.capacidad || 2;
-    if (window.Salud) Salud.masFallos(1);   // tomar estrellas gratis de la torre es fe ciega
-    if (h.tomas >= cap) { corromper(); return; }          // abusar de la torre la corrompe
-    h.tomas++;
-    var ids = Almacen.IDS_TODAS.slice().sort(function (a, b) { var A = est.actividades[a], B = est.actividades[b]; return (A.hecha ? 1 : 0) - (B.hecha ? 1 : 0) || A.estrellas - B.estrellas; }).slice(0, 3);
-    ids.forEach(function (id, k) {
-      var a = est.actividades[id]; a.estrellas = Math.min(Almacen.MAX_ESTRELLAS, a.estrellas + 1);
-      var p = EDIF_TOP[id]; setTimeout(function () { fx.rayo(CRISTAL_X, CRISTAL_Y + 20, p[0], p[1] + 40, '#ffe680'); fx.estallido(p[0], p[1] + 30, '#ffe680', 26); estrellaFlota(p[0], p[1] + 20); }, 250 + k * 260);
-    });
-    // cada estrella cuesta un objetivo del cielo y de la tierra
-    var perdidoCielo = est.hallazgos.cielo.length ? est.hallazgos.cielo.shift() : null;
-    if (perdidoCielo && window.Retos && Retos.recuperarCielo) Retos.recuperarCielo(perdidoCielo);
-    if (est.retos.cielo && est.hallazgos.cielo.length < 3) est.retos.cielo = false;
-    if (est.retos.siembra) { est.retos.siembra = false; if (window.Cosecha && Cosecha.reabrir) Cosecha.reabrir(); }
-    est.retos.energia = est.retos.energia;
-    Almacen.guardar(); Sonidos.efecto('carga', cfg()); fx.destello('#fff6c0', 600);
-    if (window.Retos) Retos.actualizar(); if (window.Ciudad) Ciudad.actualizar();
-    var quedan = cap - h.tomas;
-    fx.aviso({ icono: '⭐', titulo: 'La torre te regala estrellas', texto: 'Cada nivel que faltaba ganó 1 estrella. Pero cada estrella cuesta un logro del cielo y de la tierra' + (quedan > 0 ? '. Puedes tomar estrellas ' + quedan + (quedan === 1 ? ' vez más' : ' veces más') + '; después la torre se corromperá.' : '. ¡Cuidado! Si vuelves a tomar, la torre se corromperá.') });
-    estado();
-  }
-  function estrellaFlota(x, y) {
-    var s = document.createElement('span'); s.className = 'fruta-sube'; s.textContent = '⭐+1'; s.style.left = pct(x, AN); s.style.top = pct(y, AL); ($('#carrosCapa') || capa).appendChild(s); setTimeout(function () { s.remove(); }, 1500);
-  }
 
   /* ---------- corrupción ---------- */
   function iniciarVortice() {
@@ -124,10 +62,10 @@
     estado();
   }
 
-  /* ---------- la caída del cristal: el pulso de energía ---------- */
+  /* ---------- la caída del cristal ---------- */
   function caer() {
     var h = H(); if (h.corrupcion !== 'critica' || enFinal) return;
-    enFinal = true; peligro.hidden = true; banner.hidden = true;
+    enFinal = true; banner.hidden = true;
     cristal.classList.add('cae'); Sonidos.efecto('barrera', cfg()); if (window.Meteoros) Meteoros.objetos(0);
     setTimeout(function () {
       cristal.style.display = 'none'; cristalCaido = true;
@@ -137,8 +75,7 @@
       Sonidos.efecto('pulso', cfg());
       var hh = H(); hh.corrupcion = null; Almacen.guardar();
       setTimeout(function () {
-        if (hh.bomba === 'armada' && hh.objetos !== false && window.Carros) Carros.detonar(function (x, y) { finalMalo(x, y); });
-        else sinBomba();
+        seQuedoSinCristal();
       }, 700 + 5600);   // primero se ve volar y clavarse las esquirlas; después sigue la historia
     }, 900);
   }
@@ -209,7 +146,7 @@
     setTimeout(function () {
       cristal.style.opacity = '0';
       fx.destello('#ffffff', 1100); fx.temblor(1400); Sonidos.efecto('pulso', cfg()); Sonidos.efecto('melodia', cfg());
-      fx.onda(CRISTAL_X, CRISTAL_Y + 20, 520, 1.4, '#e8f4ff', 2);
+      fx.onda(CRISTAL_X, CRISTAL_Y + 20, 520, 1.4, '#e8f4ff', 2); if (window.Carros) Carros.romperCristales();   // también se rompen los de los edificios… y ninguna luz se apaga
       efectoImg('cristal-azul-rompe.webp', CRISTAL_X, CRISTAL_Y + 30, 600, 3600, true, 0.5, 1.25);
       // fragmentos diminutos que se esparcen por todo el cielo y titilan como estrellas
       var n = window.Rend ? Rend.n(46) : 46, W = cap.clientWidth || AN, Hh = cap.clientHeight || AL;
@@ -230,41 +167,14 @@
       if (alFin) alFin();
     }, 12000);
   }
-  function sinBomba() {
-    var h = H(); Almacen.finalVisto('fe'); if (window.Apoc) Apoc.finales(); h.torreRota = true; h.energizados = []; h.cadenaLista = false; h.corrupcion = null; Almacen.guardar();
+  // la torre pierde el cristal: los edificios con cristal propio o con estrellas siguen encendidos; los demás se apagan hasta que se juegue en ellos
+  function seQuedoSinCristal() {
+    var h = H(); Almacen.finalVisto('fe'); if (window.Apoc) Apoc.finales(); h.torreRota = true; h.corrupcion = null; Almacen.guardar(); var enc = window.Energia ? Energia.sinTorre() : 0;
     var hayMas = window.Mina && !Mina.libre() && Mina.apagarTorre(); enFinal = false; marchito = 0.6; if (window.Meteoros) Meteoros.sanar(45000);
-    fx.aviso({ icono: '💔', titulo: 'La torre perdió su energía', texto: hayMas ? 'El cristal se rompió y la torre quedó vacía. En la mina todavía hay cristal para volver a encenderla… o puedes aprender a vivir sin él: si cuidas la tierra, el cielo y el estudio, la ciudad encontrará su equilibrio.' : 'El cristal se rompió y la torre quedó vacía. Ya no hay ídolo que sostenga la ciudad: ahora depende de lo que aprendas y de cómo cuides la tierra y el cielo.' });
+    fx.aviso({ icono: '💔', titulo: 'La torre perdió su energía', texto: 'El cristal se rompió y la torre quedó vacía. ' + (enc ? 'Pero ' + enc + (enc === 1 ? ' edificio sigue encendido' : ' edificios siguen encendidos') + ': los que tienen su propio cristal o las estrellas que ganaste. ' : 'Los edificios se apagaron. Juega en ellos y verás qué los vuelve a encender. ') + (hayMas ? 'En la mina queda cristal para la torre, si crees que lo necesitas…' : 'Ya no queda cristal para la torre. ¿De verdad hacía falta?') });
+    if (enc && window.Pistas) Pistas.dar('caida');
     if (window.Ciudad) Ciudad.actualizar(); if (window.Carros) Carros.actualizar(); estado();
   }
-  function finalMalo(x, y) {
-    var h = H(); h.finales.malo = true; h.bomba = 'perdida'; h.torreRota = true; h.curacion = 0; h.cadenaLista = false; h.craterXY = [Math.round(x), Math.round(y)]; Almacen.guardar();
-    enFinal = false; marchito = 0.8;
-    if (window.Ciudad) Ciudad.actualizar(); if (window.Carros) Carros.actualizar();
-    if (!crater) crearCrater(x, y); estado();
-    setTimeout(function () { fx.aviso({ icono: '🕳️', titulo: 'Quedó un cráter…', texto: 'La explosión destruyó los carros y sacudió la torre. Pero mira: la tierra empieza a sanar el lugar poco a poco.' }); }, 2600);
-  }
-
-  /* ---------- final bueno (versión base: "la torre canta") ---------- */
-  function finalBueno() {
-    var h = H(); enFinal = true; esperanza();
-    h.finales.bueno = true; h.torreRota = false; h.corrupcion = null; if (h.bomba === 'cargada' || h.bomba === 'armada') h.bomba = 'descartada'; Almacen.guardar();
-    fx.destello('#fff6c0', 1400); Sonidos.efecto('melodia', cfg()); if (window.Meteoros) Meteoros.sanar(4000);
-    var ids = Object.keys(EDIF_TOP), n = 0;
-    var ritmo = setInterval(function () {
-      ids.forEach(function (id) { var p = EDIF_TOP[id]; fx.rayo(p[0], p[1], CRISTAL_X + (Math.random() - 0.5) * 30, CRISTAL_Y + 30, Math.random() < 0.5 ? '#7ff5ff' : '#fff6a0'); });
-      if (++n > 14) clearInterval(ritmo);
-    }, 220);
-    setTimeout(function () {
-      if (window.Ciudad) Ciudad.actualizar();
-      fx.onda(CRISTAL_X, 430, 1000, 2, '#fff6c0', 7); fx.onda(CRISTAL_X, 430, 700, 1.5, '#7ff5ff', 5); fx.estallido(CRISTAL_X, CRISTAL_Y, '#ffe680', 110); fx.lluvia(12); fx.temblor(600);
-    }, 2200);
-    setTimeout(function () {
-      fx.aviso({ icono: '👑', titulo: '¡Final bueno!', texto: 'Cuidaste la tierra y el cielo, energizaste los 6 edificios y la torre cantó con todas sus notas. La ciudad entera brilla gracias a ti.' });
-      enFinal = false; estado();
-    }, 4200);
-    if (window.Carros) Carros.actualizar();
-  }
-
   /* ---------- alertas (monedas) ---------- */
   function puntoMoneda() {
     var h = H(), r = Math.random();
@@ -304,74 +214,23 @@
     }
   }
 
-  /* ---------- cráter realista que sana desapareciendo con un ruido orgánico ---------- */
-  var CW = 472, CH = 235, craterImg = null, craterRuido = null, craterCtx = null, craterP = -1, maskCv = null, maskCtx = null, craterListo = false, craterFrac = 1;
-  function ruidoFbm(w, h) {
-    function hash(i, j) { var n = (i * 374761393 + j * 668265263) | 0; n = (n ^ (n >> 13)) * 1274126177 | 0; return ((n ^ (n >> 16)) >>> 0) / 4294967295; }
-    function vn(x, y) { var i = Math.floor(x), j = Math.floor(y), fx_ = x - i, fy = y - j, sx = fx_ * fx_ * (3 - 2 * fx_), sy = fy * fy * (3 - 2 * fy), a = hash(i, j), b = hash(i + 1, j), c = hash(i, j + 1), d = hash(i + 1, j + 1); return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy; }
-    var r = new Float32Array(w * h), mn = 9, mx = -9;
-    for (var j = 0; j < h; j++) for (var i = 0; i < w; i++) { var v = vn(i * 0.035, j * 0.035) * 0.5 + vn(i * 0.09, j * 0.09) * 0.3 + vn(i * 0.22, j * 0.22) * 0.2; r[j * w + i] = v; if (v < mn) mn = v; if (v > mx) mx = v; }
-    for (var k = 0; k < r.length; k++) r[k] = (r[k] - mn) / (mx - mn);
-    return r;
-  }
-  // La imagen del cráter solo se DIBUJA (nunca se lee: así funciona también al abrir el juego desde un archivo local).
-  // La máscara de ruido se dibuja aparte y se aplica con 'destination-in'; la lava se enfría con un filtro.
-  function crearCrater(x, y) {
-    if (crater) crater.remove();
-    crater = document.createElement('canvas'); crater.className = 'crater-cv'; crater.width = CW; crater.height = CH; crater.setAttribute('aria-hidden', 'true');
-    crater.style.left = pct(x, AN); crater.style.top = pct(y + 8, AL); ciudad.appendChild(crater);
-    craterCtx = crater.getContext('2d'); craterListo = false; craterP = -1; cartel = null;
-    craterImg = new Image(); craterImg.onload = function () {
-      craterRuido = craterRuido || ruidoFbm(CW, CH);
-      maskCv = document.createElement('canvas'); maskCv.width = CW; maskCv.height = CH; maskCtx = maskCv.getContext('2d');
-      crater.classList.add('nace'); craterListo = true; actualizarCrater(true);
-    };
-    craterImg.src = 'assets/ciudad/crater.webp';
-  }
-  function actualizarCrater(forzar) {
-    var h = H(); if (!crater || !craterListo) return;
-    var p = h.curacion;
-    if (!forzar && Math.abs(p - craterP) < 0.006) return;
-    craterP = p;
-    var d = maskCtx.createImageData(CW, CH), o = d.data, n = craterRuido, t = p * 1.3 - 0.15, vis = 0;
-    for (var i = 0, k = 0; i < n.length; i++, k += 4) { var u = (n[i] - t) / 0.16; u = u < 0 ? 0 : (u > 1 ? 1 : u); var m = u * u * (3 - 2 * u); o[k] = o[k + 1] = o[k + 2] = 255; o[k + 3] = Math.round(255 * m); vis += m; }
-    maskCtx.putImageData(d, 0, 0); craterFrac = vis / n.length;
-    craterCtx.globalCompositeOperation = 'source-over'; craterCtx.clearRect(0, 0, CW, CH);
-    craterCtx.filter = 'saturate(' + (1 - 0.55 * p).toFixed(2) + ') brightness(' + (1 - 0.22 * p).toFixed(2) + ')';
-    craterCtx.drawImage(craterImg, 0, 0, CW, CH); craterCtx.filter = 'none';
-    craterCtx.globalCompositeOperation = 'destination-in';
-    var rg = craterCtx.createRadialGradient(CW / 2, CH / 2, 0, CW / 2, CH / 2, CW / 2); rg.addColorStop(0, 'rgba(0,0,0,1)'); rg.addColorStop(0.5, 'rgba(0,0,0,.92)'); rg.addColorStop(0.78, 'rgba(0,0,0,.35)'); rg.addColorStop(1, 'rgba(0,0,0,0)');
-    craterCtx.save(); craterCtx.translate(0, CH / 2); craterCtx.scale(1, CH / CW); craterCtx.translate(0, -CW / 2 + 0); craterCtx.fillStyle = rg; craterCtx.fillRect(0, 0, CW, CW); craterCtx.restore();   // óvalo que funde los bordes con el terreno
-    craterCtx.drawImage(maskCv, 0, 0); craterCtx.globalCompositeOperation = 'source-over';
-    if (p >= 0.5 && !cartel) {
-      var c = h.craterXY || [543, 192];
-      cartel = document.createElement('img'); cartel.className = 'cartel-paz nace'; cartel.alt = 'Cartel: Nunca más'; cartel.src = 'assets/ciudad/cartel-paz.webp';
-      cartel.style.left = pct(c[0] + 128, AN); cartel.style.top = pct(c[1] + 62, AL); ciudad.appendChild(cartel);
-      Almacen.finalVisto('nunca'); if (window.Apoc) Apoc.finales(); Sonidos.efecto('planta', cfg()); fx.melo('Apareció un cartel: "Nunca más". Así se cuida la tierra.');
-    }
-    if (p >= 1) { crater.style.opacity = '0'; }
-  }
-
   /* ---------- estado visual ---------- */
   function estado() {
-    var h = H(), listaT = (window.Mina && Mina.encendida()) || h.energizados.length >= 6 || Almacen.hechas() >= 3 || h.finales.bueno || Almacen.estado.secreto;
+    var h = H(), listaT = window.Mina && !Mina.libre() ? Mina.encendida() : (h.energizados.length >= 6 || Almacen.hechas() >= 3 || Almacen.estado.secreto);
     var esp = viva(), visible = (((listaT && !h.torreRota) || h.corrupcion || enFinal) && !esp) || esperanzaOn;
     if (!enFinal && !h.corrupcion) cristalCaido = false;
     cristal.style.display = !cristalCaido && ((visible && !cristal.classList.contains('cae')) || enFinal) ? '' : 'none';
     if (!enFinal) cristal.classList.remove('cae');
     cristal.classList.toggle('roja', !!h.corrupcion);
     nuc.classList.toggle('tc', cristal.style.display !== 'none');
-    peligro.hidden = true;   // el cristal ya no se pulsa: cae solo cuando se acaba el tiempo
     banner.hidden = !h.corrupcion || enFinal;
     ciudad.classList.toggle('corrupta', !!h.corrupcion);
-    ciudad.classList.toggle('torre-lista', !!((h.energizados.length >= 6 || Almacen.hechas() >= 3) && !h.torreRota && !h.corrupcion));
+    ciudad.classList.toggle('torre-lista', !!(visible && !h.corrupcion));
     ciudad.classList.toggle('luz-viva', esp && !esperanzaOn);
     plantarPremios(false);
     if (window.Meteoros) Meteoros.restaurar();
     if (h.corrupcion && !metIniciado) iniciarMeteoros();
     if (h.corrupcion && !vort.length) iniciarVortice();
-    if (h.finales.malo && !crater) { var c = h.craterXY || (window.Carros ? [Carros.pad().x, Carros.pad().y] : [543, 192]); crearCrater(c[0], c[1]); }
-    if (crater) actualizarCrater(true);
   }
 
   /* ---------- bucle ---------- */
@@ -380,36 +239,8 @@
     var pant = $('#pantalla-algoritmos');
     if (!pant || pant.hidden) { activo = false; return; }
     var dt = Math.min(0.05, Math.max(0.001, (t - ultimo) / 1000)); ultimo = t;
-    var h = H(), anim = cfg().animaciones, neg = !cuidado();
-    if (hold.activo) {
-      hold.t += dt;
-      var f = Math.min(1, hold.t / T_OK);
-      ciudad.style.setProperty('--carga', f.toFixed(3));
-      if (anim) {
-        // la carga (o la corrupción) sube desde la base de la torre hasta la altura del cristal
-        var n = (30 + 150 * f) * dt, alto = 50 + f * (ALTO - 40);
-        for (n; n > 0; n -= 1) if (n >= 1 || Math.random() < n) {
-          var pb = enBase(), vy = 45 + Math.random() * 70, vida = Math.max(0.3, alto / vy * (0.6 + Math.random() * 0.4));
-          if (neg) { fx.particula(pb[0], pb[1], (Math.random() - 0.5) * 18, -vy, Math.random() < 0.8 ? '#ff2a3a' : '#ff8a3a', vida, 1 + Math.random() * 2.2); if (Math.random() < 0.35) fx.humo(pb[0], pb[1], (Math.random() - 0.5) * 14, -vy * 0.55, 9 + f * 12, vida * 0.9); }
-          else fx.particula(pb[0], pb[1], (Math.random() - 0.5) * 16, -vy, Math.random() < 0.6 ? '#7ff5ff' : '#e8f8ff', vida, 1 + Math.random() * 2.2);
-        }
-      }
-      marchito = Math.min(1, marchito + dt * 0.035);
-      if (hold.t > 1.8 && h.corrupcion == null) { monedaT -= dt; if (monedaT <= 0) { monedaT = 2.6; soltarMoneda(4); } }
-      if (hold.t >= T_OK && !hold.aviso) { hold.aviso = true; Sonidos.efecto('chispa', cfg()); }
-      if (hold.t >= T_OK && anim) {
-        // el momento justo: primeros rayitos de estática alrededor del cristal y de la torre
-        chispaT -= dt; if (chispaT <= 0) {
-          chispaT = 0.05 + Math.random() * 0.1;
-          var ox = CRISTAL_X + (Math.random() - 0.5) * 90, oy = CRISTAL_Y + 20 + Math.random() * 220, c = neg ? '#ff5a5a' : '#bfefff';
-          fx.rayoPeq(ox, oy, ox + (Math.random() - 0.5) * 80, oy + (Math.random() - 0.5) * 70, c);
-        }
-      }
-      if (hold.t > T_FIN) { hold.activo = false; fallo('tarde'); }
-    } else {
-      marchito = Math.max(h.corrupcion ? 1 : 0, marchito - dt * 0.03);
-      ciudad.style.setProperty('--carga', '0');
-    }
+    var h = H(), anim = cfg().animaciones;
+    marchito = Math.max(h.corrupcion ? 1 : 0, marchito - dt * 0.03);
     if (h.corrupcion) marchito = Math.max(marchito, h.corrupcion === 'critica' ? 1 : 0.85);
     ciudad.style.setProperty('--marchito', marchito.toFixed(3));
     // corrupción: sube desde la base, giran partículas en torbellino y caen rayos
@@ -463,7 +294,7 @@
     if (window.Salud && !h.corrupcion && !enFinal && !h.torreRota && lista()) {
       if (tregua > 0) tregua -= dt; else if (Salud.fe() >= 60) { feAltaT += dt; if (feAltaT >= 8) { feAltaT = 0; corromper(true); } } else feAltaT = Math.max(0, feAltaT - dt);
     }
-    if (!hold.activo && !h.corrupcion && h.energizados.length >= 6 && !enFinal && !h.torreRota) { monedaT -= dt; if (monedaT <= 0) { monedaT = 28 + Math.random() * 10; soltarMoneda(6); } }
+    if (!h.corrupcion && h.energizados.length >= 6 && !enFinal && !h.torreRota) { monedaT -= dt; if (monedaT <= 0) { monedaT = 28 + Math.random() * 10; soltarMoneda(6); } }
     for (var i = monedas.length - 1; i >= 0; i--) { monedas[i].resta -= dt; if (monedas[i].resta <= 0) { monedas[i].el.remove(); monedas.splice(i, 1); } }
     // tras romperse el cristal: rayos y partículas descontrolados que se van apagando
     if (frenesi > 0 && anim) {
@@ -480,12 +311,6 @@
         var pb3 = enBase(); fx.particula(pb3[0], pb3[1], (Math.random() - 0.5) * 12, -60 - Math.random() * 60, '#fff6c0', 2.4, 1.2 + Math.random() * 1.6);
       }
     }
-    // cráter que sana (avanza mientras se ve la ciudad) con brasas y humo mientras está caliente
-    if (h.finales.malo && h.curacion < 1) {
-      h.curacion = Math.min(1, h.curacion + dt / 120); craterT -= dt; if (craterT <= 0) { craterT = 0.25; actualizarCrater(false); }
-      guardaT -= dt; if (guardaT <= 0 || h.curacion >= 1) { guardaT = 5; Almacen.guardar(); }
-      if (anim && crater && window.Meteoros && h.curacion < 0.9) { var cc = h.craterXY || [543, 192]; Meteoros.fuegoCrater(cc[0], cc[1] + 8, 98, 48, 1 - h.curacion, dt); }
-    } else if (h.finales.malo && crater && craterP < 1) { actualizarCrater(true); }
     requestAnimationFrame(bucle);
   }
   /* ---------- cristal 3D: gira despacio si está sano y de forma errática si está corrupto ---------- */
@@ -570,33 +395,20 @@
     iniciar: function () {
       ciudad = $('#ciudad'); capa = $('#torreCapa'); nuc = $('#nucleo'); fx = Retos.fx;
       cristal = document.createElement('div'); cristal.className = 'tcristal'; cristal.setAttribute('aria-hidden', 'true'); cristal.innerHTML = '<canvas class="cb" width="512" height="512"></canvas><canvas class="cc" width="512" height="512"></canvas>'; nuc.appendChild(cristal); iniciarGiro();
-      peligro = document.createElement('button'); peligro.type = 'button'; peligro.className = 'torre-peligro'; peligro.hidden = true; peligro.innerHTML = '⚠️'; peligro.setAttribute('aria-label', 'Peligro: tocar el cristal');
-      peligro.style.left = pct(CRISTAL_X, AN); peligro.style.top = pct(CRISTAL_Y + 20, AL); peligro.addEventListener('click', caer); capa.appendChild(peligro);
       banner = document.createElement('div'); banner.className = 'hist-banner'; banner.hidden = true; banner.textContent = '¡Cuida la tierra!'; document.body.appendChild(banner);
-      // con ratón: se carga mientras el puntero esté sobre el cuerpo de la torre, aunque haya carros pasando por detrás
-      document.addEventListener('pointermove', function (e) {
-        if (e.pointerType !== 'mouse') return;
-        var r = nuc.getBoundingClientRect(), dx = r.width * 0.08, dentro = e.clientX > r.left + dx && e.clientX < r.right - dx && e.clientY > r.top + r.height * 0.06 && e.clientY < r.bottom - r.height * 0.02;
-        if (dentro && (document.querySelector('.ret-aviso') || (window.Carros && Carros.arrastrando()) || ciudad.closest('[hidden]'))) dentro = false;
-        if (dentro && !hold.activo) empezar(); else if (!dentro && hold.activo) terminar();
-      });
-      document.addEventListener('pointerleave', function () { terminar(); });
-      nuc.addEventListener('pointerdown', function (e) { if (e.pointerType !== 'mouse') empezar(); });
-      nuc.addEventListener('pointerup', function (e) { if (e.pointerType !== 'mouse') terminar(); });
-      nuc.addEventListener('pointercancel', terminar);
-      window.__torre = { urg: function () { return H().corrupcion ? Math.min(1, tCorr / total()) : 0; }, calma: function () { return calma; }, tregua: function (v) { if (v !== undefined) tregua = v; return tregua; }, hold: hold, marchito: function () { return marchito; }, monedas: function () { return monedas; }, T_OK: T_OK, T_FIN: T_FIN, soltarMoneda: soltarMoneda, caer: caer, critica: critica, corromper: corromper, finalBueno: finalBueno,
-        irA: function (seg) { hold.t = seg; }, metTotal: function () { return metTotal; }, arido: function () { return aridoAct; }, cogidas: function () { return cogidas; }, tCorr: function () { return tCorr; }, fijarTCorr: function (v) { tCorr = v; },
-        crater: function () { return crater; }, craterFrac: function () { return craterFrac; }, vortice: function () { return vort.length; } };
+      window.__torre = { urg: function () { return H().corrupcion ? Math.min(1, tCorr / total()) : 0; }, calma: function () { return calma; }, tregua: function (v) { if (v !== undefined) tregua = v; return tregua; }, marchito: function () { return marchito; }, monedas: function () { return monedas; }, soltarMoneda: soltarMoneda, caer: caer, critica: critica, corromper: corromper,
+        metTotal: function () { return metTotal; }, arido: function () { return aridoAct; }, cogidas: function () { return cogidas; }, tCorr: function () { return tCorr; }, fijarTCorr: function (v) { tCorr = v; }, vortice: function () { return vort.length; } };
     },
     puntos: function () { return { top: EDIF_TOP, cx: CRISTAL_X, cy: CRISTAL_Y }; },
     plantar: function () { plantarPremios(true); },
-    esperanza: esperanza, esperanzada: viva,
-    crater: function (x, y) { var h = H(); h.craterXY = [Math.round(x), Math.round(y)]; h.curacion = 0; Almacen.guardar(); crearCrater(x, y); },
+    esperanza: esperanza, esperanzada: viva, hayCristal: hayCristal,
     actualizar: function () { if (!ciudad) return; estado(); banner.hidden = !H().corrupcion || enFinal; despertar(); },
     manejaClic: function () {
-      var h = H(); if (h.energizados.length < 6 || h.torreRota) return false;
-      if (!lista()) return true;
-      fx.melo('Mantén el ratón sobre la torre y quítalo cuando salgan los primeros rayitos.'); return true;
+      var h = H(); if (window.Mina && Mina.enInicio()) { fx.melo('La torre está apagada. Dicen que con un cristal de la mina despierta.'); return true; }
+      if (viva()) { fx.melo('La torre no tiene cristal y nunca brilló tanto: la encienden ustedes.'); return true; }
+      if (h.corrupcion) { fx.melo('El cristal está cargado de Éter. Estudia y recoge las alertas para calmarlo.'); return true; }
+      if (!hayCristal()) { fx.melo('La torre no tiene cristal. Mira la ciudad: ¿se apagó todo de verdad?'); return true; }
+      return false;
     },
     lista: lista,
     // aprobar una actividad durante la corrupción vale por 2 alertas (4 si gana una estrella)
@@ -607,8 +419,7 @@
       var sinB = h.bomba === 'no' && window.Mina && !Mina.libre();
       if (n === 'corrupcion') { if (h.energizados.length < 6) { Almacen.demo('seis'); if (sinB) h.bomba = 'no'; } enFinal = false; corromper(); }
       else if (n === 'critica') { if (h.energizados.length < 6) { Almacen.demo('seis'); if (sinB) h.bomba = 'no'; } h.corrupcion = 'critica'; Almacen.guardar(); tCorr = T_CRITICO; if (!metIniciado) iniciarMeteoros(); if (!vort.length) iniciarVortice(); estado(); }
-      else if (n === 'caer') { if (h.corrupcion !== 'critica') { h.corrupcion = 'critica'; Almacen.guardar(); } enFinal = false; peligro.hidden = false; caer(); }
-      else if (n === 'bueno') { if (h.energizados.length < 6) Almacen.demo('seis'); Almacen.estado.retos.cielo = true; Almacen.estado.retos.siembra = true; Almacen.guardar(); finalBueno(); }
+      else if (n === 'caer') { if (h.corrupcion !== 'critica') { h.corrupcion = 'critica'; Almacen.guardar(); } enFinal = false; caer(); }
       else if (n === 'detener') { if (h.corrupcion) detener(); }
       estado();
     }

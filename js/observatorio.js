@@ -45,14 +45,14 @@
   function terminar() {
     var h = H(), fx = Retos.fx;
     if (h.corrupcion) { h.corrupcion = null; }
-    if (h.bomba === 'cargada' || h.bomba === 'armada') h.bomba = 'descartada';
+    if (h.bomba === 'cargada') h.bomba = 'descartada';
     Almacen.guardar();
     Almacen.finalVisto('equilibrio'); if (window.Apoc) Apoc.finales();
     if (window.Meteoros) Meteoros.sanar(15000);
     fx.onda(SITIO.x, SITIO.y, 900, 2, '#fff6c0', 6); fx.estallido(SITIO.x, SITIO.y - 80, '#ffe680', Rend.n(90));
     if (window.Torre) { Torre.esperanza(); Torre.actualizar(); }   // el cristal azul se rompe y llueve plata sobre el cielo
     setTimeout(function () {
-      fx.aviso({ icono: '🔭', titulo: '¡Final del equilibrio!', texto: 'Cuidaste la tierra, vigilaste el cielo y estudiaste en los seis campos del saber. El Observatorio ya está terminado: desvía los meteoros solo y la Torre del Espíritu quedó vacía, pero llena de luz viva. Puedes seguir jugando y descubrir los otros finales.' });
+      fx.aviso({ icono: '🔭', titulo: '¡Final del equilibrio!', texto: 'Se rompieron todos los cristales… y no se apagó ni una luz. Nunca fueron ellos: los cristales solo devolvían la luz que ponías tú al estudiar, cuidar la tierra y mirar el cielo. ' + (window.Pistas ? Pistas.cierre() : '') + ' El Observatorio ya está listo. Puedes seguir jugando y descubrir los otros finales.' });
     }, 13500);
   }
   window.Observatorio = {

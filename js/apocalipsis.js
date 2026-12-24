@@ -281,21 +281,22 @@
     { id: 'fe', icono: '🔮', nombre: 'La fe ciega', pista: 'Mira qué pasa cuando el cristal se carga de más.' },
     { id: 'ceniza', icono: '💀', nombre: 'La ceniza', pista: 'Mira qué pasa con la energía que nadie cuida.' },
     { id: 'nunca', icono: '🕊️', nombre: 'Nunca más', pista: 'Que la ciudad recuerde una bomba atómica y no repita los errores del pasado.' },
-    { id: 'equilibrio', icono: '🔭', nombre: 'El equilibrio', pista: 'Cuida la tierra, el cielo y el estudio a la vez.' }
+    { id: 'equilibrio', icono: '🔭', nombre: 'El equilibrio', pista: 'Cuida la tierra, el cielo y el estudio a la vez, y mira qué pasa con los cristales.' }
   ];
   function finales() {
     var fv = Almacen.estado.finalesVistos || {}, n = FINALES.filter(function (f) { return fv[f.id]; }).length, t = $('#textoFinales');
     if (!t) { var ref = $('#textoSecretos'); if (!ref) return; t = document.createElement('button'); t.id = 'textoFinales'; t.type = 'button'; t.className = 'progreso-texto secretos finales-btn'; ref.parentNode.insertBefore(t, ref.nextSibling); t.addEventListener('click', diario); }
-    t.textContent = '🏁 Finales: ' + n + ' de ' + FINALES.length; t.hidden = n === 0 && !Almacen.estado.sobreviviente;
+    var np = window.Pistas ? Pistas.cuantas() : 0; t.textContent = '🏁 Finales: ' + n + ' de ' + FINALES.length + (np ? ' · 🔎 Pistas: ' + np : ''); t.hidden = n === 0 && !np && !Almacen.estado.sobreviviente;
   }
   function diario() {
-    var fv = Almacen.estado.finalesVistos || {}, ov = crear('div', 'bomba-ov'), c = crear('div', 'bomba-caja'); ov.appendChild(c); document.body.appendChild(ov);
+    var fv = Almacen.estado.finalesVistos || {}, ov = crear('div', 'bomba-ov'), c = crear('div', 'bomba-caja diario'); ov.appendChild(c); document.body.appendChild(ov);
     c.innerHTML = '<h2>🏁 Diario de finales</h2><p>Puedes seguir jugando y descubrir todos. Ningún final cierra el juego.</p><div class="ev-juegos"></div><div class="bomba-pie"><button type="button" class="bomba-prim">Cerrar</button><button type="button" class="bomba-sec" data-x="nueva">🔄 Empezar otra historia</button></div>';
     // otra historia desde la mina: el diario se conserva, así todos los finales se pueden descubrir
     c.querySelector('[data-x=nueva]').addEventListener('click', function () {
       var b = this; if (b.dataset.seguro) { ov.remove(); Almacen.reiniciarProgreso(); try { sessionStorage.setItem('reabrirCiudad', '1'); } catch (e) { /* sin guardado */ } location.reload(); return; }
       b.dataset.seguro = 1; b.textContent = '¿Seguro? Empiezas de cero (el diario se queda)';
     });
+    if (window.Pistas) { var bp = crear('div', 'diario-pistas', '<h3>🔎 Pistas sobre el cristal: ' + Pistas.cuantas() + ' de ' + Pistas.LISTA.length + '</h3>' + Pistas.LISTA.map(function (q) { var t = Pistas.tiene(q.id); return '<p' + (t ? ' class="v"' : '') + '><b>' + (t ? q.icono + ' ' + q.nombre : '❔ ' + q.como) + '</b>' + (t ? ' ' + q.texto : '') + '</p>'; }).join('')); c.insertBefore(bp, c.querySelector('.bomba-pie')); }
     var fila = c.querySelector('.ev-juegos');
     FINALES.forEach(function (f) { var v = fv[f.id], b = crear('div', 'bomba-robot' + (v ? ' hecho' : ''), '<span style="font-size:2.2em">' + (v ? f.icono : '❔') + '</span><b>' + (v ? f.nombre : '???') + '</b><small>' + (v ? '✅ desbloqueado' : f.pista) + '</small>'); b.style.cursor = 'default'; fila.appendChild(b); });
     c.querySelector('button').addEventListener('click', function () { ov.remove(); });
