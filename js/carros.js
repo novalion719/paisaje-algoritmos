@@ -75,6 +75,8 @@
     return lista;
   }
   function construirRed() {
+    var an = Zonas.get('anillo'); CENTRO = { x: an.x, y: an.y }; RX = an.rx; RY = an.ry;   // editable con el editor de zonas ✏️
+    RAMAS.forEach(function (rm) { var z = Zonas.get('calle_' + rm.id); if (z) rm.pts = z; });
     for (var g = 0; g < 360; g++) {
       var r = g * Math.PI / 180;
       red.anillo.push(nodo(CENTRO.x + RX * Math.cos(r), CENTRO.y + RY * Math.sin(r)));
@@ -160,7 +162,7 @@
     for (var i = 0; i < red.n.length; i++) {
       var p = red.n[i], b = !!(red.soloAuto && red.soloAuto[i]), k;
       for (k = 0; k < fijos.length && !b; k++) if (Math.hypot(p.x - fijos[k].x, p.y - fijos[k].y) < R_OBST) b = true;
-      for (k = 0; k < otros.length && !b; k++) if (Math.hypot(p.x - otros[k].x, p.y - otros[k].y) < DIST_VEH) b = true;
+      for (k = 0; k < otros.length && !b; k++) { var ov = otros[k].varOff; if (Math.hypot(p.x - (otros[k].x - (ov ? ov.x : 0)), p.y - (otros[k].y - (ov ? ov.y : 0))) < DIST_VEH) b = true; }   // (la posición sin el arcén: así los carros dejados a un costado no cierran la vía al carro del cristal)
       bl[i] = b ? 1 : 0;
     }
     return bl;
@@ -498,6 +500,7 @@
   }
   function moverAuto(v, dt) {
     var a = v.auto; if (!a) return;
+    if (window.Seres && !a.loco) dt *= Seres.impulso(v.x, v.y);   // la luz de los drones acelera a los carros sanos
     if (v.roto) { if (a.reaparece && reloj >= a.reaparece) aparecer(v); return; }
     if (v.tipo === 'coche' && v.id !== 'frutas' && !a.loco && !a.programa) {
       if (v.vidaFin && !window.__sinVida && reloj > v.vidaFin && !esUnion(v.n) && !proximoCruce(v) && !cercaDeCruce(v, 70)) { varar(v); return; }
@@ -642,7 +645,7 @@
       } else if (r.est === 'ir') {
         if (irA(r, trabajo(r), dt, 58)) { r.est = 'trabajo'; r.t = 0; r.ts = 0; frameRobot(r, frameDe(1, -0.3)); }
       } else if (r.est === 'trabajo') {
-        r.t += dt; r.ts -= dt; var sp = SPOT[r.i];
+        r.t += dt * (window.Seres ? Seres.impulso(r.x, r.y) : 1); r.ts -= dt; var sp = SPOT[r.i];
         r.el.style.translate = (Math.sin(r.t * 14) * 0.8) + 'px 0';
         if (r.ts <= 0) { r.ts = 0.32; fx.estallido(sp.x - 8 + Math.random() * 16, sp.y - 6 + Math.random() * 6, Math.random() < 0.5 ? '#ffd27a' : '#fff3c4', 5); if (Math.random() < 0.5) Sonidos.efecto('chispa', cfg()); }
         if (r.t > 3.4) {

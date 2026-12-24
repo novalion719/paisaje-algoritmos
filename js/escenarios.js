@@ -52,6 +52,8 @@
       ['Quitar el observatorio', function () { Observatorio.demo('quitar'); }],
       ['Subir la Fe ciega (fallos)', function () { Salud.masFallos(5); }],
       ['Bomba descontrolada + robot desactivador', function () { Almacen.demo('oro'); var h = H(); h.energizados = Object.keys(Carros.EDIF()).slice(0, 6); h.bomba = 'cargada'; Almacen.guardar(); Carros.actualizar(); Bomba.calavera(); }]]],
+    ['Editor', [
+      ['✏️ Editor de zonas (plantas, calles, robots…)', function () { if (panel) panel.hidden = true; Editor.abrir(); }]]],
     ['Efectos', [
       ['Hongo de la explosión', function () { var p = Carros.pad(); Explosion.hongo(p.x, p.y); }],
       ['Vidrio roto en la pantalla', function () { Explosion.vidrio(); }],

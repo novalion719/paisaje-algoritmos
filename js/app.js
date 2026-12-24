@@ -376,7 +376,7 @@
     Retos.iniciar({ melo: meloAlgo });
     Cosecha.iniciar();
     Meteoros.iniciar();
-    Obreros.iniciar(); Carros.iniciar({ melo: meloAlgo }); Bomba.iniciar(); Apoc.preparar(); Observatorio.iniciar(); Salud.iniciar(); Energia.iniciar(); Seres.iniciar(); Eventos.iniciar();
+    Obreros.iniciar(); Carros.iniciar({ melo: meloAlgo }); Bomba.iniciar(); Apoc.preparar(); Observatorio.iniciar(); Salud.iniciar(); Energia.iniciar(); Seres.iniciar(); Editor.iniciar(); Eventos.iniciar();
     try { if (sessionStorage.getItem('reabrirCiudad')) { sessionStorage.removeItem('reabrirCiudad'); setTimeout(function () { var b = document.querySelector('#est-1'); if (b) b.click(); }, 500); } } catch (e) { /* sin guardado */ }
     Torre.iniciar({ melo: meloAlgo });
     Explosion.iniciar();

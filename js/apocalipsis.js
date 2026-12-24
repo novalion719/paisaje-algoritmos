@@ -7,7 +7,7 @@
 (function () {
   'use strict';
   var AN = 1344, AL = 756, ELEV = Math.sin(50 * Math.PI / 180), VEL = 58;
-  var SITIO = { x: 470, y: 196 }, PUERTA = { x: 1060, y: 548 }, N_ROBOTS = 4, T_CONSTRUCCION = 70, RESISTENCIA_SALVA = 14;
+  var SITIO = (function () { var z = Zonas.get('plantaNuclear'); return { x: z.x, y: z.y }; })(), PUERTA = { x: 1060, y: 548 }, N_ROBOTS = 4, T_CONSTRUCCION = 70, RESISTENCIA_SALVA = 14;
   var MENSAJES = ['01001000', 'ayudar', 'reparar', 'ERROR', '¿¿??', '▓▒░', '1011 0110', 'reparar…', 'fallo', '#@!%', 'ayu… dar', '0000 1111'];
   var avisado = false, capa = null, fx = null, robs = [], fase = null, reloj = 0, t0 = 0, planta = null, barra = null, p = 0, res = 0, tick = 0, ocupado = false, craters = [], sobre = null;
   function $(s) { return document.querySelector(s); }

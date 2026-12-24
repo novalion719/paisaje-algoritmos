@@ -4,7 +4,7 @@
    Al terminar: la torre queda en "luz viva", el observatorio desvía los meteoros solo y se desbloquea el final 5. */
 (function () {
   'use strict';
-  var AN = 1344, AL = 756, SITIO = { x: 448, y: 262 }, ANCHO = 240, SEG_ETAPA = 9;
+  var AN = 1344, AL = 756, SITIO = { x: 672, y: 232 }, ANCHO = 210, SEG_ETAPA = 9;
   var el = null, ciudad = null, prog = 0, pintada = -1;
   function $(s) { return document.querySelector(s); }
   function H() { return Almacen.estado.historia; }
@@ -15,6 +15,7 @@
   function crear() {
     if (el) return;
     ciudad = $('#ciudad'); if (!ciudad) return;
+    var zo = Zonas.get('observatorio'); SITIO = { x: zo.x, y: zo.y }; ANCHO = zo.w || 210;   // editable con el editor de zonas ✏️
     el = document.createElement('div'); el.id = 'observatorio'; el.setAttribute('role', 'img'); el.setAttribute('aria-label', 'Observatorio de la ciudad');
     el.innerHTML = '<img src="assets/ciudad/observatorio.webp" alt="" draggable="false"><span class="obs-polvo"></span>';
     el.style.left = pct(SITIO.x, AN); el.style.top = pct(SITIO.y, AL); el.style.width = pct(ANCHO, AN);
@@ -55,7 +56,7 @@
     }, 13500);
   }
   window.Observatorio = {
-    iniciar: function () { pintar(false); window.__obs = { etapa: etapa, avanzar: avanzar, terminar: terminar, prog: function () { return prog; } }; },
+    iniciar: function () { var zo = Zonas.get('observatorio'); SITIO = { x: zo.x, y: zo.y }; ANCHO = zo.w || 210; pintar(false); window.__obs = { etapa: etapa, avanzar: avanzar, terminar: terminar, prog: function () { return prog; } }; },
     // se llama cada segundo desde Salud mientras se ve la ciudad
     actualizar: function () {
       var h = H(); pintar(true);
@@ -63,6 +64,6 @@
       if (Salud.equilibrio()) { prog += 1; if (prog >= SEG_ETAPA) { prog = 0; avanzar(); } } else prog = Math.max(0, prog - 1);
     },
     demo: function (n) { var h = H(); if (n === 'siguiente') avanzar(); else if (n === 'listo') { h.observatorio = 3; pintar(false); avanzar(); } else if (n === 'quitar') { h.observatorio = 0; Almacen.guardar(); pintar(false); if (window.Torre) Torre.actualizar(); } },
-    etapa: etapa, SITIO: SITIO
+    etapa: etapa, sitio: function () { return { x: SITIO.x, y: SITIO.y, w: ANCHO }; }
   };
 })();

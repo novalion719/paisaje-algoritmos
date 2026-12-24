@@ -120,7 +120,7 @@
   function fusible() { var prom = window.Salud ? Salud.estrellas() / 6 : 2.5; return (0.5 + Math.random()) * (0.7 + 0.12 * prom); }
   function haloPrado(on) {
     var cap = $('#retosCapa'); if (!cap) return;
-    if (on && !halo) { halo = crear('div', 'halo-destino prado'); halo.setAttribute('aria-hidden', 'true'); halo.style.left = pct(470, AN); halo.style.top = pct(225, AL); halo.style.width = pct(360, AN); cap.appendChild(halo); }
+    if (on && !halo) { halo = crear('div', 'halo-destino prado'); halo.setAttribute('aria-hidden', 'true'); var zp = Zonas.get('prado'); halo.style.left = pct(zp.x, AN); halo.style.top = pct(zp.y, AL); halo.style.width = pct((zp.r || 180) * 2, AN); cap.appendChild(halo); }
     if (halo) halo.hidden = !on;
   }
   function iniciarCuenta(seg) {

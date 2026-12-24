@@ -13,8 +13,7 @@
   var AN = 1344, AL = 756, Q = 0.766;
   var HOME = { x: 520, y: 716 };
   // El campo de siembra es todo el apartado de cultivos del invernadero (polígono sobre la imagen), sin el edificio
-  var CAMPO = [[900, 215], [960, 160], [1100, 150], [1290, 150], [1344, 200], [1344, 390], [1180, 392], [1000, 392], [940, 372], [900, 340]];
-  var EDIFICIO = [960, 180, 1180, 336];
+  var CAMPO = Zonas.get('campo'), EXCLUIR = Zonas.get('campoExcluir');   // editables con el editor de zonas ✏️
   var CAP = 12, T_BROTE = 45, T_MADURA = 150, T_PODRIDA = 390, T_QUITA = 570, DIST_PLANTAS = 18;   // segundos de juego
   var plantas = [], esperaCaja = null;
   var CULT = ['tomate', 'zanahoria', 'maiz'], N_FRUTAS = { tomate: 6, zanahoria: 6, maiz: 5 };
@@ -30,8 +29,8 @@
   function pct(v, t) { return (v / t * 100) + '%'; }
   function aBase(e) { var r = ciudad.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * AN, y: (e.clientY - r.top) / r.height * AL }; }
   function puntero(e) { var p = aBase(e); p.y += 8; return p; }   // el centro visual de la caja queda 8 px sobre el suelo
-  function enPoligono(x, y) { var d = false; for (var i = 0, j = CAMPO.length - 1; i < CAMPO.length; j = i++) { var a = CAMPO[i], b = CAMPO[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) d = !d; } return d; }
-  function enCampo(x, y) { return enPoligono(x, y) && !(x > EDIFICIO[0] && x < EDIFICIO[2] && y > EDIFICIO[1] && y < EDIFICIO[3]); }
+  function enPoligono(x, y, P) { P = P || CAMPO; var d = false; for (var i = 0, j = P.length - 1; i < P.length; j = i++) { var a = P[i], b = P[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) d = !d; } return d; }
+  function enCampo(x, y) { return enPoligono(x, y) && !enPoligono(x, y, EXCLUIR); }
   function enZona(x, y) { return enCampo(x, y); }
   function hecho() { return Almacen.estado.retos.siembra; }
   function H() { return Almacen.estado.historia; }
@@ -247,7 +246,7 @@
     if (!c.vacia) {
       cx.save(); cx.globalAlpha = Math.max(0, c.alpha) * (0.4 + 0.2 * Math.sin(t * 3)); cx.strokeStyle = '#b6ff9a'; cx.lineWidth = 2 * e; cx.setLineDash([7 * e, 6 * e]); cx.lineDashOffset = -t * 14 * e;
       cx.beginPath(); CAMPO.forEach(function (p, i) { if (i) cx.lineTo(p[0] * e, p[1] * e); else cx.moveTo(p[0] * e, p[1] * e); }); cx.closePath(); cx.stroke();
-      cx.strokeRect(EDIFICIO[0] * e, EDIFICIO[1] * e, (EDIFICIO[2] - EDIFICIO[0]) * e, (EDIFICIO[3] - EDIFICIO[1]) * e); cx.restore();
+      cx.beginPath(); EXCLUIR.forEach(function (p, i) { if (i) cx.lineTo(p[0] * e, p[1] * e); else cx.moveTo(p[0] * e, p[1] * e); }); cx.closePath(); cx.stroke(); cx.restore();
     }
     // sombra: el rectángulo de la caja girado sobre el suelo
     var ca = Math.cos(s.ang), sa = Math.sin(s.ang), ex = (HWg + 6) * sc / ESC, ey = (HDg + 5) * sc / ESC;

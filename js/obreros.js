@@ -6,10 +6,10 @@
   'use strict';
   var AN = 1344, AL = 756, ELEV = Math.sin(50 * Math.PI / 180), VEL = 52, N_OBREROS = 3, POR_CAJA = 6, CAJAS_TORRE = 12;
   // puerta del edificio -> pista de rutinas (asfalto sinuoso) -> calle de los cultivos -> campo
-  var PISTA = [[1035, 556], [1022, 578], [1019, 599], [1054, 616], [1076, 633], [1081, 659], [1105, 680], [1140, 688], [1181, 689], [1237, 680], [1271, 669], [1297, 657], [1312, 640], [1316, 621], [1314, 602], [1299, 590], [1280, 581], [1273, 566], [1261, 538], [1271, 526], [1288, 509], [1305, 492], [1318, 481], [1319, 468], [1309, 455], [1292, 451], [1268, 452], [1237, 455], [1212, 459], [1199, 450], [1150, 426], [1152, 411], [1153, 399], [1155, 385], [1161, 378]];
+  var PISTA = Zonas.get('obrerosPista');   // editable con el editor de zonas ✏️
   // atajo de ida y vuelta entre el campo y la puerta (por la calle este-oeste y el costado de la plaza)
-  var ATAJO = [[1161, 378], [1155, 398], [1100, 406], [1010, 410], [988, 450], [976, 500], [990, 540], [1035, 556]];
-  var CAJA = { x: 1150, y: 556 };
+  var ATAJO = Zonas.get('obrerosAtajo');
+  var CAJA = Zonas.get('obrerosCaja');
   var FRUTAS = ['🍅', '🥕', '🌽', '🍎'];
   var capa = null, fx = null, ciudad = null, caja = null, cajaN = 0, obreros = [], activo = false, reloj = 0, repartoEnCurso = false, spawnT = 0, creados = 0;
   function $(s) { return document.querySelector(s); }
@@ -42,7 +42,7 @@
     w.px = w.x + w.lx; w.py = w.y + w.ly; w.el.style.left = pct(w.px, AN); w.el.style.top = pct(w.py, AL);
   }
   function avanza(w, dt) {
-    var m = VEL * dt;
+    var m = VEL * dt * (window.Seres ? Seres.impulso(w.x, w.y) : 1);   // la luz de los drones acelera a los robots obreros
     while (m > 0 && w.r < w.ruta.length) {
       var p = w.ruta[w.r], dx = p[0] - w.x, dy = p[1] - w.y, d = Math.hypot(dx, dy);
       if (d <= m) { w.x = p[0]; w.y = p[1]; w.r++; m -= d; if (d > 0.01) { w.hd = { x: dx / d, y: dy / d }; } }
@@ -76,7 +76,7 @@
         w.t += dt; w.el.style.translate = '0 ' + (Math.sin(w.t * 9) * 1.2) + 'px';
         if (w.t > 2.4) {
           w.el.style.translate = ''; var tipo = window.Cosecha && Cosecha.cosechar(w.obj); w.obj = null;
-          if (tipo) { w.carga = true; sprite(w, true); fruta(w.px, w.py - 22, { tomate: '🍅', zanahoria: '🥕', maiz: '🌽' }[tipo] || '🍎'); Sonidos.efecto('planta', cfg()); w.ruta = [[1161, 378]].concat(ATAJO.slice(1)); w.r = 0; w.est = 'vuelta'; }
+          if (tipo) { w.carga = true; sprite(w, true); fruta(w.px, w.py - 22, { tomate: '🍅', zanahoria: '🥕', maiz: '🌽' }[tipo] || '🍎'); Sonidos.efecto('planta', cfg()); w.ruta = [ATAJO[0]].concat(ATAJO.slice(1)); w.r = 0; w.est = 'vuelta'; }
           else { w.est = 'busca'; w.t = 0; }   // era una planta podrida: la limpió y sigue buscando
         }
       } else if (w.est === 'deja') {
