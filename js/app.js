@@ -379,7 +379,7 @@
     Obreros.iniciar(); Carros.iniciar({ melo: meloAlgo }); Etica.iniciar(); Bomba.iniciar(); Apoc.preparar(); Mina.iniciar(); Observatorio.iniciar(); Salud.iniciar(); Energia.iniciar(); Seres.iniciar(); Editor.iniciar(); Eventos.iniciar();
     try { if (sessionStorage.getItem('reabrirCiudad')) { sessionStorage.removeItem('reabrirCiudad'); setTimeout(function () { var b = document.querySelector('#est-1'); if (b) b.click(); }, 500); } } catch (e) { /* sin guardado */ }
     Torre.iniciar({ melo: meloAlgo });
-    Explosion.iniciar(); Cristal.iniciar(); Nunca.iniciar(); Tutorial.iniciar(); Pagina.pintar();
+    Explosion.iniciar(); Cristal.iniciar(); Hojas.iniciar(); Ancestral.iniciar(); Retos2.iniciar(); Tutorial.iniciar();
     Aves.iniciar();
     Escenarios.iniciar();
     document.body.classList.add('modo-menu');

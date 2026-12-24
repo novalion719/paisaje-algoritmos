@@ -1,6 +1,6 @@
 /* Observatorio: el edificio final ("El equilibrio").
    Se construye en 4 etapas (el edificio va apareciendo desde los cimientos) cuando hay equilibrio:
-   los 6 edificios con 4 estrellas o más, Tierra ≥ 70, Cielo ≥ 80 y 3 pedazos de la página (ver Salud.equilibrio).
+   los 6 edificios con 5 estrellas, Tierra ≥ 70, Cielo ≥ 80 y el rompecabezas de las hojas perdidas (ver Salud.equilibrio).
    Al terminar: la torre queda en "luz viva", el observatorio desvía los meteoros solo y se desbloquea el final 5. */
 (function () {
   'use strict';
@@ -52,7 +52,7 @@
     fx.onda(SITIO.x, SITIO.y, 900, 2, '#fff6c0', 6); fx.estallido(SITIO.x, SITIO.y - 80, '#ffe680', Rend.n(90));
     if (window.Torre) { Torre.esperanza(); Torre.actualizar(); }   // el cristal azul se rompe y llueve plata sobre el cielo
     setTimeout(function () {
-      fx.aviso({ icono: '🔭', titulo: '¡Final del equilibrio!', texto: 'Se rompieron todos los cristales y no se apagó ni una luz. La luz era tuya: la pusiste al aprender y cuidar. ' + (window.Pistas ? Pistas.cierre() : '') });
+      fx.aviso({ icono: '🔭', titulo: '¡Final del equilibrio!', texto: 'Se rompieron todos los cristales y no se apagó ni una luz. La luz era tuya: la pusiste al aprender y cuidar. ' + (window.Hojas ? Hojas.cierre() : '') });
     }, 13500);
   }
   window.Observatorio = {

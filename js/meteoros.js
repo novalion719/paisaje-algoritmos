@@ -84,8 +84,8 @@
   function desviar(m, jugador) {
     if (m.muerto) return; m.muerto = true; if (m.hit) { m.hit.remove(); m.hit = null; }
     fuegoArtificial(m.x, m.y);
-    var f = document.createElement('span'); f.className = 'mas-uno'; f.textContent = m.escudo ? '🛡️' : (lluviaOn ? '+3 🌌' : (jugador ? '+10 🌌' : '🛸 +5 🌌')); f.style.left = pct(m.x, AN); f.style.top = pct(m.y - 18, AL); capa.appendChild(f); setTimeout(function () { f.remove(); }, 1300);
-    if (window.Salud) Salud.subeCielo(lluviaOn ? 3 : (jugador ? 10 : 5));
+    var f = document.createElement('span'); f.className = 'mas-uno'; f.textContent = m.escudo ? '🛡️' : (jugador ? '+10 🌌' : '🛸 +5 🌌'); f.style.left = pct(m.x, AN); f.style.top = pct(m.y - 18, AL); capa.appendChild(f); setTimeout(function () { f.remove(); }, 1300);
+    if (window.Salud) Salud.subeCielo(jugador ? 10 : 5);
   }
   // punta del telescopio del Observatorio (de donde sale el láser)
   function origenLaser() { var z = window.Observatorio ? Observatorio.sitio() : { x: 672, y: 232, w: 210 }; return [z.x + 0.18 * z.w, z.y - 0.67 * z.w]; }

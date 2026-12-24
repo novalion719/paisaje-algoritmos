@@ -89,13 +89,13 @@
     var clases = { minimo: minimo, aurora: hechas.length >= 4, completa: hechas.length >= 6, amanecer: !!(est.historia.finales.bueno || est.historia.observatorio >= 4),
       'ret-siembra': est.retos.siembra, 'ret-cielo-hecho': est.retos.cielo };
     Object.keys(clases).forEach(function (k) { ciudad.classList.toggle(k, !!clases[k]); });
-    var conLuz = Almacen.IDS_TODAS.filter(function (id) { return est.actividades[id].estrellas > 0 || (window.Cristal && Cristal.prestada(id)); }), viva = clases.amanecer;
+    var conLuz = Almacen.IDS_TODAS.filter(function (id) { return est.actividades[id].estrellas > 0; }), viva = clases.amanecer;
     var zonas = [[672, 395, conLuz.length >= 3 ? 390 : 175, conLuz.length >= 3 ? 230 : 110]].concat(conLuz.map(function (id) { return SITIOS[id].luz; }));
     var luz = $('#ciuLuz');
     var mascara = viva ? 'none' : zonas.map(mancha).join(',');
     luz.style.maskImage = mascara; luz.style.webkitMaskImage = mascara;
     // de 0 a 30 estrellas la noche se va aclarando, pero nunca amanece sola
-    var suma = Almacen.IDS_TODAS.reduce(function (s, id) { return s + est.actividades[id].estrellas + (window.Cristal && Cristal.prestada(id) ? 1 : 0); }, 0); ciudad.style.setProperty('--noche', (0.56 - 0.24 * suma / 30).toFixed(3));
+    var suma = Almacen.IDS_TODAS.reduce(function (s, id) { return s + est.actividades[id].estrellas; }, 0); ciudad.style.setProperty('--noche', (0.56 - 0.24 * suma / 30).toFixed(3));
     var nucleo = $('#nucleo');
     colocar(nucleo, 672, 398, 232);
     // la torre se repara a medida que se completan actividades: 1 ruinas, 2 muy dañada, 3 casi reparada, 4 esplendorosa
@@ -112,7 +112,7 @@
     // Intensidad por defecto de cada edificio según sus estrellas (5 estrellas = máximo)
     Particulas.configurar(Array.prototype.map.call(document.querySelectorAll('#escena .ficha'), function (el) {
       var d = est.actividades[el.getAttribute('data-id')];
-      return { id: el.getAttribute('data-id'), el: el, base: Math.min(1, ((d.hecha ? d.estrellas : 0) + (window.Cristal && Cristal.prestada(el.getAttribute('data-id')) ? 1 : 0)) / 3), color: NEON[tipoDe(el)] };
+      return { id: el.getAttribute('data-id'), el: el, base: d.hecha ? Math.min(1, d.estrellas / 3) : 0, color: NEON[tipoDe(el)] };
     }), animar());
   }
 

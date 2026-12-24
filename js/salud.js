@@ -5,7 +5,7 @@
    🔮 Fe ciega = tradición (Artes y Cultura) sin estudio, más fallos recientes: es lo que carga la torre. */
 (function () {
   'use strict';
-  var NOMBRES = { tierra: ['🌱', 'Tierra', 'Plantas vivas del campo. Siembra de vez en cuando y deja que los robots cosechen.'], cielo: ['🌌', 'Cielo', 'Vigilancia del cielo. Desvía los meteoros con un clic y recoge las estrellas fugaces.'], estudio: ['📖', 'Estudio', 'Estrellas de Biología, Ingeniería, Ética y Lenguaje.'], fe: ['🔮', 'Éter', 'Lo cargado que está el cristal. Sube cuando le pides mucho. Baja jugando.'] };
+  var NOMBRES = { tierra: ['🌱', 'Tierra', 'Plantas vivas del campo. Siembra de vez en cuando y deja que los robots cosechen.'], cielo: ['🌌', 'Cielo', 'Vigilancia del cielo. Desvía los meteoros con un clic y recoge las estrellas fugaces.'], estudio: ['📖', 'Estudio', 'Estrellas de Biología, Ingeniería, Ética y Lenguaje.'], fe: ['🔮', 'Éter', 'La energía inmaterial de la torre. Sube cuando se repite la tradición (Artes y Cultura) sin estudiar, y con los fallos.'] };
   var ESTUDIO = ['arbol', 'robot', 'robots', 'libro'], TRADICION = ['piano', 'receta'];
   var barra = null, guia = null, t = 0, ultFallo = 0, dañoT = 0, haloEl = null;
   function $(s) { return document.querySelector(s); }
@@ -20,14 +20,13 @@
     haloEl.hidden = false; haloEl.style.left = (x / 1344 * 100) + '%'; haloEl.style.top = (y / 756 * 100) + '%'; haloEl.style.width = (w / 1344 * 100) + '%';
   }
   var S = window.Salud = {
-    tierra: function () { return window.Cosecha ? acota(Cosecha.vivas() / Cosecha.capacidad * 100 + Math.min(15, 3 * (H().premios || 0))) : 0; },
+    tierra: function () { return window.Cosecha ? acota(Cosecha.vivas() / Cosecha.capacidad * 100 + Math.min(15, 3 * (H().premios || 0)) + (window.Ancestral ? Ancestral.bono() : 0)) : 0; },
     cielo: function () { var h = H(); return acota(h.observatorio >= 4 ? 100 : (h.cieloVal === undefined ? 50 : h.cieloVal)); },
     estudio: function () { return acota(prom(ESTUDIO) * 20 + Math.min(15, (H().mejoras || 0) * 0.25)); },   // + lo que arreglan los robots del taller
     tradicion: function () { return acota(prom(TRADICION) * 20); },
     fallos: function () { return H().fallos || 0; },
-    // Éter (la carga del cristal): 20 + 10 por cada grieta + hasta 15 si solo se repite tradición sin estudiar nada más.
-    // Equivocarse ya no lo sube, y jugar las actividades nunca corrompe el cristal por sí solo.
-    fe: function () { var e = ESTUDIO.map(est).sort(function (a, b) { return b - a; }); return acota(20 + 10 * (window.Cristal ? Cristal.grietas() : 0) + Math.max(0, Math.min(15, 5 * (prom(TRADICION) - (e[0] + e[1]) / 2)))); },
+    // fe ciega: 20 + 15 × (estrellas de tradición − estrellas de estudio) + 4 × fallos recientes
+    fe: function () { return acota(20 + 15 * (prom(TRADICION) - prom(ESTUDIO)) + 4 * S.fallos()); },
     masFallos: function (n) { var h = H(); h.fallos = Math.min(10, (h.fallos || 0) + n); Almacen.guardar(); S.actualizar(); },
     // robot de Ética: despierta con 5 estrellas en Ética y desactiva las bombas atómicas de los robots corruptos (y la de la mina si se descontrola)
     desactivadorListo: function () { return est('robots') >= 5 || H().etica === 'listo'; },
@@ -45,7 +44,7 @@
       }
       if (est('piano') >= 5 && est('libro') >= 5 && !h.combos.pagina) {
         h.combos.pagina = true; Almacen.guardar();
-        Pagina.pintar(); fx.aviso({ icono: '📜', titulo: '¡La página brilla!', texto: 'Ahora muestra dónde buscar los pedazos que faltan.' }); setTimeout(Pagina.vuela, 600);
+        if (window.Hojas) Hojas.brillar(); fx.aviso({ icono: '📜', titulo: '¡Las hojas perdidas brillan!', texto: 'Artes y Lenguaje te ayudan: ahora las hojas escondidas se ven más fácil.' });
       }
     },
     // introducción de 3 viñetas, solo la primera vez que se entra a la ciudad
@@ -68,14 +67,15 @@
     },
     // halo: marca el siguiente edificio al que llevar el cristal (solo mientras se aprende: hasta 2 edificios energizados)
     halo: function () {
+      if (H().patrimonio === 'carro' && window.Carros) { var pd = Carros.pad(); ponHalo(pd.x, pd.y, 110); return; }
       if (window.Mina && Mina.enInicio()) { var sm = Mina.sitio(); if (Mina.carga() >= 1) ponHalo(672, 432, 300); else if (!Mina.carroAqui()) ponHalo(sm.x + 40, sm.y - 14, 110); else ponHalo(sm.x, sm.y - 22, sm.w * 1.1); return; }
       var h = H(), ok = h.objetos === false || ((h.taller || { rep: [] }).rep.length >= 5);
       var sig = ok && h.bomba === 'no' && h.energizados.length < 2 && !h.finales.bueno && window.Carros ? ['piano', 'receta', 'robot', 'arbol', 'robots', 'libro'].filter(function (i) { return h.energizados.indexOf(i) < 0; })[0] : null;
       if (!sig) { if (haloEl) haloEl.hidden = true; return; }
       var e = Carros.EDIF()[sig]; if (e) ponHalo(e.cx, e.cy + e.w * 0.12, e.w * 0.95);
     },
-    subeCielo: function (d) { var h = H(); h.cieloVal = acota((h.cieloVal === undefined ? 50 : h.cieloVal) + d); Almacen.guardar(); S.actualizar(); },
-    equilibrio: function () { return !(H().apoc && H().apoc.fase) && ESTUDIO.concat(TRADICION).every(function (i) { return est(i) >= 4; }) && S.tierra() >= 70 && S.cielo() >= 80 && Pistas.cuantas() >= 3; },
+    subeCielo: function (d) { var h = H(); h.cieloVal = acota((h.cieloVal === undefined ? 50 : h.cieloVal) + (d > 0 && window.Cristal ? d * Cristal.factor('cielo') : d)); Almacen.guardar(); S.actualizar(); },
+    equilibrio: function () { return !(H().apoc && H().apoc.fase) && ESTUDIO.concat(TRADICION).every(function (i) { return est(i) >= 5; }) && S.tierra() >= 70 && S.cielo() >= 80 && !!H().pagina; },
     estrellas: function () { return ESTUDIO.concat(TRADICION).reduce(function (a, i) { return a + est(i); }, 0); },
     // un solo objetivo claro, por prioridad
     objetivo: function () {
@@ -85,8 +85,10 @@
       if (h.apoc && h.apoc.fase === 'bombas') return S.desactivadorListo() ? '✂️ ¡El robot de Ética va por las bombas!' : '💣 ¡Los robots soltaron las bombas! Con 5★ en Ética un robot habría salido a desactivarlas.';
       if (h.apoc && h.apoc.fase === 'fin') return '💀 La ciudad quedó en ruinas: reconstruye regando la plantita.';
       if (h.bomba === 'descontrolada') return '💣 La bomba se descontrola: haz clic en su carro y llévalo despacio al prado de arriba, lejos de los edificios (irradia: no la muevas más de lo necesario)' + (S.desactivadorListo() ? ' (o llama al robot de Ética).' : '.');
+      if (h.patrimonio === 'carro') return '🏛️ Lleva el gran cristal al centro de investigación, en el prado de arriba.';
+      if (h.blanco === 'carro') return '💎 La vagoneta lleva el gran cristal transparente. Puedes ponerlo en la torre.';
       if (h.corrupcion === 'critica') return '🔮 ¡El cristal va a caer! Toca las alertas o juega para calmarlo.';
-      if (h.corrupcion === 'curso') return '🔮 El cristal no aguanta más: toca 5 alertas o juega una actividad.';
+      if (h.corrupcion === 'curso') return '🔮 El cristal se corrompe: calma su latido, toca las alertas o estudia.';
       if (window.Mina && Mina.enInicio()) return Mina.carga() + Mina.M().torre >= 3 ? '🔷 Arrastra la vagoneta por el camino de luz hasta la torre.' : (Mina.carroAqui() ? '⛏️ Haz clic en la mina: faltan ' + (3 - Mina.carga() - Mina.M().torre) + ' cristales.' : '⛏️ Lleva la vagoneta a la mina.');
       if (S.estrellas() < 1 && h.bomba === 'no') return '🏙️ Entra al edificio que quieras, juega y gana tu primera estrella.';
       if (h.bomba === 'cargada') return est('robots') >= 3 ? '💣 Lleva la bomba al Taller de Ética para desarmarla (9 pruebas, máximo 3 errores), o déjala en el prado de arriba. Cuidado: irradia mientras la mueves.' + (S.desactivadorListo() ? ' O llama al robot de Ética.' : '') : '💣 Deja la bomba en el prado de arriba. Con 3★ en Ética los robots podrán desarmarla (llevas ' + est('robots') + ').';
@@ -97,14 +99,15 @@
       if (h.torreRota && window.Torre && !Torre.hayCristal() && !viva && S.estrellas() < 30) return '🕯️ La torre no tiene cristal. Juega en los edificios apagados y mira qué pasa…';
       if (h.energizados.length < 6 && h.bomba === 'no' && !viva) return S.estrellas() < 6 ? '⭐ Entra a un edificio y gana estrellas: son las que sostienen la ciudad. (Llevarles cristales es opcional.)' : (window.Mina && Mina.M().agotada ? '📖 La mina quedó vacía: sostén los edificios jugando sus actividades.' : '💎 Opcional: saca cristales de la mina y llévalos a los edificios (faltan ' + (6 - h.energizados.length) + ').');
       if (h.semilla) return '🌱 La semilla espera un campo cuidado: sube la Tierra a 50 (llevas ' + S.tierra() + ').';
-      if (h.nunca && window.Nunca) { var fn = Nunca.faltan(); return fn.arbol ? '🌱 Planta un árbol en el cráter para no repetir lo que pasó.' : '🕊️ Para el cartel «Nunca más»: juega y devuelve la luz a los edificios golpeados.'; }
+      if (h.nunca && window.Ancestral) return Ancestral.objetivo();
       if (S.tierra() < 25) return '🌱 Siembra: lleva la caja de semillas al campo del invernadero.';
-      if (S.fe() >= 45) return '🔷 El cristal está agrietado: juega una actividad y sanará una grieta.';
+      if (S.fe() >= 45) return '📖 El Éter sube: juega Biología, Ingeniería, Ética o Lenguaje y consigue estrellas.';
       if (S.cielo() < 40) return '🌌 Mira el cielo: desvía los meteoros y recoge estrellas fugaces.';
-      if (!ESTUDIO.concat(TRADICION).every(function (i) { return est(i) >= 4; })) return '⭐ Lleva cada edificio a 4 estrellas o más.';
-      if (Pistas.cuantas() < 3) return '📜 Busca pedazos de la página rota (llevas ' + Pistas.cuantas() + ' de 3).';
+      if (S.estrellas() < 30) return '⭐ Consigue 5 estrellas en cada edificio (llevas ' + S.estrellas() + ' de 30).';
+      if (!h.pagina && window.Hojas) return Hojas.cuantas() < 5 ? '📜 Busca las hojas perdidas de los fundadores (llevas ' + Hojas.cuantas() + ' de 5).' : '🧩 ¡Tienes las 5 hojas! Arma el rompecabezas.';
       if (h.observatorio < 4 && !S.equilibrio()) return '🔭 Para el Observatorio falta' + (S.tierra() < 70 ? ' Tierra (' + S.tierra() + ' de 70: siembra más)' : '') + (S.tierra() < 70 && S.cielo() < 80 ? ' y' : '') + (S.cielo() < 80 ? ' Cielo (' + S.cielo() + ' de 80: haz clic en los meteoros)' : '') + '.';
       if (h.observatorio < 4 && S.equilibrio()) return '🔭 ¡Equilibrio! El Observatorio se está construyendo.';
+      if (viva && !h.patrimonio && !(h.retos2 || {}).excavado) return '🔎 Algo brilla en el fondo de la mina. Lleva la vagoneta y explora.';
       if (h.observatorio >= 4) return '✨ La ciudad está en equilibrio. Juega con los eventos o descubre los demás finales.';
       return '🌿 Mantén el equilibrio: siembra, cuida el cielo y sigue aprendiendo.';
     },
@@ -131,12 +134,12 @@
         t++; if (t % 45 === 0 && (H().fallos || 0) > 0) { H().fallos--; Almacen.guardar(); }
         if (window.Observatorio) Observatorio.actualizar();
         if (window.Energia) Energia.tick(1);
-        S.combos(); if (window.Pistas) Pistas.paso();
+        S.combos(); if (window.Hojas) Hojas.paso(); if (window.Ancestral) Ancestral.paso(1); if (window.Retos2) Retos2.paso(1);
         var hh = H(); if (hh.corrupcion === 'curso' || hh.corrupcion === 'critica') { dañoT++; if (dañoT % 25 === 0 && window.Cosecha) Cosecha.dañar(1); }   // la corrupción daña las plantas
         S.actualizar();
       }, 1000);
       // descubrir un secreto del cielo también lo cuida
-      var oh = Almacen.hallazgo; if (oh) Almacen.hallazgo = function (g) { var ok = oh.apply(this, arguments); if (ok && g === 'cielo') S.subeCielo(5); return ok; };
+      var oh = Almacen.hallazgo; if (oh) Almacen.hallazgo = function (g) { var ok = oh.apply(this, arguments); if (ok && g === 'cielo') S.subeCielo(10); return ok; };
       window.__salud = S; S.actualizar();
     }
   };

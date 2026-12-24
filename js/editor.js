@@ -15,6 +15,7 @@
     { id: 'cajas', ico: '📦', nombre: 'Cajas y paradas', capas: pre('cajas_').concat(['cajas_torre'], pre('parada_')), fondo: ['redCarros'], txt: 'Dónde quedan las cajas de alimentos de cada edificio y hasta dónde llega el carro para entregar (parada).' },
     { id: 'arboles', ico: '🌳', nombre: 'Árboles', capas: ['arboles'], fondo: ['redCarros', 'campos'], txt: 'Lugares donde pueden crecer los árboles, en orden.' },
     { id: 'limites', ico: '⛔', nombre: 'Límites y sitios', capas: ['limites', 'pradoSeguro', 'sitioDesarme', 'plantaNuclear', 'observatorio'], fondo: ['redCarros'], txt: 'Hasta dónde puede llevar los carros quien juega, el prado seguro para la bomba y los sitios especiales.' },
+    { id: 'secretos', ico: '📜', nombre: 'Secretos', capas: ['hojas', 'majestuosos', 'patrimonio', 'carroFundadores'], fondo: ['redCarros'], txt: 'Dónde se pueden esconder las hojas perdidas, dónde crecen los árboles majestuosos, el edificio del cristal y el carro de los fundadores.' },
     { id: 'drones', ico: '🛸', nombre: 'Drones', capas: ['drones'], txt: 'Vuelta que dan los drones.' }
   ];
   var HERR = [['mover', '✋', 'Mover', 'Arrastra un punto. Si lo sueltas sobre otro punto, una calle o la rotonda, se conectan.'], ['dibujar', '✏️', 'Dibujar', 'Clic = poner un punto. Clic sobre una línea = punto intermedio. Esc o doble clic = terminar.'], ['quitar', '✂️', 'Quitar', 'Clic en un punto para borrarlo, o en una línea para cortar ese tramo.'], ['salida', '🚪', 'Salida', 'Clic en un punto: los carros salen de la ciudad por ahí y se desvanecen. Otro clic lo quita.']];

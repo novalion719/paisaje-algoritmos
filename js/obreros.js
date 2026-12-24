@@ -67,7 +67,7 @@
   }
   function paso(dt) {
     if (!activo || H().objetos === false) return;
-    reloj += dt; if (oferta) { tOferta -= dt; if (tOferta <= 0) llamarReparto(); }
+    reloj += dt;
     if (obreros.length < N_OBREROS) { spawnT -= dt; if (spawnT <= 0) { crearObrero(obreros.length); spawnT = 7; } }
     obreros.forEach(function (w) {
       if (w.est === 'sale' || w.est === 'ida' || w.est === 'vuelta') {
@@ -94,23 +94,15 @@
         w.t += dt;
         if (w.t > 0.5 && w.carga && cajaN < POR_CAJA) {
           w.carga = false; sprite(w, false); cajaN++; pintarCaja(); fruta(CAJA.x, CAJA.y - 16, '🍎'); Sonidos.efecto('semilla', cfg());
-          if (cajaN >= POR_CAJA && !repartoEnCurso) ofrecer();
+          if (cajaN >= POR_CAJA && !repartoEnCurso) llamarReparto();
         }
         if (w.t > 1 && !w.carga) { w.ruta = (Math.random() < 0.25 ? paseo() : CAMINOS[0]).slice(1); w.r = 0; w.est = 'ida'; }
       }
     });
   }
-  /* Con la caja llena se elige: repartir la fruta (12 cajas en la torre = abundancia) o guardar las semillas (3 plantas nuevas).
-     Si nadie elige en 12 segundos, los robots reparten. */
-  var oferta = null, tOferta = 0;
-  function quitarOferta() { if (oferta) { oferta.remove(); oferta = null; } }
-  function ofrecer() {
-    if (oferta) return; tOferta = 12; oferta = document.createElement('div'); oferta.className = 'oferta-fruta'; oferta.style.left = pct(CAJA.x, AN); oferta.style.top = pct(CAJA.y - 40, AL); oferta.innerHTML = '<button type="button">🚚 Repartir</button><button type="button">🌱 Sembrar 3</button>';
-    var b = oferta.querySelectorAll('button'); b[0].addEventListener('click', llamarReparto); b[1].addEventListener('click', function () { quitarOferta(); cajaN = 0; pintarCaja(); var n = Cosecha.sembrarExtra(3); if (window.Apoc) Apoc.ayudar('siembra'); fx.melo(n ? 'Las semillas volvieron al campo. Ningún cristal tocó esta tierra, y creció.' : 'El campo ya está lleno.'); }); $('#torreCapa').appendChild(oferta);
-  }
   function llamarReparto() {
     if (!window.Carros || !Carros.llamarReparto) return;
-    quitarOferta(); repartoEnCurso = true; cajaN = 0; pintarCaja();
+    repartoEnCurso = true; cajaN = 0; pintarCaja();
     fx.melo('¡La caja de frutas está llena! Sale el carro de frutas a repartir a los edificios y a la torre.');
     Carros.llamarReparto();
   }
@@ -120,9 +112,9 @@
     // los carros están reparados: comienza la ciudad viva
     activar: function () { if (activo) return; activo = true; spawnT = 2; var h = H(); h.cajasTorre = h.cajasTorre || 0; pintarCaja(); },
     paso: paso,
-    repartoTerminado: function () { repartoEnCurso = false; if (cajaN >= POR_CAJA) ofrecer(); var h = H(); if ((h.cajasTorre || 0) >= CAJAS_TORRE && !h.abundancia) { h.abundancia = true; Almacen.guardar(); fx.aviso({ icono: '🧺', titulo: '¡Abundancia!', texto: 'Hay 12 cajas en la torre. Mientras estén ahí, los edificios gastan menos energía.' }); if (window.Ciudad) Ciudad.actualizar(); } },
+    repartoTerminado: function () { repartoEnCurso = false; if (cajaN >= POR_CAJA) setTimeout(llamarReparto, 50); var h = H(); if ((h.cajasTorre || 0) >= CAJAS_TORRE && !h.abundancia) { h.abundancia = true; Almacen.guardar(); fx.aviso({ icono: '🧺', titulo: '¡Abundancia!', texto: 'Hay 12 cajas en la torre. Mientras estén ahí, los edificios gastan menos energía.' }); if (window.Ciudad) Ciudad.actualizar(); } },
     golpear: function (x, y, r) { obreros.forEach(function (w) { if (Math.hypot(w.x - x, (w.y - y) * 1.3) < r) w.stun = 2.5; }); },
-    limpiar: function () { quitarOferta(); obreros.forEach(function (w) { w.el.remove(); }); obreros = []; creados = 0; activo = false; repartoEnCurso = false; cajaN = 0; pintarCaja(); },
+    limpiar: function () { obreros.forEach(function (w) { w.el.remove(); }); obreros = []; creados = 0; activo = false; repartoEnCurso = false; cajaN = 0; pintarCaja(); },
     cajas: function () { return cajaN; }
   };
 })();

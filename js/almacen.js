@@ -28,7 +28,7 @@
       taller: { dentro: [], rep: [] },   // carros averiados dentro del taller / ya reparados
       entregas: {}, cajasTorre: 0, abundancia: false,   // cajas de fruta repartidas por el carro de frutas
       pruebas: { rojo: 0, azul: 0, amarillo: 0 }, errores: 0, etica: null, cartel: null, eleccion: null,   // desactivar la bomba y qué se eligió
-      destruidos: [], apoc: null, estrellasCaidas: 0, plantas: [], entregasT: {}, torreT: [], cieloVal: 50, observatorio: 0, fallos: 0, combos: {}, energia: {}, prestadas: {}, grietas: 0, pagina: false, escudo: 0, nunca: null, semilla: false, tMapa: 0, mina: { torre: 0, carga: 0, sacados: 0, avisos: 0, agotada: false, tipo: null }, mapaBomba: null                // edificios destruidos, fase del apocalipsis…
+      destruidos: [], apoc: null, estrellasCaidas: 0, plantas: [], entregasT: {}, torreT: [], cieloVal: 50, observatorio: 0, fallos: 0, combos: {}, energia: {}, cristal: 'azul', blanco: null, grietas: 0, ancestral: null, hojas: null, lore: 0, retos2: {}, patrimonio: null, pagina: false, escudo: 0, nunca: null, semilla: false, tMapa: 0, mina: { torre: 0, carga: 0, sacados: 0, avisos: 0, agotada: false, tipo: null }, mapaBomba: null                // edificios destruidos, fase del apocalipsis…
     };
   }
 
@@ -82,7 +82,6 @@
       base.secreto = !!(p && p.secreto);
       base.sobreviviente = !!(p && p.sobreviviente);
       if (p && p.finalesVistos && typeof p.finalesVistos === 'object') base.finalesVistos = p.finalesVistos;
-      if (p && p.pistas && typeof p.pistas === 'object') base.pistas = p.pistas;
       if (p && p.vistas && typeof p.vistas === 'object') base.vistas = p.vistas;
       if (p && p.historia && typeof p.historia === 'object') {
         var h = p.historia, hb = base.historia;
@@ -105,8 +104,9 @@
         if (h.mina && typeof h.mina === 'object') { ['torre', 'carga', 'sacados', 'avisos'].forEach(function (k) { hb.mina[k] = Math.max(0, Math.min(k === 'sacados' ? 999 : 3, h.mina[k] | 0)); }); hb.mina.agotada = !!h.mina.agotada; hb.mina.tipo = ['atomica', 'antimateria', 'gravitatoria', 'mutagena'].indexOf(h.mina.tipo) >= 0 ? h.mina.tipo : null; }
         else if (hb.energizados.length || hb.bomba !== 'no' || IDS_TODAS.some(function (id) { return base.actividades[id].estrellas > 0; })) hb.mina.torre = 1;   // partidas guardadas antes de que existiera la mina: la torre ya estaba encendida
         hb.creados = !!h.creados || hb.mina.torre > 2 || hb.torreRota || hb.energizados.length > 0 || hb.bomba !== 'no' || IDS_TODAS.some(function (id) { return base.actividades[id].intentos > 0 || base.actividades[id].hecha; });
-        if (h.prestadas && typeof h.prestadas === 'object') IDS_TODAS.forEach(function (id) { if (h.prestadas[id]) hb.prestadas[id] = true; });
-        ['grietas', 'escudo', 'tMapa'].forEach(function (k) { if (typeof h[k] === 'number') hb[k] = h[k]; }); hb.pagina = !!h.pagina; hb.semilla = !!h.semilla; hb.pidio = !!h.pidio;
+        ['azul', 'blanco'].forEach(function (k) { if (h.cristal === k) hb.cristal = k; }); if (h.cristal === null) hb.cristal = null;
+        ['blanco', 'ancestral', 'hojas', 'patrimonio'].forEach(function (k) { if (h[k] && typeof h[k] === 'object' || typeof h[k] === 'string') hb[k] = h[k]; }); if (h.retos2 && typeof h.retos2 === 'object') hb.retos2 = h.retos2; hb.lore = h.lore | 0;
+        ['grietas', 'escudo', 'tMapa'].forEach(function (k) { if (typeof h[k] === 'number') hb[k] = h[k]; }); hb.pagina = !!h.pagina; hb.semilla = !!h.semilla;
         if (h.nunca && Array.isArray(h.nunca.dan)) hb.nunca = h.nunca;
         if (h.mapaBomba && typeof h.mapaBomba.v === 'number' && typeof h.mapaBomba.t === 'string') hb.mapaBomba = { t: h.mapaBomba.t, v: Math.max(0, Math.min(1, h.mapaBomba.v)) };
         if (h.energia && typeof h.energia === 'object') { hb.energia = {}; Object.keys(h.energia).forEach(function (k) { if (IDS_TODAS.indexOf(k) >= 0 && typeof h.energia[k] === 'number') hb.energia[k] = Math.max(0, Math.min(100, h.energia[k])); }); }
@@ -149,8 +149,7 @@
     a.intentos += 1;
     if (resultado && resultado.aprobado) a.hecha = true;
     var est = Math.max(0, Math.min(MAX_ESTRELLAS, (resultado && resultado.estrellas) | 0));
-    // el mejor resultado de cada actividad nunca se borra: si el edificio perdió estrellas, aprobar otra vez las devuelve
-    a.mejor = Math.max(a.mejor || 0, a.estrellas, est); a.estrellas = resultado && resultado.aprobado ? a.mejor : Math.max(a.estrellas, est);
+    a.estrellas = Math.max(a.estrellas, est);   // solo cuenta si supera lo que el edificio tiene ahora
     guardar();
   }
 
@@ -191,13 +190,13 @@
   }
 
   function reiniciarProgreso() {
-    var cfg = estado.config, sob = estado.sobreviviente, fv = estado.finalesVistos || {}, pi = estado.pistas || {};
-    estado = porDefecto(); estado.pistas = pi;
+    var cfg = estado.config, sob = estado.sobreviviente, fv = estado.finalesVistos || {};
+    estado = porDefecto();
     estado.config = cfg; estado.sobreviviente = !!sob; estado.finalesVistos = fv; // se conserva la configuración, la marca de sobreviviente y los finales ya vistos
     guardar();
   }
   // tras el apocalipsis: todo vuelve a empezar, pero queda el letrero de "sobreviviente"
-  function reiniciarSobreviviente() { var cfg = estado.config, fv = estado.finalesVistos || {}, pi = estado.pistas || {}; estado = porDefecto(); estado.pistas = pi; estado.config = cfg; estado.sobreviviente = true; estado.finalesVistos = fv; guardar(); }
+  function reiniciarSobreviviente() { var cfg = estado.config, fv = estado.finalesVistos || {}; estado = porDefecto(); estado.config = cfg; estado.sobreviviente = true; estado.finalesVistos = fv; guardar(); }
   // diario de finales: cada final visto queda guardado aunque se reinicie la ciudad
   function finalVisto(id) { estado.finalesVistos = estado.finalesVistos || {}; if (!estado.finalesVistos[id]) { estado.finalesVistos[id] = true; guardar(); return true; } return false; }
 

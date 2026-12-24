@@ -51,6 +51,11 @@
   capa('arboles', 'Naturaleza', 'Árboles y flores que crecen como premio', 'puntos', [[440, 205], [505, 150], [855, 200], [790, 150], [120, 470], [92, 565], [150, 690], [905, 705], [1250, 650], [1290, 470]], 'Cada punto es un lugar donde puede crecer uno, en ese orden. Agrega, mueve o quita.', '#8aff9a');
   // ---- calles nuevas (se crean con el botón «➕ Nueva calle»)
   for (var ex = 1; ex <= 24; ex++) capa('extra_' + ex, 'Calles nuevas', 'Calle nueva ' + ex, 'linea', null, 'Dibuja la calle punto por punto. Si empieza, termina o cruza cerca de otra calle, se conectan solas. Si llega al borde del mapa, los carros entran y salen por ahí.', '#ff9a3a');
+  // ---- historia de los fundadores y desafíos
+  capa('hojas', 'Secretos', 'Hojas perdidas: lugares posibles', 'puntos', [[60, 182], [285, 140], [420, 160], [772, 262], [1030, 152], [1216, 148], [1310, 356], [36, 440], [112, 470], [150, 540], [130, 640], [414, 590], [556, 532], [748, 556], [842, 618], [1002, 706], [1262, 520], [1300, 742], [1080, 444], [870, 735]], 'Cada partida esconde las 5 hojas en 5 de estos lugares, al azar.', '#ffe9b0');
+  capa('majestuosos', 'Secretos', 'Árboles majestuosos (3)', 'puntos', [[742, 188], [74, 612], [1296, 470]], 'Dónde crecen los tres árboles de la semilla ancestral. El punto es la base del tronco.', '#ffd23c');
+  capa('patrimonio', 'Secretos', 'Edificio que guarda el gran cristal', 'punto', { x: 516, y: 172, w: 92 }, 'Punto = centro de la base. «w» = ancho.', '#ffffff');
+  capa('carroFundadores', 'Secretos', 'Carro de los fundadores (tapado con una lona)', 'punto', { x: 1118, y: 596 }, 'Dónde espera el carro antiguo.', '#ffb347');
   capa('drones', 'Taller y robots', 'Ronda de los drones (circuito cerrado)', 'linea', [[672, 120], [800, 150], [930, 215], [1000, 330], [940, 480], [820, 570], [672, 600], [524, 570], [404, 480], [344, 330], [414, 215], [544, 150]], 'Circuito por el que vuelan los drones luminosos.', '#9fe8ff', true);
 
   /* ---------- mapas completos del editor ----------

@@ -22,7 +22,17 @@
       ['Carros al inicio', function () { Carros.preparar('inicio'); }],
       ['Los 6 edificios con cristal propio', function () { Almacen.demo('seis'); }],
       ['La torre pierde su cristal', function () { H().mina.torre = 1; Almacen.guardar(); Torre.demo('caer'); }],
-      ['Dar las 5 pistas del cristal', function () { Pistas.LISTA.forEach(function (q) { Pistas.dar(q.id); }); }]]],
+      ['Traer el cristal transparente a la torre', function () { Cristal.romper(); H().blanco = 'carro'; Cristal.poner(); }]]],
+    ['Desafíos y secretos', [
+      ['Tener las 5 hojas (rompecabezas)', function () { Hojas.datos().t = [0, 1, 2, 3, 4]; Almacen.guardar(); Hojas.dibujar(); Hojas.abrir(); }],
+      ['Juego de la semilla ancestral', function () { Ancestral.canales(1, function () { H().ancestral.semillas++; Almacen.guardar(); Ancestral.pintar(true); }); }],
+      ['La constelación', function () { Retos2.constelacion(); }],
+      ['El carro de los fundadores', function () { Retos2.engranajes(); }],
+      ['La noche sin cristal', function () { Retos2.noche(); }],
+      ['Explorar el fondo de la mina', function () { Retos2.excavar(); }],
+      ['El museo del cristal', function () { H().patrimonio = 'carro'; Retos2.museo(); }],
+      ['Zanahoria gigante', function () { Retos2.zanahoria(); }],
+      ['Ovni amigo', function () { Retos2.ovni(); }]]],
     ['Ciudad viva (robots y frutas)', [
       ['Carros averiados al inicio', function () { Carros.preparar('inicio'); }],
       ['Reparar todos los carros', function () { __carros.repararTodo(); }],

@@ -32,28 +32,36 @@
   function sitio() { var z = Zonas.get('mina'); return { x: z.x, y: z.y, w: z.w || 150 }; }
   function dice(t) { var n = Date.now(); if (n - ultMelo < 1500) return; ultMelo = n; fx.melo(t); }
   // cuántos cristales faltan de verdad: 1 para la torre y uno por cada edificio sin cristal (descontando los que ya van en la vagoneta)
-  function faltan() { var m = M(), h = H(); return Math.max(0, nec() - m.torre) + IDS.filter(function (i) { return h.energizados.indexOf(i) < 0; }).length - m.carga; }
-  function constante() { return M().torre >= nec() && faltan() <= 0; }
+  // (el gran cristal transparente de la torre va aparte: js/cristal.js)
+  function faltan() { var m = M(), h = H(); return (h.creados ? 0 : Math.max(0, 3 - m.torre)) + IDS.filter(function (i) { return h.energizados.indexOf(i) < 0; }).length - m.carga; }
+  function constante() { return H().creados && faltan() <= 0; }
+  // el transparente espera en el fondo, o hay que descubrir el cristal con el juego de la mina (tras un final bueno)
+  function grande() { var h = H(); return h.creados && h.blanco === 'mina' && !luz(); }
+  function explorar() { return luz() && !H().patrimonio && !(H().retos2 || {}).excavado; }
   function boca() { return Zonas.get('minaBoca'); }
   function carroAqui() { var p = window.Carros && Carros.posCar(), b = window.Carros && Carros.bahiaMina(); return !!(p && b && Math.hypot(p.x - b.x, p.y - b.y) < (Zonas.get('minaCarga').r || 34)); }
 
   /* ---------- sacar cristal ---------- */
   function extraer() {
     var m = M(), h = H(); if (ocupada) return false;
+    if (explorar()) { if (!carroAqui()) { dice('Trae la vagoneta: algo brilla en el fondo de la mina.'); return false; } Retos2.excavar(); return false; }
     if (luz()) { dice('La ciudad ya no necesita cristal: ahora la mueve lo que aprendiste.'); return false; }
-    if (m.agotada) { dice('La mina quedó vacía. Lo último que había en el fondo ya salió.'); return false; }
+    if (m.agotada && !grande() && faltan() <= 0) { dice('La mina quedó vacía por ahora.'); return false; }
     if (h.bomba === 'cargada' || h.bomba === 'descontrolada') { dice('¡La vagoneta lleva una bomba! Primero hay que resolver eso.'); return false; }
     if (!H().creados && m.carga + m.torre >= nec()) { dice('¡Ya están los 3! Sigue el camino de luz hasta la torre.'); return false; }
     if (!carroAqui()) { dice('Trae la vagoneta hasta la boca de la mina para poder cargarla.'); return false; }
+    if (h.blanco === 'carro') { dice('La vagoneta lleva el gran cristal. Llévalo hasta la torre.'); return false; }
+    if (grande() && m.carga > 0) { dice('Entrega primero los cristales pequeños: el grande ocupa toda la vagoneta.'); return false; }
     if (m.carga >= MAX && !constante()) { dice(m.torre < nec() ? 'La vagoneta está llena. Llévala hasta la torre del centro.' : 'La vagoneta está llena. Lleva los cristales a los edificios que más lo necesiten.'); return false; }
     ocupada = SEG; el.classList.add('picando'); Sonidos.efecto('barrera', cfg()); return true;
   }
   function sacado() {
     var m = M(), s = boca(); el.classList.remove('picando');
+    if (grande()) { H().blanco = 'carro'; Almacen.guardar(); fx.temblor(700); fx.destello('#ffffff', 500); fx.estallido(s.x, s.y, '#ffffff', 60); Sonidos.efecto('final', cfg()); Carros.actualizar(); pintar(); fx.melo('¡El gran cristal transparente! Es el último. Llévalo a la torre… si crees que hace falta.'); return; }
     if (constante()) {
       if (m.avisos >= AVISOS.length) { despertar(); return; }
       var a = AVISOS[m.avisos++]; fx.temblor(200 + m.avisos * 260);
-      if (window.Pistas) Pistas.dar('mina'); Almacen.guardar(); setTimeout(function () { fx.aviso({ icono: a[0], titulo: a[1], texto: a[2] }); }, 500); pintar(); return;   // no sale cristal
+      Almacen.guardar(); setTimeout(function () { if (window.Retos2) Retos2.piedra(m.avisos, a); else fx.aviso({ icono: a[0], titulo: a[1], texto: a[2] }); }, 500); pintar(); return;   // no sale cristal
     }
     m.carga++; m.sacados++; Almacen.guardar(); Sonidos.efecto('moneda', cfg());
     fx.estallido(s.x, s.y, '#7ff5ff', 26); flota('+1 💎', s.x + 22, s.y - 22);
@@ -75,8 +83,8 @@
 
   /* ---------- entregas (las avisa el carro al pasar por cada punto de la calle) ---------- */
   function enAnillo() {
-    var m = M(), h = H(); if (libre() || m.torre >= nec() || m.carga <= 0 || luz()) return;
-    if (h.torreRota && !Carros.apuntaTorre()) return;   // si la torre perdió su cristal, volver a encenderla es una decisión: hay que llevarlo hasta ella
+    var m = M(), h = H(); if (h.blanco === 'carro' && Carros.apuntaTorre() && !luz()) { Cristal.poner(); return; }
+    if (libre() || h.creados || m.torre >= nec() || m.carga <= 0 || luz()) return;
     var n = Math.min(m.carga, nec() - m.torre); m.carga -= n; m.torre += n; Almacen.guardar();
     var p = Torre.puntos(); for (var i = 0; i < n; i++) setTimeout(function () { var c = Carros.posCar() || { x: 672, y: 460 }; fx.rayo(c.x, c.y - 14, p.cx, p.cy + 60, '#9fe8ff'); fx.estallido(p.cx, p.cy + 60, '#7ff5ff', 24); Sonidos.efecto('carga', cfg()); }, i * 340);
     Carros.actualizar(); pintar();
@@ -87,7 +95,6 @@
       fx.destello('#bfe8ff', 900); fx.temblor(500); fx.onda(p.cx, 430, 700, 1.8, '#9fe8ff', 5); Sonidos.efecto('pulso', cfg()); Torre.actualizar(); if (window.Ciudad) Ciudad.actualizar();
       setTimeout(function () {
         if (nueva) { Ciudad.crear(antesT, function () { fx.aviso({ icono: '🏙️', titulo: '¡Apareció la ciudad!', texto: 'Todos dicen que fue el cristal. ¿Será verdad? Entra a un edificio y averígualo.' }); if (window.Salud) Salud.actualizar(); }); return; }
-        fx.aviso({ icono: '🔷', titulo: 'La torre volvió a encenderse', texto: 'Hay un cristal nuevo en lo alto. Si le pides demasiado, volverá a romperse.' });
       }, 1300);
     }, n * 340 + 200);
   }
@@ -98,23 +105,22 @@
     var nuevo = h.energizados.indexOf(id) < 0;
     if (libre()) { if (nuevo) Carros.energizar(id); return nuevo; }
     if (m.carga <= 0) { if (nuevo && !m.agotada && !luz()) dice('La vagoneta está vacía. Saca más cristal en la mina.'); return false; }
-    if (nuevo && m.torre < nec() && !h.torreRota) return false;
     if (nuevo) { m.carga--; var roto = h.destruidos.indexOf(id); if (roto >= 0) { h.destruidos.splice(roto, 1); if (window.Ciudad) Ciudad.actualizar(); fx.melo('El cristal nuevo levantó el edificio otra vez. Ahora vuelve a ganar sus estrellas.'); } Almacen.guardar(); Carros.energizar(id); if (window.Energia) Energia.llenar(id); }
     else return false;
     Carros.actualizar(); pintar(); return true;
   }
 
   function pintar() {
-    if (!el) return; var m = M(), h = H(), hay = !m.agotada && !luz() && !libre() && h.bomba !== 'cargada' && h.bomba !== 'descontrolada';
-    el.classList.toggle('agotada', !!m.agotada); el.classList.toggle('activa', hay && carroAqui() && (m.carga < MAX || constante()));
-    badge.hidden = !(hay && carroAqui() && (m.carga < MAX || constante()) && !(!Ciudad.creada() && m.carga + m.torre >= nec())); badge.textContent = m.torre < nec() && !Ciudad.creada() ? '⛏️ Sacar cristal ' + (m.carga + m.torre) + '/3' : (constante() ? '⛏️ Seguir cavando' : '⛏️ Sacar cristal (quedan ' + faltan() + ')');
+    if (!el) return; var m = M(), h = H(), hay = explorar() || (!m.agotada || grande() || faltan() > 0) && !luz() && !libre() && h.blanco !== 'carro' && h.bomba !== 'cargada' && h.bomba !== 'descontrolada';
+    el.classList.toggle('agotada', !!m.agotada && !grande() && faltan() <= 0 && !explorar()); el.classList.toggle('activa', hay && carroAqui() && (m.carga < MAX || constante()));
+    badge.hidden = !(hay && carroAqui() && (m.carga < MAX || constante() || explorar()) && !(!Ciudad.creada() && m.carga + m.torre >= nec())); badge.textContent = explorar() ? '🔎 Explorar el fondo' : grande() ? '⛏️ Sacar el gran cristal' : m.torre < nec() && !Ciudad.creada() ? '⛏️ Sacar cristal ' + (m.carga + m.torre) + '/3' : (constante() ? '⛏️ Seguir cavando' : '⛏️ Sacar cristal (quedan ' + faltan() + ')');
     el.setAttribute('aria-label', m.agotada ? 'Mina del Éter, vacía' : 'Mina del Éter: haz clic para sacar cristal');
   }
   window.Mina = {
     TIPOS: TIPOS, extraer: extraer, despertar: despertar, enAnillo: enAnillo, enEdificio: enEdificio, pintar: pintar,
     encendida: function () { return !libre() && M().torre >= nec(); },
     enInicio: function () { return !libre() && !Ciudad.creada(); },
-    carga: function () { return libre() ? MAX : M().carga; }, constante: constante, faltan: faltan, faltaTorre: function () { return M().torre < nec(); }, M: M, carroAqui: carroAqui, sitio: sitio, libre: libre,
+    carga: function () { return libre() ? MAX : M().carga; }, constante: constante, faltan: faltan, faltaTorre: function () { return H().blanco === 'carro'; }, grande: grande, M: M, carroAqui: carroAqui, sitio: sitio, libre: libre,
     tipo: function () { return M().tipo; },
     // al caer el cristal la torre se vacía: si la mina todavía tiene cristal se puede volver a encender
     apagarTorre: function () { var m = M(); m.torre = 0; Almacen.guardar(); pintar(); return !m.agotada; },

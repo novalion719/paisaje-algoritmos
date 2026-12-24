@@ -33,11 +33,13 @@
 
   /* ---------- robots defectuosos ---------- */
   function crearRobot(i) {
-    var el = crear('div', 'rob-obj defectuoso'); el.style.backgroundImage = 'url(assets/ciudad/robot-blanco.webp)'; el.style.backgroundPosition = '78% 0'; el.setAttribute('aria-hidden', 'true');
+    var el = crear('div', 'rob-obj defectuoso'); el.style.backgroundImage = 'url(assets/ciudad/robot-naranja.webp)'; el.style.backgroundPosition = '78% 0'; el.setAttribute('aria-hidden', 'true');
     var b = crear('div', 'glitch-burbuja', MENSAJES[rnd(MENSAJES.length)]); capa.appendChild(el); capa.appendChild(b);
     var r = { i: i, el: el, b: b, x: PUERTA.x, y: PUERTA.y, destino: null, est: 'espera', t: 0, cola: [], bomba: false, tb: Math.random() * 2 };
     robs.push(r); poner(r); return r;
   }
+  // un robot de emergencia dañado se pone negro y parpadea en rojo, como una bomba
+  function volverMalo(r) { r.malo = true; r.el.classList.add('malo'); r.el.style.backgroundImage = 'url(assets/ciudad/robot-malo.webp)'; }
   function poner(r) { r.el.style.left = pct(r.x, AN); r.el.style.top = pct(r.y, AL); r.b.style.left = pct(r.x, AN); r.b.style.top = pct(r.y - 34, AL); }
   // caminan por las calles y senderos (los mismos del editor)
   function ir(r, d, dt) {
@@ -60,19 +62,19 @@
     fase = f; t0 = reloj; var h = H(); h.apoc = h.apoc || {}; h.apoc.fase = f; Almacen.guardar();
     ocupado = false;
     if (f === 'robots') {
-      h.apoc.ayudas = h.apoc.ayudas || 0; robs.forEach(function (r) { r.el.remove(); r.b.remove(); }); robs = [];
+      robs.forEach(function (r) { r.el.remove(); r.b.remove(); }); robs = [];
       for (var i = 0; i < N_ROBOTS; i++) (function (k) { luego(0.9 + k * 1.7, function () { if (fase !== 'robots') return; var r = crearRobot(k); r.max = [3, 3, 4, 4][k] + Math.min(3, Math.floor((window.Salud ? Salud.estrellas() : 0) / 6)); r.cuota = r.max; buscarTrabajo(r); }); })(i);
-      fx.melo('Salen 4 robots a reparar. ¡Ayúdalos! Juega, siembra o reparte fruta.'); Sonidos.efecto('carga', cfg());
+      fx.melo('¡Alerta! Salen los robots naranjas a reparar la ciudad. Si hay muchos fallos pueden perder el control…'); Sonidos.efecto('carga', cfg());
     } else if (f === 'construye') {
       hechas = h.apoc.hechas = h.apoc.hechas || { juego: 0, otra: 0 }; p = (h.apoc.p || 0);
       for (var q = robs.length; q < N_ROBOTS; q++) { var nr = crearRobot(q); nr.x = SITIO.x + (q - 1.5) * 42; nr.y = SITIO.y + 52 + (q % 2) * 12; poner(nr); }   // (al retomar una partida los robots ya estaban en la obra)
-      robs.forEach(function (r) { r.est = 'sitio'; r.malo = true; r.cam = null; r.el.classList.remove('dormido'); r.el.classList.add('falla'); r.b.textContent = '💀'; r.bomba = false; });
+      robs.forEach(function (r) { r.est = 'sitio'; volverMalo(r); r.cam = null; r.el.classList.remove('dormido'); r.el.classList.add('falla'); r.b.textContent = '💀'; r.bomba = false; });
       if (window.Salud && Salud.desactivadorListo() && H().etica !== 'listo' && window.Etica && !Etica.activo()) Etica.construir(function () { Etica.volver(); fx.melo('El robot de Ética quedó construido: si los robots sueltan bombas, saldrá a desarmarlas.'); });
       Sonidos.efecto('explosion', cfg());
       if (!planta) crearPlanta(); etapaPlanta(p);
       if (!barra) { barra = crear('div', 'apoc-barra'); document.body.appendChild(barra); }
       barra.hidden = false;
-      fx.melo('Nadie los ayudó y perdieron el rumbo. Construyen una planta nuclear. ¡Frénalos: 3 juegos y 1 siembra o 1 reparto!');
+      fx.melo('Los robots naranjas se dañaron: ahora son negros y piensan en 💀. Construyen una planta nuclear. ¡Frénalos: 3 juegos y 1 siembra o 1 reparto!');
     } else if (f === 'bombas') { lanzarBombas(); }
   }
   /* ---------- reparar ---------- */
@@ -83,13 +85,14 @@
     var obl = rotos.filter(function (id) { return Almacen.IDS_OBLIGATORIAS.indexOf(id) >= 0; }); if (obl.length) rotos = obl;
     var op = rotos.length ? rotos : ids().filter(function (id) { return id !== r.id; }); r.id = op[rnd(op.length)]; var d = puerta(r.id); r.destino = { x: d.x + (r.i - 1.5) * 13, y: d.y + (r.i % 2) * 8 }; r.est = 'ir'; r.t = 0; r.T = rotos.length ? 11 : 6;
   }
-  // se vació su capacidad: si nadie ayudó a la ciudad puede perder el rumbo (una sola vez por salida); si no, duerme y se recarga
+  // se vació su capacidad: puede perder el control (se tira una vez por salida); si no, vuelve al taller, duerme y se recarga
   function agotado(r) {
-    r.id = null; if (!r.tirado) { r.tirado = true; if (Math.random() < riesgoFalla()) { r.est = 'falla'; r.el.classList.add('falla'); r.vaga = 0; Sonidos.efecto('error', cfg()); fx.melo('¡Un robot perdió el rumbo! Juega, siembra o reparte fruta para recuperarlo.'); return; } }
+    r.id = null; if (!r.tirado) { r.tirado = true; if (Math.random() < riesgoFalla()) { r.est = 'falla'; r.el.classList.add('falla'); r.vaga = 0; Sonidos.efecto('error', cfg()); fx.melo('¡Un robot perdió el control! Juega, siembra o reparte frutas para que recuerde para qué sirve.'); return; } }
     r.est = 'vuelve';
   }
-  // sin ninguna ayuda desde la explosión fallan casi siempre; con una, casi nunca. El cartel «Nunca más» lo baja a la mitad
-  function riesgoFalla() { var h = H(), S = window.Salud; if (window.__riesgoFalla !== undefined) return window.__riesgoFalla; var n = (h.apoc && h.apoc.ayudas) || 0; return ((n === 0 ? 0.93 : (n === 1 ? 0.35 : 0.08)) + (h.corrupcion ? 0.2 : 0)) * (h.cartel ? 0.5 : 1); }
+  // qué tan fácil es que un robot de emergencia pierda el control cuando se queda sin carga: muchos fallos, corrupción, Éter alto y edificios
+  // destruidos lo empujan; las estrellas lo protegen. El cartel «Nunca más» lo baja a la mitad
+  function riesgoFalla() { var h = H(), S = window.Salud; if (window.__riesgoFalla !== undefined) return window.__riesgoFalla; return Math.max(0.03, Math.min(0.92, 0.12 + 0.09 * (h.fallos || 0) + (h.corrupcion ? 0.35 : 0) + (S ? S.fe() / 100 * 0.35 - S.estrellas() / 30 * 0.3 : 0) + 0.06 * (h.destruidos || []).length)) * (h.cartel ? 0.5 : 1); }
   function reparado(r) {
     var h = H(), id = r.id, e = Carros.EDIF()[id], i = h.destruidos.indexOf(id); r.cuota -= i >= 0 ? 2 : 1;
     if (i >= 0) { h.destruidos.splice(i, 1); Almacen.guardar(); fx.estallido(e.cx, e.cy - 20, '#9dff8a', 40); Sonidos.efecto('planta', cfg()); if (window.Ciudad) Ciudad.actualizar(); fx.melo('¡Un robot levantó un edificio! Le faltan sus estrellas: vuelve a jugar su actividad.'); }
@@ -106,7 +109,7 @@
   function seguir() {
     fase = null; var h = H(); h.apoc = null; if (h.bomba === 'explotada') h.bomba = 'descartada'; if (h.mapaBomba) h.mapaBomba.v = Math.min(h.mapaBomba.v, 0.5); Almacen.guardar();
     craters.forEach(function (q) { q.style.transition = 'opacity 6s'; q.style.opacity = 0; }); setTimeout(borrarCrateres, 6500);
-    if (window.Nunca) Nunca.pintar();   // el cartel «Nunca más» se gana cuidando el cráter (js/nunca.js)
+    if (window.Ancestral) Ancestral.pintar(true);   // el cartel «Nunca más» se gana sanando el cráter (js/ancestral.js)
     if (window.Bomba) Bomba.mapa(); if (window.Carros) Carros.recuperar(); if (window.Ciudad) Ciudad.actualizar();
   }
   /* ---------- cartel «Nunca más»: no repetir los errores del pasado ---------- */
@@ -136,7 +139,7 @@
     while (robs.length < N_ROBOTS) { var nr = crearRobot(robs.length); nr.x = SITIO.x; nr.y = SITIO.y + 50; poner(nr); }
     fx.melo('¡La planta está lista! 💀 Los robots malos llevan una bomba a cada edificio. Cada una tiene su propia cuenta atrás.'); Sonidos.efecto('barrera', cfg()); fx.destello('#ff3030', 900); fx.temblor(900);
     etapaPlanta(1); planta.classList.add('encendida'); porPoner = obj.length;
-    robs.forEach(function (r) { r.malo = true; r.bomba = true; r.cola = []; r.rapido = 1.7; r.est = 'bomba'; r.cam = null; r.el.classList.add('falla'); });
+    robs.forEach(function (r) { volverMalo(r); r.bomba = true; r.cola = []; r.rapido = 1.7; r.est = 'bomba'; r.cam = null; r.el.classList.add('falla'); });
     obj.forEach(function (id, k) { robs[k % robs.length].cola.push(id); });
     if (window.Etica && window.Salud && Salud.desactivadorListo()) Etica.patrullar({ activas: function () { return bombas.filter(function (b) { return b.est === 'activa'; }); }, faltan: function () { return porPoner > 0; }, lograda: lograda, fallida: estalla });
   }
@@ -180,7 +183,7 @@
     if (window.Mundo && Mundo.nivel() < 7) Mundo.destruir(ceniza); else ceniza();
   }
   function ceniza() {
-    if (document.querySelector('.apoc-fin')) return; var ov = crear('div', 'apoc-fin'); ov.innerHTML = '<div><h1>💀 La ceniza 💀</h1><p>Nadie salió herido, pero la ciudad quedó dormida bajo la arena. Tú puedes despertarla.</p><button type="button" class="bomba-prim">Continuar</button></div>';
+    if (document.querySelector('.apoc-fin')) return; var ov = crear('div', 'apoc-fin'); ov.innerHTML = '<div><h1>💀 La ceniza 💀</h1><p>Los robots terminaron la planta y las bombas destruyeron el mundo. Primero fueron ruinas y, con los años, solo quedó desierto… pero aún puedes devolverle la vida.</p><button type="button" class="bomba-prim">Continuar</button></div>';
     document.body.appendChild(ov);
     ov.querySelector('button').addEventListener('click', function () { ov.remove(); setTimeout(alEntrar, 300); });
   }
@@ -190,7 +193,7 @@
     h.apoc = null; h.finales.salvado = true; Almacen.finalVisto('constructores'); Almacen.guardar(); finales();
     fx.destello('#bfffd0', 900); Sonidos.efecto('carga', cfg());
     fx.aviso({ icono: '🛠️', titulo: '¡Los robots volvieron en sí!', texto: porEtica ? 'El robot de Ética apagó la planta y les recordó para qué fueron hechos.' : 'Tu ayuda les recordó para qué fueron hechos. Ahora arreglan lo que se rompió.' });
-    robs.forEach(function (r) { r.malo = false; r.cuota = 0; r.cam = null; r.el.classList.remove('falla'); r.b.textContent = '🔧'; r.est = 'reparan'; }); bombas.forEach(function (b) { if (b.est === 'activa') lograda(b); });
+    robs.forEach(function (r) { r.malo = false; r.el.classList.remove('malo'); r.el.style.backgroundImage = 'url(assets/ciudad/robot-naranja.webp)'; r.cuota = 0; r.cam = null; r.el.classList.remove('falla'); r.b.textContent = '🔧'; r.est = 'reparan'; }); bombas.forEach(function (b) { if (b.est === 'activa') lograda(b); });
     var d = (h.destruidos || []).slice();
     d.forEach(function (id, k) {
       setTimeout(function () { var hh = H(); hh.destruidos = hh.destruidos.filter(function (x) { return x !== id; }); Almacen.guardar(); var pt = puerta(id); fx.estallido(pt.x, pt.y - 30, '#9dff8a', 40); Sonidos.efecto('planta', cfg()); if (window.Ciudad) Ciudad.actualizar(); }, 1500 + k * 2200);
@@ -202,7 +205,7 @@
   }
   // cada cosa buena ayuda: recupera a un robot perdido o frena la planta (3 juegos y 1 siembra o 1 reparto)
   function ayudar(tipo) {
-    var h = H(); if (fase === 'robots') { h.apoc.ayudas = (h.apoc.ayudas || 0) + 1; Almacen.guardar(); robs.filter(function (r) { return r.est === 'falla'; }).forEach(recuperar); return; }
+    var h = H(); if (fase === 'robots') { robs.filter(function (r) { return r.est === 'falla'; }).forEach(recuperar); return; }
     if (fase !== 'construye') return; if (tipo === 'juego') hechas.juego++; else hechas.otra++; p = Math.max(0, p - 0.15); Almacen.guardar(); sonido(); if (hechas.juego >= 3 && hechas.otra >= 1) salvar();
   }
   function sonido() { Sonidos.efecto('moneda', cfg()); }
@@ -253,7 +256,7 @@
   function alEntrar() {
     var h = H(); if (!h.apoc || h.apoc.fase !== 'fin' || (window.Mundo && Mundo.enCurso()) || document.querySelector('.apoc-decide, .apoc-fin') || fase === 'reconstruye') return;
     var ov = crear('div', 'bomba-ov apoc-decide'), c = crear('div', 'bomba-caja'); ov.appendChild(c); document.body.appendChild(ov);
-    c.innerHTML = '<h2>Tomar mejores decisiones</h2><p>Riega una plantita y la vida volverá poco a poco.</p><div class="bomba-pie"><button type="button" class="bomba-prim" data-x="rec">🌱 Reconstruir</button><button type="button" class="bomba-sec" data-x="ini">Reiniciar (omitir)</button></div>';
+    c.innerHTML = '<h2>Tomar mejores decisiones</h2><p>La ciudad quedó destruida. Puedes <b>reconstruirla poco a poco</b> regando una plantita, o <b>reiniciar</b> ahora mismo y empezar de nuevo.</p><div class="bomba-pie"><button type="button" class="bomba-prim" data-x="rec">🌱 Reconstruir</button><button type="button" class="bomba-sec" data-x="ini">Reiniciar (omitir)</button></div>';
     c.querySelector('[data-x=ini]').addEventListener('click', function () { ov.remove(); reiniciar(); });
     c.querySelector('[data-x=rec]').addEventListener('click', function () { ov.remove(); reconstruir(); });
   }
@@ -280,7 +283,7 @@
     function terminarReconstruccion() {
       fx.destello('#fff6c0', 1000); Sonidos.efecto('melodia', cfg());
       for (var i = 0; i < 14; i++) setTimeout(function () { var ang = Math.random() * 6.2832; fx.estallido(672 + Math.cos(ang) * 40, 400 - Math.random() * 60, '#ffe680', 16); }, i * 180);
-      fx.aviso({ icono: '🌟', titulo: 'La ciudad volvió a nacer', texto: 'Todo empieza otra vez. En el mapa queda un letrero: eres sobreviviente.' });
+      fx.aviso({ icono: '🌟', titulo: 'La ciudad volvió a nacer', texto: 'Los robots, los carros y las semillas salen otra vez de la torre. En el fondo queda un letrero: eres un sobreviviente. El juego empieza de nuevo.' });
       setTimeout(reiniciar, 4200);
     }
   }

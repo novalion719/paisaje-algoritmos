@@ -30,7 +30,7 @@
       var f = document.querySelector('#escena .ficha[data-id="' + id + '"]'); if (!f) return;
       var v = m[id], c = f.querySelector('.cartel');
       // las estrellas del letrero siempre al día (el cristal puede gastar alguna)
-      var se = c && c.querySelector('.estrellas'), ne = est(id), pr = window.Cristal && Cristal.prestada(id) && ne < 5 ? 1 : 0, cl = ne + (pr ? 'p' : ''); if (se && se.dataset.n !== cl) { var antes = se.dataset.n === undefined ? undefined : parseInt(se.dataset.n, 10); se.dataset.n = cl; se.innerHTML = '★'.repeat(ne) + (pr ? '<i class="prestada" title="Prestada por el cristal">☆</i>' : '') + '☆'.repeat(Almacen.MAX_ESTRELLAS - ne - pr); se.parentNode.parentNode.classList.toggle('con-prestada', !!pr); if (antes !== undefined && ne < +antes) { se.classList.remove('pierde'); void se.offsetWidth; se.classList.add('pierde'); } }
+      var se = c && c.querySelector('.estrellas'), ne = est(id); if (se && se.dataset.n !== String(ne)) { var antes = se.dataset.n; se.dataset.n = ne; se.textContent = '★'.repeat(ne) + '☆'.repeat(Almacen.MAX_ESTRELLAS - ne); if (antes !== undefined && ne < +antes) { se.classList.remove('pierde'); void se.offsetWidth; se.classList.add('pierde'); } }
       var b = f.querySelector('.en-barra');
       if (v === undefined || !c) { if (b) b.hidden = true; f.classList.remove('apagado', 'baja'); return; }
       if (!b) { b = document.createElement('u'); b.className = 'en-barra'; b.setAttribute('aria-hidden', 'true'); b.innerHTML = '<i></i>'; c.appendChild(b); }
@@ -47,9 +47,8 @@
   }
   // el cristal gasta estrellas del edificio: sale electricidad del edificio y el cristal devuelve la mejora
   function gastar(id, n, corrupto) {
-    var a = Almacen.estado.actividades[id], pres = window.Cristal && Cristal.prestada(id); if (!a || (a.estrellas <= 0 && !pres)) return false;
-    // primero se va lo prestado; el cristal corrupto nunca se come una estrella ganada: solo su energía
-    if (pres) { Cristal.quitar(id); n = 1; } else if (corrupto) { var me = mapa(); me[id] = acota((me[id] || 0) - 20); Almacen.guardar(); pintar(); var pq = puntos(); if (pq && window.Retos) Retos.fx.rayo(pq.top[id][0], pq.top[id][1] + 40, pq.cx, pq.cy + 20, '#ff3a3a'); return true; } else { n = Math.min(n, a.estrellas); a.estrellas -= n; } var m = mapa(); m[id] = corrupto ? acota((m[id] || 0) + 30) : TRAS_GASTO;
+    var a = Almacen.estado.actividades[id]; if (!a || a.estrellas <= 0) return false;
+    n = Math.min(n, a.estrellas); a.estrellas -= n; var m = mapa(); m[id] = corrupto ? acota((m[id] || 0) + 30) : TRAS_GASTO;
     Almacen.guardar();
     var p = puntos(); fx = fx || (window.Retos && Retos.fx);
     if (p && fx && cfg().animaciones !== false) {
@@ -80,13 +79,13 @@
       if (h.apoc && h.apoc.fase) return;
       // la energía existe para un edificio cuando está energizado o el cristal ya sostiene la ciudad
       IDS.forEach(function (id) { if (m[id] === undefined && (act || h.energizados.indexOf(id) >= 0)) m[id] = h.energizados.indexOf(id) >= 0 || h.energizados.length >= 6 || !(window.Mina && Mina.encendida()) ? 100 : 65; });   // la torre reparte 65 %; con su propio cristal un edificio llega a 100
-      var na = window.Seres ? Seres.nivel('piano') : 0, armonia = (1 - (na === 2 ? 0.35 : (na === 1 ? 0.2 : 0))) * ((h.cajasTorre || 0) >= 12 ? 0.7 : 1) * (1 + 0.1 * (window.Cristal ? Cristal.grietas() : 0));   // notas de Artes: la energía baja más lento
+      var na = window.Seres ? Seres.nivel('piano') : 0, armonia = (1 - (na === 2 ? 0.35 : (na === 1 ? 0.2 : 0))) * ((h.cajasTorre || 0) >= 12 ? 0.7 : 1) * (window.Cristal ? Cristal.factor('energia') : 1);   // notas de Artes: la energía baja más lento
       IDS.forEach(function (id) { if (m[id] === undefined || !vivo(id)) return; 
         if (propia(id)) { m[id] = Math.min(100, m[id] + 0.6 * dt); return; }
-        var v = Math.max(0, m[id] - BAJA * dt * (1 - FRENO * Math.min(5, est(id) + (window.Cristal && Cristal.prestada(id) ? 1 : 0))) * armonia); if (conCristal(id) && v < PISO) v = Math.min(PISO, m[id] + 0.5 * dt); m[id] = v; });
+        var v = Math.max(0, m[id] - BAJA * dt * (1 - FRENO * est(id)) * armonia); if (conCristal(id) && v < PISO) v = Math.min(PISO, m[id] + 0.5 * dt); m[id] = v; });
       esperaT -= dt;
       if (act && !h.corrupcion && esperaT <= 0) {
-        var bajos = IDS.filter(function (id) { return m[id] !== undefined && vivo(id) && m[id] <= UMBRAL && (est(id) > 0 || (window.Cristal && Cristal.prestada(id))); });
+        var bajos = IDS.filter(function (id) { return m[id] !== undefined && vivo(id) && m[id] <= UMBRAL && est(id) > 0; });
         if (bajos.length) { esperaT = ESPERA_GASTO; gastar(bajos[Math.floor(Math.random() * bajos.length)], 1, false); }
       }
       // cristal corrupto: gasta estrellas a lo loco, mejora y daña a la vez
@@ -110,8 +109,7 @@
         var antes = Almacen.estado.actividades[id] ? Almacen.estado.actividades[id].estrellas : 0, res = o.apply(this, arguments);
         var a = Almacen.estado.actividades[id], m = mapa();
         if (a && r && r.aprobado && window.Torre && Torre.estudiar) Torre.estudiar(a.estrellas > antes ? 4 : 2);
-        if (a && r && r.aprobado && window.Pistas) { if (m[id] !== undefined) Pistas.dar('juego'); if (a.estrellas >= Almacen.MAX_ESTRELLAS && antes < Almacen.MAX_ESTRELLAS) Pistas.dar('propia'); }
-        if (a && m[id] !== undefined && r && r.aprobado) { m[id] = a.estrellas > antes ? 100 : acota(m[id] + 15); Almacen.guardar(); pintar(); }
+        if (a && m[id] !== undefined && r && r.aprobado) { m[id] = a.estrellas > antes ? 100 : acota(m[id] + 15); if (a.estrellas <= antes) H().mejoras = Math.min(60, (H().mejoras || 0) + 1); Almacen.guardar(); pintar(); }   // si no superó su marca, el edificio no gana estrellas, pero el esfuerzo ayuda a la ciudad
         return res;
       };
       window.__energia = { tick: E.tick, valor: E.valor, gastar: gastar, mapa: mapa, UMBRAL: UMBRAL };

@@ -198,7 +198,10 @@
     if (p.e !== e) { p.e = e; p.el.dataset.etapa = e; p.el.textContent = e === 'brote' ? '🌱' : (e === 'crece' ? '🌿' : (e === 'madura' ? EMOJI[p.tipo] : '🥀')); }
   }
   function guardarPlantas() { H().plantas = plantas.map(function (p) { return { x: Math.round(p.x), y: Math.round(p.y), tipo: p.tipo, t: Math.round(p.t) }; }); Almacen.guardar(); }
+  /* Qué tan fácil nace una semilla: con la Tierra bien cuidada (50 o más) casi todas; a media, muchas; descuidada, pocas menos. */
+  function pNacer() { var t = window.Salud ? Salud.tierra() : 50; return window.__pNacer !== undefined ? window.__pNacer : (t >= 50 ? 0.95 : (t >= 25 ? 0.8 : 0.6)); }
   function brotar(f) {
+    if (Math.random() > pNacer()) { fx.humo(f.x, f.y, 0, -8, 6, 1); fx.particula(f.x, f.y, 0, -14, '#b08a5a', 0.8, 2); return; }   // no nació: la tierra está cansada
     var p = { x: f.x, y: f.y, tipo: f.tipo, t: 0, e: '' }; plantas.push(p); pintaPlanta(p); p.el.classList.add('nace');
     fx.estallido(f.x, f.y, '#9dff8a', 8); Sonidos.efecto('planta', cfg()); guardarPlantas();
     if (s.caja) s.caja.plantadas++;
@@ -209,7 +212,7 @@
   function crecer(dt) {
     var cambio = false;
     plantas = plantas.filter(function (p) {
-      p.t += dt * (p.t < T_MADURA && H().combos && H().combos.festival ? 2 : 1); if (p.t > T_QUITA) { if (p.el) p.el.remove(); cambio = true; return false; }
+      p.t += dt * (p.t < T_MADURA ? (H().combos && H().combos.festival ? 2 : 1) * (window.Cristal ? Cristal.factor('planta') : 1) : 1); if (p.t > T_QUITA) { if (p.el) p.el.remove(); cambio = true; return false; }
       var antes = p.e; pintaPlanta(p); if (antes !== p.e) cambio = true; return true;
     });
     s.tGuarda = (s.tGuarda || 0) + dt; if (cambio || s.tGuarda > 8) { s.tGuarda = 0; guardarPlantas(); if (window.Salud) Salud.actualizar(); }
@@ -234,7 +237,6 @@
   }
   function cosechar(p) {
     var i = plantas.indexOf(p); if (i < 0) return null; var e = etapa(p);
-    if (e === 'madura' && !p.rebrota) { p.rebrota = true; p.t = T_BROTE; p.reservada = false; pintaPlanta(p); guardarPlantas(); if (window.Salud) Salud.actualizar(); return p.tipo; }   // cada planta vuelve a dar una vez
     plantas.splice(i, 1); if (p.el) { p.el.classList.add('cosechada'); var el = p.el; setTimeout(function () { el.remove(); }, 500); }
     guardarPlantas(); if (window.Salud) Salud.actualizar(); return e === 'madura' ? p.tipo : null;
   }
@@ -315,8 +317,6 @@
       window.__cosecha = { plantar: function (x, y, t, tipo) { var p = { x: x, y: y, tipo: tipo || 'tomate', t: t || 0, e: '' }; plantas.push(p); pintaPlanta(p); return p; }, s: s, ZONA: ZONA, CAMPO: CAMPO, HOME: HOME, HW: HWg, HD: HDg * Q, enZona: enZona, enCampo: enCampo, Q: Q, plantas: function () { return plantas; }, crecer: crecer, etapa: etapa, CAP: CAP, T: { brote: T_BROTE, madura: T_MADURA, podrida: T_PODRIDA } };
     },
     dañarEn: function (x, y, r) { var hubo = false; plantas.forEach(function (p) { if (Math.hypot(p.x - x, (p.y - y) * 1.3) < r && p.t < T_PODRIDA) { p.t = T_PODRIDA; hubo = true; pintaPlanta(p); } }); if (hubo) guardarPlantas(); },
-    // guardar semillas: brotan n plantas nuevas en lugares libres del campo
-    sembrarExtra: function (n) { var hechas = 0; for (var k = 0; k < 400 && hechas < n && plantas.length < CAP; k++) { var P = CAMPOS[Math.floor(Math.random() * CAMPOS.length)], b = P[Math.floor(Math.random() * P.length)], q = P[Math.floor(Math.random() * P.length)], f = Math.random(), x = b[0] + (q[0] - b[0]) * f + (Math.random() - 0.5) * 60, y = b[1] + (q[1] - b[1]) * f + (Math.random() - 0.5) * 40; if (enCampo(x, y) && lugarLibre(x, y)) { var c = s.caja; s.caja = null; brotar({ x: x, y: y, tipo: CULT[hechas % 3] }); s.caja = c; hechas++; } } return hechas; },
     acelerar: function (dt) { crecer(dt); },   // las aves polinizan: las plantas crecen un poco más rápido
     dañar: function (n) { var v = plantas.filter(function (p) { return etapa(p) !== 'podrida'; }); for (var i = 0; i < n && v.length; i++) { var p = v.splice(Math.floor(Math.random() * v.length), 1)[0]; p.t = T_PODRIDA + 1; pintaPlanta(p); } guardarPlantas(); if (window.Salud) Salud.actualizar(); },
     plantas: function () { return plantas; }, vivas: vivas, capacidad: CAP, maduraCerca: maduraCerca, cosechar: cosechar, enCampo: enCampo, CAMPO: CAMPO,

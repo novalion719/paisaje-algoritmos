@@ -48,9 +48,9 @@
   function detener() {
     var h = H(); h.corrupcion = null; if (window.Meteoros) Meteoros.sanar(20000);
     h.premios += 2; Almacen.guardar();
-    if (window.Cristal) Cristal.calmar(); cogidas = 0; tCorr = 0; monedas.forEach(function (m) { m.el.remove(); }); monedas = [];
+    cogidas = 0; tCorr = 0; monedas.forEach(function (m) { m.el.remove(); }); monedas = [];
     fx.destello('#bfffd0', 900); Sonidos.efecto('carga', cfg()); fx.estallido(CRISTAL_X, CRISTAL_Y, '#7ff5ff', 60);
-    fx.aviso({ icono: '🌱', titulo: '¡Detuviste la corrupción!', texto: 'El cristal volvió a ser azul. Crecieron 2 árboles: suman Tierra.' });
+    fx.aviso({ icono: '🌱', titulo: '¡Calmaste el cristal!', texto: 'Volvió a su color, pero sigue agrietado. Crecieron 2 árboles: suman Tierra.' });
     tregua = 240;   // respiro: aunque el éter siga alto, la torre no se vuelve a cargar enseguida
     marchito = 0.3; estado(); plantarPremios();
   }
@@ -83,7 +83,9 @@
   /* ESQUIRLAS: al romperse, el cristal lanza esquirlas por el aire (con un rastro de humo negro y rojo). Caen del cielo en la calle y
      en el terreno y se QUEDAN CLAVADAS un rato: lo que las toca pierde vida (los carros considerablemente), las plantas se pudren y los
      edificios cercanos pierden energía. Con el tiempo se apagan y su daño se va con ellas. */
+  var estPerd = 0;
   function esquirlas() {
+    estPerd = 0;
     var K = window.Rend ? Rend.k : 1, n = Math.max(9, Math.round((14 + (window.Salud ? Salud.fe() : 50) / 12) * K)), cap = $('#torreCapa'); if (!cap) return;
     for (var i = 0; i < n; i++) {
       var p = (i % 5 < 3 && window.Carros && Carros.puntoAlAzar) ? Carros.puntoAlAzar() : [90 + Math.random() * 1160, 270 + Math.random() * 420];
@@ -104,6 +106,7 @@
     if (window.Obreros && Obreros.golpear) Obreros.golpear(x, y, r);
     if (impacto) {
       if (window.Cosecha && Cosecha.dañarEn) Cosecha.dañarEn(x, y, r + 10);
+      if (window.Carros && estPerd < 3) { var E2 = Carros.EDIF(), A2 = Almacen.estado.actividades; Object.keys(E2).forEach(function (id) { if (estPerd < 3 && A2[id].estrellas > 0 && Math.hypot(E2[id].cx - x, (E2[id].cy - y) * 1.3) < E2[id].w * 0.6 && Math.random() < 0.6) { estPerd++; A2[id].estrellas--; Almacen.guardar(); var fl = document.createElement('span'); fl.className = 'mas-uno'; fl.textContent = '−1 ⭐'; fl.style.left = pct(E2[id].cx, AN); fl.style.top = pct(E2[id].cy - E2[id].w * 0.35, AL); capa.appendChild(fl); setTimeout(function () { fl.remove(); }, 1500); if (window.Ciudad) Ciudad.actualizar(); } }); }   // una esquirla sobre un edificio puede costarle una estrella (3 como mucho)
       if (window.Carros && window.Energia) { var E = Carros.EDIF(); Object.keys(E).forEach(function (id) { if (Math.hypot(E[id].cx - x, (E[id].cy - y) * 1.3) < E[id].w * 0.55) Energia.dano(id, 22); }); }
     }
   }
@@ -171,9 +174,9 @@
   // la torre pierde el cristal: los edificios con cristal propio o con estrellas siguen encendidos; los demás se apagan hasta que se juegue en ellos
   function seQuedoSinCristal() {
     var h = H(); if (viva()) { h.torreRota = false; h.corrupcion = null; Almacen.guardar(); enFinal = false; estado(); return; } Almacen.finalVisto('fe'); if (window.Apoc) Apoc.finales(); h.torreRota = true; h.corrupcion = null; Almacen.guardar(); var enc = window.Energia ? Energia.sinTorre() : 0;
-    var devueltas = window.Cristal ? Cristal.romper() : 0; var hayMas = window.Mina && !Mina.libre() && Mina.apagarTorre(); enFinal = false; marchito = 0.6; if (window.Meteoros) Meteoros.sanar(45000);
-    fx.aviso({ icono: '💔', titulo: 'La torre perdió su energía', texto: (devueltas ? 'Se fueron las estrellas prestadas. Las que ganaste se quedaron. ' : 'El cristal se rompió. ') + (enc ? 'Pero ' + enc + (enc === 1 ? ' edificio sigue encendido' : ' edificios siguen encendidos') + ': los que tienen cristal o estrellas.' : 'Juega en los edificios y mira qué los enciende.') });
-    if (enc && window.Pistas) Pistas.dar('caida');
+    var ultimo = H().cristal === 'blanco'; if (window.Mina && !Mina.libre()) Mina.apagarTorre(); if (window.Cristal) Cristal.romper(); enFinal = false; marchito = 0.6; if (window.Meteoros) Meteoros.sanar(45000);
+    fx.aviso({ icono: '💔', titulo: 'La torre perdió su energía', texto: 'El cristal se rompió y sus esquirlas dañaron la ciudad. ' + (enc ? 'Pero ' + enc + (enc === 1 ? ' edificio sigue encendido' : ' edificios siguen encendidos') + ': los que tienen cristal o estrellas.' : 'Juega en los edificios y mira qué los enciende.') });
+    if (window.Retos2) Retos2.sinCristal(ultimo);
     if (window.Ciudad) Ciudad.actualizar(); if (window.Carros) Carros.actualizar(); estado();
   }
   /* ---------- alertas (monedas) ---------- */
@@ -281,7 +284,7 @@
     if (h.corrupcion && (viva() || (h.apoc && h.apoc.fase === 'fin'))) { h.corrupcion = null; Almacen.guardar(); estado(); }
     if (h.corrupcion && !enFinal) {
       if (!document.querySelector('.ret-aviso, .bomba-ov')) tCorr += dt; var tot = total(), resto = Math.max(0, Math.ceil(tot - tCorr));
-      if (resto !== bannerS) { bannerS = resto; banner.textContent = h.corrupcion === 'critica' ? '⚠️ ¡El cristal cae en ' + resto + ' s!' : 'Toca las alertas ' + Math.min(5, cogidas) + '/5 · el cristal cae en ' + resto + ' s'; }
+      if (resto * 10 + cogidas !== bannerS) { bannerS = resto * 10 + cogidas; banner.textContent = h.corrupcion === 'critica' ? '⚠️ ¡El cristal cae en ' + resto + ' s!' : 'Calma el latido del cristal o toca las alertas: ' + Math.min(5, cogidas) + '/5 · cae en ' + resto + ' s'; }
       calma = tCorr >= tot - 4;   // justo antes de caer todo se calma de golpe
       if (tCorr >= tot) { if (h.corrupcion === 'curso') critica(); calma = false; caer(); }
     } else calma = false;
@@ -403,7 +406,7 @@
     },
     puntos: function () { return { top: EDIF_TOP, cx: CRISTAL_X, cy: CRISTAL_Y }; },
     plantar: function () { plantarPremios(true); },
-    corromper: corromper, esperanza: esperanza, esperanzada: viva, hayCristal: hayCristal,
+    corromper: corromper, esperanza: esperanza, calmarUno: function () { if (H().corrupcion && !enFinal) cogidas++; }, esperanzada: viva, hayCristal: hayCristal,
     actualizar: function () { if (!ciudad) return; estado(); banner.hidden = !H().corrupcion || enFinal; despertar(); },
     manejaClic: function () {
       var h = H(); if (window.Mina && Mina.enInicio()) { fx.melo('La torre está apagada. Dicen que con un cristal de la mina despierta.'); return true; }
