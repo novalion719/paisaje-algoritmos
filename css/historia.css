@@ -320,3 +320,25 @@
 #saludBarra .medidor u { width: 42px; }
 #saludBarra .medidor.esperanza i { background: linear-gradient(90deg, #ffe680, #fff6c0); }
 @media (max-width: 1300px) { #saludBarra .medidor small { display: none; } }
+
+/* ===== Energía de cada edificio ===== */
+#escena .cartel .en-barra { position: absolute; left: 14%; right: 14%; bottom: -7px; height: 5px; border-radius: 4px; background: rgba(0, 0, 0, .55); overflow: hidden; text-decoration: none; }
+#escena .cartel .en-barra[hidden] { display: none; }
+#escena .cartel .en-barra i { display: block; height: 100%; border-radius: 4px; transition: width .8s linear; background: #4ade80; }
+#escena .cartel .en-barra.med i { background: #fbbf24; }
+#escena .cartel .en-barra.bajo i { background: #ef4444; animation: salud-parpadeo .8s ease-in-out infinite; }
+#escena [data-id="arbol"] .cartel .en-barra { bottom: auto; top: calc(100% + 2px); }
+#escena .ficha.baja .cartel::after { content: '❗'; margin-left: .2em; }
+#escena .ficha.apagado img { filter: grayscale(.85) brightness(.5) !important; }
+
+/* robots del taller: chatarra hasta ganar estrellas en Ética */
+.rob-obj.chatarra { filter: grayscale(.95) brightness(.42) contrast(.9); rotate: -5deg; }
+
+/* ===== Seres que crean los edificios ===== */
+#seresCapa { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
+#seresCapa[hidden] { display: none; }
+.ser-flota { position: absolute; translate: -50% -50%; font-size: clamp(.9rem, 1.9vw, 1.9rem); line-height: 1; text-shadow: 0 0 8px currentColor, 0 0 16px currentColor; will-change: transform, opacity; }
+.ser-dron { position: absolute; translate: -50% -50%; font-size: clamp(.9rem, 1.7vw, 1.7rem); line-height: 1; filter: drop-shadow(0 0 6px #7ff5ff); }
+
+/* fragmentos del cristal roto */
+.cristal-frag { position: absolute; z-index: 9; width: 1.1%; aspect-ratio: .6; translate: -50% -50%; background: linear-gradient(135deg, #fff, #ff6a6a 55%, #7a0a18); clip-path: polygon(50% 0, 100% 40%, 70% 100%, 20% 85%, 0 35%); filter: drop-shadow(0 0 6px #ff3a3a); pointer-events: none; }

@@ -215,11 +215,12 @@
   function resultado() {
     var n = Almacen.retosHechos(), t = $('#textoSecretos');
     if (t) { t.hidden = n === 0; t.textContent = '✨ Secretos del paisaje: ' + n + ' de 3'; }
-    var amanece = n >= 3, ya = ciudad.classList.contains('amanecer');
-    ciudad.classList.toggle('amanecer', amanece);
-    if (amanece && !ya) {
+    // la ciudad sigue de noche (el amanecer solo llega con el final bueno): al completar los 3 secretos solo brilla un poco más
+    var completo = n >= 3, ya = ciudad.classList.contains('ret-secretos-completos');
+    ciudad.classList.toggle('ret-secretos-completos', completo);
+    if (completo && !ya) {
       Sonidos.efecto('final', cfg());
-      setTimeout(function () { melo('¡Amaneció! Descubriste todos los secretos del paisaje.'); }, 1500);
+      setTimeout(function () { melo('¡Descubriste los tres secretos del paisaje! La ciudad brilla más.'); }, 1500);
     }
     if (window.Ciudad) Ciudad.actualizar();
   }
@@ -349,7 +350,7 @@
       if (hecho('cielo')) ciudad.classList.add('ret-cielo-hecho');
       var n = Almacen.retosHechos(), t = $('#textoSecretos');
       if (t) { t.hidden = n === 0; t.textContent = '✨ Secretos del paisaje: ' + n + ' de 3'; }
-      ciudad.classList.toggle('amanecer', n >= 3);
+      ciudad.classList.toggle('ret-secretos-completos', n >= 3);
       medir(); despertar();
     }
   };

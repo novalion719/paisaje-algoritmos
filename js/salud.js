@@ -77,9 +77,11 @@
       var h = H(), e = Almacen.estado, tl = h.taller || { rep: [] };
       if (h.apoc && h.apoc.fase === 'construye') return '⚠️ Los robots construyen una planta nuclear: juega, siembra y reparte frutas para frenarlos.';
       if (h.apoc && h.apoc.fase === 'fin') return '💀 La ciudad quedó en ruinas: reconstruye regando la plantita.';
-      if (h.bomba === 'descontrolada') return '💣 La bomba se descontrola: haz clic en su carro y llévalo lejos de los edificios' + (S.desactivadorListo() ? ' (o llama al robot desactivador).' : '.');
+      if (h.bomba === 'descontrolada') return '💣 La bomba se descontrola: haz clic en su carro y llévalo al prado de arriba, lejos de los edificios' + (S.desactivadorListo() ? ' (o llama al robot desactivador).' : '.');
       if (h.corrupcion === 'critica') return '🔮 El cristal está a punto de caer: sube el Estudio (juega Biología, Ingeniería, Ética o Lenguaje).';
       if (h.corrupcion === 'curso') return '🔮 El éter carga la torre: juega las actividades de estudio y recoge las alertas.';
+      if (window.Energia) { var bajo = ['piano', 'receta', 'robot', 'arbol', 'robots', 'libro'].filter(function (i) { var v = Energia.valor(i); return v !== undefined && v < 30; })[0]; if (bajo) return '⚡ ' + ({ piano: 'Artes', receta: 'Cultura', robot: 'Ingeniería', arbol: 'Biología', robots: 'Ética', libro: 'Lenguaje' })[bajo] + ' se está quedando sin energía: juega su actividad para recargarlo.'; }
+      if (h.objetos !== false && tl.rep.length < 5 && est('robots') < 3) return '🤖 Los robots del Taller de Ética son chatarra: gana estrellas en «Los 3 robots» para encenderlos (' + est('robots') + ' de 3).';
       if (h.objetos !== false && tl.rep.length < 5) return '🚗 Lleva los carros grises al Taller de Ética para que los reparen (' + tl.rep.length + ' de 5).';
       if (h.bomba === 'cargada') return '💣 Lleva la bomba al Taller de Ética: los robots la desactivarán.';
       if (h.energizados.length < 6 && h.bomba === 'no' && !h.finales.bueno) return '⚡ Lleva el carro del cristal a cada edificio (faltan ' + (6 - h.energizados.length) + ').';
@@ -113,6 +115,7 @@
         var pa = $('#pantalla-algoritmos'); if (!pa || pa.hidden) { if (guia) guia.hidden = true; return; } if (guia) guia.hidden = false;
         t++; if (t % 45 === 0 && (H().fallos || 0) > 0) { H().fallos--; Almacen.guardar(); }
         if (window.Observatorio) Observatorio.actualizar();
+        if (window.Energia) Energia.tick(1);
         S.combos();
         var hh = H(); if (hh.corrupcion === 'curso' || hh.corrupcion === 'critica') { dañoT++; if (dañoT % 25 === 0 && window.Cosecha) Cosecha.dañar(1); }   // la corrupción daña las plantas
         S.actualizar();

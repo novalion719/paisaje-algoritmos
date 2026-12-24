@@ -110,13 +110,21 @@
   }
   function elegirCalavera() {
     var h = H(); h.eleccion = 'calavera'; h.bomba = 'descontrolada'; Almacen.guardar();
-    fx.melo('¡La bomba empezó a parpadear y el carro se escapó! Haz clic en él para dirigirlo a un lugar vacío antes de que explote.');
+    fx.melo('¡La bomba empezó a parpadear y el carro se escapó! Haz clic en él y llévalo al prado de arriba, lejos de los edificios: explotará en cualquier momento.');
     if (window.Carros) { Carros.actualizar(); Carros.descontrol(true); }
     iniciarCuenta(TIEMPO_BOMBA);
   }
 
   /* ---------- la cuenta atrás de la bomba descontrolada ---------- */
+  // la mecha es AL AZAR: más larga si la ciudad está bien cuidada (promedio de estrellas); no se muestra el número, solo el peligro
+  function fusible() { var prom = window.Salud ? Salud.estrellas() / 6 : 2.5; return (0.5 + Math.random()) * (0.7 + 0.12 * prom); }
+  function haloPrado(on) {
+    var cap = $('#retosCapa'); if (!cap) return;
+    if (on && !halo) { halo = crear('div', 'halo-destino prado'); halo.setAttribute('aria-hidden', 'true'); halo.style.left = pct(470, AN); halo.style.top = pct(225, AL); halo.style.width = pct(360, AN); cap.appendChild(halo); }
+    if (halo) halo.hidden = !on;
+  }
   function iniciarCuenta(seg) {
+    seg = seg * fusible(); haloPrado(true);
     muerta = false; aviso1 = aviso2 = false;
     if (!cuenta) { cuenta = crear('div', 'bomba-cuenta'); $('#carrosCapa').appendChild(cuenta); }
     botonDesactivador(true); cuenta.hidden = false; reloj = seg; activo = true; pitido = 0; requestAnimationFrame(bucle); var u = performance.now(); bucle.ult = u;
@@ -127,15 +135,15 @@
     var pant = $('#pantalla-algoritmos');
     if (pant && !pant.hidden) reloj -= dt;                 // solo cuenta cuando se está mirando la ciudad
     var p = window.Carros && Carros.posCar();
-    if (p && cuenta) { cuenta.style.left = pct(p.x, AN); cuenta.style.top = pct(p.y - 44, AL); cuenta.textContent = '💣 ' + Math.max(0, Math.ceil(reloj)); cuenta.classList.toggle('urge', reloj < 20); }
+    if (p && cuenta) { cuenta.style.left = pct(p.x, AN); cuenta.style.top = pct(p.y - 44, AL); cuenta.textContent = reloj < 20 ? '💣 ‼️' : '💣 ⚠️'; cuenta.classList.toggle('urge', reloj < 20); }
     pitido -= dt; if (pitido <= 0 && pant && !pant.hidden) { pitido = reloj < 20 ? 0.45 : (reloj < 50 ? 0.8 : 1.3); Sonidos.efecto('moneda', cfg()); }
-    if (reloj < TIEMPO_BOMBA - 22 && !aviso1) { aviso1 = true; fx.melo('Haz clic en el carro de la bomba y llévalo por la calle a un lugar vacío, lejos de los edificios.'); }
-    if (reloj < 25 && !aviso2) { aviso2 = true; fx.melo('¡Quedan 25 segundos!'); }
+    if (reloj < TIEMPO_BOMBA - 22 && !aviso1) { aviso1 = true; fx.melo('Haz clic en el carro de la bomba y llévalo por la calle hasta el prado de arriba, lejos de los edificios. Déjalo ahí: explotará cuando menos lo esperes.'); }
+    if (reloj < 25 && !aviso2) { aviso2 = true; fx.melo('¡Está a punto de estallar!'); }
     if (reloj <= 0) { activo = false; explotar(); return; }
     requestAnimationFrame(bucle);
   }
   /* ---------- robot desactivador (se desbloquea con 5★ en Ingeniería, Biología y Lenguaje) ---------- */
-  var btnD = null;
+  var btnD = null, halo = null;
   function botonDesactivador(on) {
     if (on && window.Salud && Salud.desactivadorListo()) {
       if (!btnD) { btnD = crear('button', 'bomba-desact', ''); btnD.type = 'button'; btnD.addEventListener('click', ofrecerDesactivador); document.body.appendChild(btnD); }
@@ -152,12 +160,12 @@
     });
   }
   function desactivadoPorRobot() {
-    if (muerta) return; activo = false; if (cuenta) cuenta.hidden = true; if (btnD) btnD.hidden = true;
+    if (muerta) return; activo = false; if (cuenta) cuenta.hidden = true; if (btnD) btnD.hidden = true; haloPrado(false);
     if (window.Carros) Carros.calmar();
     elegirPlanta();
   }
   function explotar() {
-    if (muerta) return; muerta = true; if (cuenta) cuenta.hidden = true; if (btnD) btnD.hidden = true;
+    if (muerta) return; muerta = true; if (cuenta) cuenta.hidden = true; if (btnD) btnD.hidden = true; haloPrado(false);
     var h = H();
     Carros.estallarBomba(function (x, y) {
       h.bomba = 'explotada'; h.finales.malo = true; h.objetos = true;

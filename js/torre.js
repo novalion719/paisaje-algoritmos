@@ -127,7 +127,7 @@
     cristal.classList.add('cae'); Sonidos.efecto('barrera', cfg()); if (window.Meteoros) Meteoros.objetos(0);
     setTimeout(function () {
       cristal.style.display = 'none'; cristalCaido = true;
-      fx.estallido(CRISTAL_X, 420, '#ff6a6a', 90); fx.destello('#ffffff', 1100); fx.temblor(1200);
+      fx.estallido(CRISTAL_X, 420, '#ff6a6a', 90); fx.destello('#ffffff', 1100); fx.temblor(1200); fragmentos();
       fx.onda(CRISTAL_X, 440, 1100, 1.8, '#ff9a9a', 7); fx.onda(CRISTAL_X, 440, 700, 1.3, '#ffffff', 5);
       for (var i = 0; i < 6; i++) setTimeout(function () { fx.rayoGrueso(CRISTAL_X, 420, 120 + Math.random() * 1100, 380 + Math.random() * 320, '#ff5050'); }, i * 120);
       Sonidos.efecto('pulso', cfg());
@@ -135,8 +135,25 @@
       setTimeout(function () {
         if (hh.bomba === 'armada' && hh.objetos !== false && window.Carros) Carros.detonar(function (x, y) { finalMalo(x, y); });
         else sinBomba();
-      }, 700);
+      }, 700 + 1900);   // primero caen los fragmentos del cristal sobre la ciudad
     }, 900);
+  }
+  /* El cristal se rompe en fragmentos que salen disparados y caen sobre edificios al azar (más fragmentos cuanto más alto el éter).
+     Los edificios bien cuidados (energía > 70) resisten; los demás se apagan y pierden una estrella. */
+  function fragmentos() {
+    var ids = Object.keys(EDIF_TOP), n = 5 + Math.floor((window.Salud ? Salud.fe() : 50) / 25), q = window.Rend ? Math.min(n, Math.max(4, Rend.n(n))) : n, cap = $('#torreCapa');
+    for (var i = 0; i < q; i++) (function (i) {
+      var id = ids[Math.floor(Math.random() * ids.length)], p = EDIF_TOP[id], tx = p[0] + (Math.random() - 0.5) * 30, ty = p[1] + 60, dur = 900 + Math.random() * 600;
+      var f = document.createElement('i'); f.className = 'cristal-frag'; f.style.left = pct(CRISTAL_X, AN); f.style.top = pct(CRISTAL_Y + 40, AL); cap.appendChild(f);
+      var dx = (tx - CRISTAL_X) / AN * (cap.clientWidth || AN), dy = (ty - CRISTAL_Y - 40) / AL * (cap.clientHeight || AL), alto = -(60 + Math.random() * 90);
+      var fin = function () { f.remove(); impactoFrag(id, tx, ty); };
+      if (f.animate) { var an = f.animate([{ transform: 'translate(0,0) rotate(0deg) scale(.6)', opacity: 1 }, { transform: 'translate(' + dx * 0.5 + 'px,' + (dy * 0.5 + alto) + 'px) rotate(' + (180 + Math.random() * 300) + 'deg) scale(1.1)', opacity: 1, offset: 0.5 }, { transform: 'translate(' + dx + 'px,' + dy + 'px) rotate(' + (360 + Math.random() * 400) + 'deg) scale(.9)', opacity: 1 }], { duration: dur, delay: i * 90, easing: 'ease-in', fill: 'both' }); an.onfinish = fin; } else setTimeout(fin, dur + i * 90);
+    })(i);
+  }
+  function impactoFrag(id, x, y) {
+    var dano = window.Energia ? Energia.golpe(id) : false;
+    fx.estallido(x, y, dano ? '#ff6a6a' : '#9fe8ff', Rend.n(26)); fx.onda(x, y, dano ? 150 : 90, 0.7, dano ? '#ff9a9a' : '#bfefff', 3); Sonidos.efecto(dano ? 'explosion' : 'barrera', cfg());
+    var s = document.createElement('span'); s.className = 'fruta-sube'; s.textContent = dano ? '💥 −1⭐' : '🛡️ resiste'; s.style.left = pct(x, AN); s.style.top = pct(y - 40, AL); ($('#torreCapa') || capa).appendChild(s); setTimeout(function () { s.remove(); }, 1600);
   }
   function sinBomba() {
     var h = H(); Almacen.finalVisto('fe'); if (window.Apoc) Apoc.finales(); h.torreRota = true; h.energizados = []; h.bomba = 'perdida'; h.pos = {}; h.cadenaLista = false; h.corrupcion = null; Almacen.guardar();
@@ -469,6 +486,7 @@
         irA: function (seg) { hold.t = seg; }, metTotal: function () { return metTotal; }, arido: function () { return aridoAct; }, cogidas: function () { return cogidas; }, tCorr: function () { return tCorr; }, fijarTCorr: function (v) { tCorr = v; },
         crater: function () { return crater; }, craterFrac: function () { return craterFrac; }, vortice: function () { return vort.length; } };
     },
+    puntos: function () { return { top: EDIF_TOP, cx: CRISTAL_X, cy: CRISTAL_Y }; },
     plantar: function () { plantarPremios(true); },
     crater: function (x, y) { var h = H(); h.craterXY = [Math.round(x), Math.round(y)]; h.curacion = 0; Almacen.guardar(); crearCrater(x, y); },
     actualizar: function () { if (!ciudad) return; estado(); banner.hidden = H().corrupcion !== 'curso'; despertar(); },

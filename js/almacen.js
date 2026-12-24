@@ -30,7 +30,7 @@
       taller: { dentro: [], rep: [] },   // carros averiados dentro del taller / ya reparados
       entregas: {}, cajasTorre: 0, abundancia: false,   // cajas de fruta repartidas por el carro de frutas
       pruebas: { rojo: false, azul: false, amarillo: false }, eleccion: null,   // desactivar la bomba y qué se eligió
-      destruidos: [], apoc: null, tomas: 0, capacidad: 0, estrellasCaidas: 0, plantas: [], entregasT: {}, torreT: [], cieloVal: 50, observatorio: 0, fallos: 0, combos: {}                // edificios destruidos, fase del apocalipsis y veces que se tomaron estrellas de la torre
+      destruidos: [], apoc: null, tomas: 0, capacidad: 0, estrellasCaidas: 0, plantas: [], entregasT: {}, torreT: [], cieloVal: 50, observatorio: 0, fallos: 0, combos: {}, energia: {}                // edificios destruidos, fase del apocalipsis y veces que se tomaron estrellas de la torre
     };
   }
 
@@ -104,6 +104,7 @@
         if (h.entregasT && typeof h.entregasT === 'object') hb.entregasT = h.entregasT;
         if (Array.isArray(h.torreT)) hb.torreT = h.torreT.slice(0, 30);
         if (h.combos && typeof h.combos === 'object') hb.combos = { desact: !!h.combos.desact, festival: !!h.combos.festival, pagina: !!h.combos.pagina };
+        if (h.energia && typeof h.energia === 'object') { hb.energia = {}; Object.keys(h.energia).forEach(function (k) { if (IDS_TODAS.indexOf(k) >= 0 && typeof h.energia[k] === 'number') hb.energia[k] = Math.max(0, Math.min(100, h.energia[k])); }); }
         ['cieloVal', 'observatorio', 'fallos'].forEach(function (k) { if (typeof h[k] === 'number') hb[k] = h[k]; });
         if (h.pruebas && typeof h.pruebas === 'object') hb.pruebas = { rojo: !!h.pruebas.rojo, azul: !!h.pruebas.azul, amarillo: !!h.pruebas.amarillo };
         if (typeof h.eleccion === 'string') hb.eleccion = h.eleccion;

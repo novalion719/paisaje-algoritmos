@@ -70,7 +70,7 @@
       var el = document.querySelector('#escena [data-id="' + id + '"]');
       if (el) colocar(el, SITIOS[id].cx, SITIOS[id].cy, SITIOS[id].w);
     });
-    var clases = { minimo: minimo, aurora: hechas.length >= 4, completa: hechas.length >= 6, amanecer: Almacen.retosHechos() >= 3,
+    var clases = { minimo: minimo, aurora: hechas.length >= 4, completa: hechas.length >= 6, amanecer: !!(est.historia.finales.bueno || est.historia.observatorio >= 4),
       'ret-siembra': est.retos.siembra, 'ret-cielo-hecho': est.retos.cielo };
     Object.keys(clases).forEach(function (k) { ciudad.classList.toggle(k, !!clases[k]); });
     var zonas = [[672, 395, minimo ? 390 : 175, minimo ? 230 : 110]].concat(hechas.map(function (id) { return SITIOS[id].luz; }));
@@ -80,7 +80,7 @@
     var nucleo = $('#nucleo');
     colocar(nucleo, 672, 398, 232);
     // la torre se repara a medida que se completan actividades: 1 ruinas, 2 muy dañada, 3 casi reparada, 4 esplendorosa
-    var hi = est.historia, etapa = (est.secreto || hi.finales.bueno) ? 4 : (hi.torreRota ? 1 : (hechas.length >= 4 ? 3 : (hechas.length >= 2 ? 2 : 1)));
+    var hi = est.historia, etapa = (est.secreto || hi.finales.bueno || hi.observatorio >= 4) ? 4 : (hi.torreRota ? 1 : (hechas.length >= 4 ? 3 : (hechas.length >= 2 ? 2 : 1)));
     var antes = parseInt(nucleo.dataset.etapa, 10) || 0;
     nucleo.dataset.etapa = etapa;
     if (antes && etapa > antes && est.config.animaciones) { nucleo.classList.add('repara'); chispas(6); setTimeout(function () { nucleo.classList.remove('repara'); }, 1900); }

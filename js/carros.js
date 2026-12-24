@@ -477,6 +477,7 @@
   function moverAuto(v, dt) {
     var a = v.auto; if (!a) return;
     if (v.roto) { if (a.reaparece && reloj >= a.reaparece) aparecer(v); return; }
+    if (v.vidaFin && reloj > v.vidaFin && !a.programa && !a.loco && v.tipo === 'coche') { iniciarMantenimiento(v); a = v.auto; }
     if (a.pausa > 0) { a.pausa -= dt; a.vel = 0; posV(v, dt); return; }
     if (a.loco) { a.tStop = (a.tStop === undefined ? 3 : a.tStop) - dt; if (a.tStop <= 0) { a.tStop = 3 + Math.random() * 4; a.pausa = 1.2 + Math.random() * 1.8; } }
     // la ruta se prolonga por adelantado para ver siempre los cruces próximos
@@ -522,14 +523,34 @@
     }
     posV(v, dt);
   }
+  /* Vida de los carros: cada uno dura un tiempo AL AZAR (más si hay estrellas en Ingeniería). Al acabarse va solo al taller;
+     si los robots están encendidos (estrellas en Ética) lo reparan y vuelve a circular; si son chatarra se queda dentro y hay menos tráfico. */
+  function vidaCarro() { return (150 + Math.random() * 240) * (1 + 0.2 * Almacen.estado.actividades.robot.estrellas); }
+  function iniciarMantenimiento(v) {
+    var a = v.auto; v.vidaFin = reloj + 60;   // si no llega (atasco), vuelve a intentarlo
+    a.programa = [{ n: red.ramas.robots.fin, accion: aMantenimiento }]; a.salir = false; nuevaRuta(v);
+  }
+  function aMantenimiento(v) {
+    var t = taller(); v.vidaFin = 0; v.auto = null; v.fijo = true; v.dentro = true; v.roto = true; v.camino = []; v.reparado = false;
+    v.el.classList.add('averiado'); v.spr = 'coche-danado'; v.el.style.backgroundImage = 'url(assets/ciudad/coche-danado.webp)'; v.el.style.display = 'none'; if (v.hit) v.hit.style.display = 'none';
+    soltarReservas(v, -2); t.rep = t.rep.filter(function (id) { return id !== v.id; }); if (t.dentro.indexOf(v.id) < 0) t.dentro.push(v.id);
+    Almacen.guardar(); actualizarContador();
+    if (Almacen.estado.actividades.robots.estrellas < 1 && !avisoVejez) { avisoVejez = true; fx.melo('Un carro se averió y entró al taller, pero los robots son chatarra. Gana estrellas en Ética para que lo reparen.'); }
+  }
+  function liberar(v) {   // reparado en un ciclo posterior: vuelve a circular
+    v.reparado = true; v.fijo = false; v.dentro = false; v.roto = true; if (v.hit) v.hit.style.display = 'none';
+    hacerAuto(v); v.auto.reaparece = reloj + 0.5 + Math.random() * 4; v.auto.desde = red.ramas.robots.fin; v.el.style.display = 'none';
+  }
+  var avisoVejez = false;
   function hacerAuto(v) {
+    if (!v.vidaFin && v.id !== 'frutas' && v.id !== 'principal' && v.tipo === 'coche') v.vidaFin = reloj + vidaCarro();
     v.auto = { ruta: [], i: 0, vel: 0, atasco: 0, salir: false, noSalir: 0, reaparece: 0, desde: null }; v.hit.style.pointerEvents = 'none'; v.hit.style.display = 'none';
   }
 
   /* ---------- el taller de los 3 robots: aquí se reparan los carros averiados ---------- */
   var CASA = [{ id: 'rojo', x: 1034, y: 545 }, { id: 'azul', x: 1078, y: 548 }, { id: 'amarillo', x: 1122, y: 545 }];
   var SPOT = [{ x: 996, y: 522 }, { x: 1002, y: 546 }, { x: 1028, y: 560 }];
-  var robs = [], contador = null;
+  var robs = [], contador = null, avisoDespertar = false;
   function taller() { var h = H(); h.taller = h.taller || { dentro: [], rep: [] }; return h.taller; }
   function frameRobot(r, f) { if (r.frame !== f) { r.frame = f; r.el.style.backgroundPosition = (f / 23 * 100) + '% 0'; } }
   function crearRobot(c, i) {
@@ -557,7 +578,8 @@
     v.fijo = true; v.dentro = true; v.roto = true; v.hit.style.display = 'none'; v.el.classList.add('entra');
     setTimeout(function () { if (v.dentro) v.el.style.display = 'none'; }, 650);
     Sonidos.efecto('barrera', cfg()); actualizarContador();
-    if (t.dentro.length === 1) fx.melo('¡Bien! Los robots repararán este carro. Cuando estén todos arreglados saldrán a circular solos.');
+    if (Almacen.estado.actividades.robots.estrellas < 1) fx.melo('Los robots del taller son chatarra: este carro esperará dentro. Juega «Los 3 robots» (Ética) para encenderlos.');
+    else if (t.dentro.length === 1) fx.melo('¡Bien! Los robots repararán este carro. Cuando estén todos arreglados saldrán a circular solos.');
   }
   function enCurso(id) { return robs.some(function (r) { return r.v && r.v.id === id; }); }
   function sacarAlTaller(v, r) {
@@ -568,8 +590,16 @@
   function tallerPaso(dt) {
     if (H().objetos === false) return;
     var t = taller(), pend = t.dentro.filter(function (id) { return t.rep.indexOf(id) < 0 && !enCurso(id) && veh[id]; });
+    // los robots del taller son CHATARRA hasta que se gana estrellas en Ética: 1★ enciende uno, 2★ dos y 3★ los tres
+    var despiertos = Math.min(3, Almacen.estado.actividades.robots.estrellas);
     robs.forEach(function (r) {
       if (r.est === 'casa') {
+        var dormido = r.i >= despiertos;
+        if (dormido !== !!r.chatarra) {
+          r.chatarra = dormido; r.el.classList.toggle('chatarra', dormido);
+          if (!dormido) { fx.estallido(r.x, r.y - 14, '#7ff5ff', 22); fx.onda(r.x, r.y, 46, 0.7, '#7ff5ff', 2); Sonidos.efecto('carga', cfg()); if (!avisoDespertar) { avisoDespertar = true; fx.melo('¡Un robot del taller se encendió! Cuantas más estrellas tengas en Ética, más robots reparan.'); } }
+        }
+        if (dormido) { r.chisp = (r.chisp || 0) - dt; if (r.chisp <= 0) { r.chisp = 3 + Math.random() * 4; fx.estallido(r.x + (Math.random() - 0.5) * 14, r.y - 18, '#ffd27a', 4); } return; }
         if (pend.length) { r.v = veh[pend.shift()]; r.est = 'ir'; sacarAlTaller(r.v, r); }
       } else if (r.est === 'ir') {
         if (irA(r, trabajo(r), dt, 58)) { r.est = 'trabajo'; r.t = 0; r.ts = 0; frameRobot(r, frameDe(1, -0.3)); }
@@ -582,7 +612,8 @@
           fx.estallido(sp.x, sp.y - 8, '#7ff5ff', 22); fx.onda(sp.x, sp.y, 40, 0.6, '#7ff5ff', 2); Sonidos.efecto('carga', cfg());
           setTimeout(function () { v.el.classList.add('entra'); }, 700); setTimeout(function () { if (v.dentro) { v.el.style.display = 'none'; } }, 1400);
           r.el.style.translate = ''; r.est = 'volver'; actualizarContador();
-          if (t.rep.length >= INICIO.length) programarSalida();
+          if (programado) setTimeout(function () { liberar(v); }, 1500);
+          else if (t.rep.length >= INICIO.length) programarSalida();
         }
       } else if (r.est === 'volver') {
         if (irA(r, r.casa, dt, 58)) { r.est = 'casa'; r.v = null; frameRobot(r, frameDe(0.2, 1)); }
@@ -764,6 +795,7 @@
         ir: function (id, x, y, radio) { var v = veh[id]; planear(v, { x: x, y: y }, radio, true); }, rumbo: rumboNodo,
         colocar: function (id, x, y) { var v = veh[id]; v.n = nodoCerca(x, y); v.sig = null; v.rec = 0; v.camino = []; posV(v, 0); }, taller: taller, robots: function () { return robs; }, autos: function () { return Object.keys(veh).map(function (k) { return veh[k]; }).filter(function (o) { return o.auto; }); }, reloj: function () { return reloj; },
         repararTodo: function () { var t = taller(); INICIO.forEach(function (d) { var v = veh[d.id]; if (!v) return; v.reparado = true; v.el.classList.remove('averiado'); v.spr = 'coche-' + d.id; v.el.style.backgroundImage = 'url(assets/ciudad/coche-' + d.id + '.webp)'; if (t.rep.indexOf(d.id) < 0) t.rep.push(d.id); if (t.dentro.indexOf(d.id) < 0) t.dentro.push(d.id); }); programarSalida(); },
+        vencer: function (id) { var v = veh[id]; if (v) v.vidaFin = reloj - 1; }, vidaDe: function (id) { var v = veh[id]; return v ? v.vidaFin - reloj : null; },
         simular: function (seg, dt) {
           var buf = [], st = { min: 1e9, minMismo: 1e9, retiros: contRetiros, maxVisibles: 0, pasos: 0 }, n = Math.round(seg / dt), vs;
           for (var i = 0; i < n; i++) {
