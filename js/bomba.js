@@ -115,7 +115,8 @@
     c.querySelector('.op-calavera').addEventListener('click', function () { cerrar(); elegirCalavera(); });
   }
   function elegirPlanta() {
-    var h = H(); if (h.bomba !== 'cargada' || sujeta) return;   // otra cosa ya resolvió la bomba h.eleccion = 'planta'; h.bomba = 'descartada'; Almacen.guardar(); if (window.Carros) Carros.actualizar();
+    var h = H(); if (h.bomba !== 'cargada' || sujeta) return;   // otra cosa ya resolvió la bomba
+    h.eleccion = 'planta'; h.bomba = 'descartada'; Almacen.guardar(); if (window.Carros) Carros.actualizar();
     if (window.Salud && Salud.tierra() < 50) { h.semilla = true; Almacen.guardar(); fx.aviso({ icono: '🌱', titulo: 'La semilla está dormida', texto: 'Necesita un campo cuidado. Cuando la Tierra llegue a 50, despertará.' }); return; }
     finalEpico();
   }
