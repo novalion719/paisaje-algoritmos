@@ -48,11 +48,11 @@
     Almacen.guardar();
     Almacen.finalVisto('equilibrio'); if (window.Apoc) Apoc.finales();
     if (window.Meteoros) Meteoros.sanar(15000);
-    fx.destello('#fff6c0', 1200); Sonidos.efecto('melodia', cfg()); fx.onda(SITIO.x, SITIO.y, 900, 2, '#fff6c0', 6); fx.estallido(SITIO.x, SITIO.y - 80, '#ffe680', Rend.n(90));
-    if (window.Torre) Torre.actualizar();
+    fx.onda(SITIO.x, SITIO.y, 900, 2, '#fff6c0', 6); fx.estallido(SITIO.x, SITIO.y - 80, '#ffe680', Rend.n(90));
+    if (window.Torre) { Torre.esperanza(); Torre.actualizar(); }   // el cristal azul se rompe y llueve plata sobre el cielo
     setTimeout(function () {
       fx.aviso({ icono: '🔭', titulo: '¡Final del equilibrio!', texto: 'Cuidaste la tierra, vigilaste el cielo y estudiaste en los seis campos del saber. El Observatorio ya está terminado: desvía los meteoros solo y la Torre del Espíritu quedó vacía, pero llena de luz viva. Puedes seguir jugando y descubrir los otros finales.' });
-    }, 1800);
+    }, 13500);
   }
   window.Observatorio = {
     iniciar: function () { pintar(false); window.__obs = { etapa: etapa, avanzar: avanzar, terminar: terminar, prog: function () { return prog; } }; },

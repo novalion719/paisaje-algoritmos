@@ -81,6 +81,7 @@
       if (h.corrupcion === 'critica') return '🔮 El cristal está a punto de caer: sube el Estudio (juega Biología, Ingeniería, Ética o Lenguaje).';
       if (h.corrupcion === 'curso') return '🔮 El éter carga la torre: juega las actividades de estudio y recoge las alertas.';
       if (window.Energia) { var bajo = ['piano', 'receta', 'robot', 'arbol', 'robots', 'libro'].filter(function (i) { var v = Energia.valor(i); return v !== undefined && v < 30; })[0]; if (bajo) return '⚡ ' + ({ piano: 'Artes', receta: 'Cultura', robot: 'Ingeniería', arbol: 'Biología', robots: 'Ética', libro: 'Lenguaje' })[bajo] + ' se está quedando sin energía: juega su actividad para recargarlo.'; }
+      if (window.__carros && Object.keys(__carros.vehiculos()).some(function (k) { var v = __carros.vehiculos()[k]; return v.varOff && !v.reparado; })) return '🚗 Un carro se averió y está parado en la calle: arrástralo hasta el Taller de Ética.';
       if (h.objetos !== false && tl.rep.length < 5 && est('robots') < 3) return '🤖 Los robots del Taller de Ética son chatarra: gana estrellas en «Los 3 robots» para encenderlos (' + est('robots') + ' de 3).';
       if (h.objetos !== false && tl.rep.length < 5) return '🚗 Lleva los carros grises al Taller de Ética para que los reparen (' + tl.rep.length + ' de 5).';
       if (h.bomba === 'cargada') return '💣 Lleva la bomba al Taller de Ética: los robots la desactivarán.';

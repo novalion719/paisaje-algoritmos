@@ -182,6 +182,7 @@
 
   /* ---------- final bueno épico ---------- */
   function finalEpico() {
+    if (window.Torre) Torre.esperanza();
     var h = H(); h.finales.bueno = true; h.torreRota = false; h.corrupcion = null; Almacen.finalVisto('semilla'); Almacen.guardar(); if (window.Apoc) Apoc.finales();
     var ciudad = $('#ciudad'); ciudad.classList.add('fiesta');
     if (window.Ciudad) Ciudad.actualizar(); if (window.Torre) Torre.actualizar();

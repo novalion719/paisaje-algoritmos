@@ -70,7 +70,7 @@
     var b = elegirBlanco(), el = document.createElement('button');
     el.type = 'button'; el.className = 'met-aviso'; el.setAttribute('aria-label', 'Un meteoro va a caer aquí: haz clic para desviarlo');
     el.style.left = pct(b[0], AN); el.style.top = pct(b[1], AL); el.innerHTML = '<i></i><span>☄️</span>'; capa.appendChild(el);
-    var a = { tx: b[0], ty: b[1], el: el, t: 0, T: avisoSeg() };
+    var nd = window.Seres ? Seres.nivel('robot') : 0, a = { tx: b[0], ty: b[1], el: el, t: 0, T: avisoSeg(), dron: Math.random() < (nd === 2 ? 0.7 : (nd === 1 ? 0.4 : 0)) };   // los drones de Ingeniería desvían algunos solos
     el.style.setProperty('--aviso', a.T + 's');
     el.addEventListener('click', function (e) { e.stopPropagation(); desviar(a, true); });
     avisos.push(a); Sonidos.efecto('error', cfg()); despertar(); return true;
@@ -133,6 +133,7 @@
     for (var vi = avisos.length - 1; vi >= 0; vi--) {
       var av = avisos[vi]; av.t += dt;
       if (H().observatorio >= 4 && av.t > 1.2) { desviar(av, false); continue; }
+      if (av.dron && av.t > Math.min(2.2, av.T * 0.5)) { var ff = document.createElement('span'); ff.className = 'mas-uno'; ff.textContent = '🚁 +5 🌌'; ff.style.left = pct(av.tx, AN); ff.style.top = pct(av.ty - 16, AL); capa.appendChild(ff); setTimeout(function () { ff.remove(); }, 1300); if (window.Salud) Salud.subeCielo(5); desviar(av, false); continue; }
       if (av.t >= av.T) { avisos.splice(vi, 1); av.el.remove(); soltar(av); }
     }
     for (var ai = agujeros.length - 1; ai >= 0; ai--) {

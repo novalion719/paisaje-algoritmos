@@ -31,7 +31,7 @@
       b.hidden = false; b.querySelector('i').style.width = Math.round(v) + '%';
       b.className = 'en-barra ' + (v > 50 ? 'ok' : (v > 20 ? 'med' : 'bajo'));
       f.classList.toggle('apagado', v <= 0); f.classList.toggle('baja', v > 0 && v < 30);
-      f.title = CAMPOS[id] + ': energía ' + Math.round(v) + ' %';
+      f.title = CAMPOS[id] + ': energía ' + Math.round(v) + ' %. ' + (window.Seres ? Seres.funcion(id) : '');
     });
   }
   function puntos() { return window.Torre && Torre.puntos ? Torre.puntos() : null; }
@@ -59,6 +59,8 @@
   var E = window.Energia = {
     valor: function (id) { return mapa()[id]; },
     gastar: gastar, recargar: recargar, pintar: pintar,
+    // un carro sano visitó el edificio: lo recarga un poco
+    visita: function (id, cant) { var m = mapa(); if (m[id] === undefined) return; window.__nVisitas = (window.__nVisitas || 0) + 1; cant = cant || 8; m[id] = acota(m[id] + cant); Almacen.guardar(); pintar(); var p = puntos(); if (p && cfg().animaciones !== false) { fx = fx || (window.Retos && Retos.fx); var t = p.top[id]; if (fx && t) { fx.estallido(t[0], t[1] + 60, '#7ff5ff', window.Rend ? Rend.n(12) : 12); flota(t[0], t[1] + 30, '+' + cant + ' ⚡'); } } },
     // un fragmento del cristal roto cae sobre el edificio: si estaba bien cuidado (energía > 70) resiste; si no, se apaga y pierde una estrella
     golpe: function (id) {
       var m = mapa(), v = m[id], a = Almacen.estado.actividades[id]; if (!a) return false;
@@ -72,7 +74,8 @@
       if (h.apoc && h.apoc.fase) return;
       // la energía existe para un edificio cuando está energizado o el cristal ya sostiene la ciudad
       IDS.forEach(function (id) { if (m[id] === undefined && (act || h.energizados.indexOf(id) >= 0)) m[id] = 100; });
-      IDS.forEach(function (id) { if (m[id] === undefined || !vivo(id)) return; m[id] = Math.max(0, m[id] - BAJA * dt * (1 - FRENO * est(id))); });
+      var na = window.Seres ? Seres.nivel('piano') : 0, armonia = 1 - (na === 2 ? 0.35 : (na === 1 ? 0.2 : 0));   // notas de Artes: la energía baja más lento
+      IDS.forEach(function (id) { if (m[id] === undefined || !vivo(id)) return; m[id] = Math.max(0, m[id] - BAJA * dt * (1 - FRENO * est(id)) * armonia); });
       esperaT -= dt;
       if (act && !h.corrupcion && esperaT <= 0) {
         var bajos = IDS.filter(function (id) { return m[id] !== undefined && vivo(id) && m[id] <= UMBRAL && est(id) > 0; });

@@ -21,14 +21,15 @@
   var SITIOS_CIELO = [[420, 70], [900, 62], [1180, 96], [660, 40]], SITIOS_CAMPO = [[1232, 236], [1276, 312], [1214, 374]];
   var ARBOLES = [[440, 205], [505, 150], [855, 200], [790, 150], [120, 470], [92, 565], [150, 690], [905, 705], [1250, 650], [1290, 470]];
   var ADORNOS = ['🌳', '🌷', '🌲', '🌼', '🌳', '🌸', '🌳', '🌻', '🌲', '🌷'];
-  var vort = [], porFeCorr = false, feAltaT = 0, vivaT = 0;
+  var vort = [], porFeCorr = false, feAltaT = 0, vivaT = 0, esperanzaOn = false;
+  function viva() { var h = H(); return h.observatorio >= 4 || !!h.finales.bueno; }   // torre de la Esperanza: sin cristal (ni azul ni corrupto)
 
   function $(s) { return document.querySelector(s); }
   function H() { return Almacen.estado.historia; }
   function cfg() { return Almacen.estado.config; }
   function pct(v, t) { return (v / t * 100) + '%'; }
   function cuidado() { return !!(Almacen.estado.retos.cielo && Almacen.estado.retos.siembra); }
-  function lista() { var h = H(); return (h.energizados.length >= 6 || Almacen.hechas() >= 3) && !(h.observatorio >= 4) && !enFinal && h.corrupcion !== 'critica' && h.corrupcion !== 'curso'; }
+  function lista() { var h = H(); return (h.energizados.length >= 6 || Almacen.hechas() >= 3) && !viva() && !enFinal && h.corrupcion !== 'critica' && h.corrupcion !== 'curso'; }
   function enBase() { var a = Math.random() * 6.2832; return [BASE.x + BASE.rx * Math.cos(a), BASE.y + BASE.ry * Math.sin(a)]; }
 
   /* ---------- carga de la torre con el ratón ---------- */
@@ -127,7 +128,7 @@
     cristal.classList.add('cae'); Sonidos.efecto('barrera', cfg()); if (window.Meteoros) Meteoros.objetos(0);
     setTimeout(function () {
       cristal.style.display = 'none'; cristalCaido = true;
-      fx.estallido(CRISTAL_X, 420, '#ff6a6a', 90); fx.destello('#ffffff', 1100); fx.temblor(1200); fragmentos();
+      fx.estallido(CRISTAL_X, 420, '#ff6a6a', 90); fx.destello('#ffffff', 1100); fx.temblor(1400); fragmentos(); estallaCorrupto(); if (window.Explosion) setTimeout(Explosion.vidrio, 250);
       fx.onda(CRISTAL_X, 440, 1100, 1.8, '#ff9a9a', 7); fx.onda(CRISTAL_X, 440, 700, 1.3, '#ffffff', 5);
       for (var i = 0; i < 6; i++) setTimeout(function () { fx.rayoGrueso(CRISTAL_X, 420, 120 + Math.random() * 1100, 380 + Math.random() * 320, '#ff5050'); }, i * 120);
       Sonidos.efecto('pulso', cfg());
@@ -155,6 +156,50 @@
     fx.estallido(x, y, dano ? '#ff6a6a' : '#9fe8ff', Rend.n(26)); fx.onda(x, y, dano ? 150 : 90, 0.7, dano ? '#ff9a9a' : '#bfefff', 3); Sonidos.efecto(dano ? 'explosion' : 'barrera', cfg());
     var s = document.createElement('span'); s.className = 'fruta-sube'; s.textContent = dano ? '💥 −1⭐' : '🛡️ resiste'; s.style.left = pct(x, AN); s.style.top = pct(y - 40, AL); ($('#torreCapa') || capa).appendChild(s); setTimeout(function () { s.remove(); }, 1600);
   }
+  /* El cristal corrupto cae a la base de la torre y estalla: núcleo que revienta, anillos de roca rotos y lluvia de esquirlas rojas. */
+  function efectoImg(src, x, y, ancho, dur, mezcla, escala0, escala1) {
+    var cap = $('#torreCapa'); if (!cap) return null;
+    var e = document.createElement('img'); e.className = 'fx-cr' + (mezcla ? ' screen' : ''); e.alt = ''; e.src = 'assets/ciudad/' + src; e.style.left = pct(x, AN); e.style.top = pct(y, AL); e.style.width = pct(ancho, AN); cap.appendChild(e);
+    if (e.animate) { var a = e.animate([{ transform: 'scale(' + escala0 + ')', opacity: 0 }, { transform: 'scale(' + (escala0 + (escala1 - escala0) * 0.3) + ')', opacity: 1, offset: 0.2 }, { transform: 'scale(' + escala1 + ')', opacity: 0 }], { duration: dur, easing: 'ease-out', fill: 'forwards' }); a.onfinish = function () { e.remove(); }; } else setTimeout(function () { e.remove(); }, dur);
+    return e;
+  }
+  function estallaCorrupto() {
+    var y = BASE.y - 10;
+    efectoImg('cristal-corrupto-estalla.webp', CRISTAL_X, y - 30, 360, 2200, false, 0.5, 1.25);
+    efectoImg('cristal-corrupto-anillos.webp', CRISTAL_X, y - 20, 620, 2600, true, 0.4, 1.35);
+    setTimeout(function () { efectoImg('cristal-corrupto-esquirlas.webp', CRISTAL_X, y - 20, 900, 2800, true, 0.3, 1.5); }, 180);
+  }
+  /* FINAL BUENO: el cristal azul se agrieta en lo alto de la torre y se rompe; diminutos fragmentos se esparcen por todo el cielo
+     como una lluvia de plata con destellos cósmicos, y queda la torre de la Esperanza (sin cristal). */
+  function esperanza(alFin) {
+    if (esperanzaOn) return; esperanzaOn = true;
+    var cap = $('#torreCapa'); cristal.style.display = ''; cristal.style.opacity = '';
+    cristal.classList.add('agrieta1'); Sonidos.efecto('chispa', cfg()); fx.temblor(500);
+    setTimeout(function () { cristal.classList.add('agrieta2'); Sonidos.efecto('barrera', cfg()); fx.temblor(900); fx.destello('#bfe8ff', 500); }, 1700);
+    setTimeout(function () {
+      cristal.style.opacity = '0';
+      fx.destello('#ffffff', 1100); fx.temblor(1400); Sonidos.efecto('pulso', cfg()); Sonidos.efecto('melodia', cfg());
+      fx.onda(CRISTAL_X, CRISTAL_Y + 20, 520, 1.4, '#e8f4ff', 2);
+      efectoImg('cristal-azul-rompe.webp', CRISTAL_X, CRISTAL_Y + 30, 600, 3600, true, 0.5, 1.25);
+      // fragmentos diminutos que se esparcen por todo el cielo y titilan como estrellas
+      var n = window.Rend ? Rend.n(46) : 46, W = cap.clientWidth || AN, Hh = cap.clientHeight || AL;
+      for (var i = 0; i < n; i++) (function (i) {
+        var x = 30 + Math.random() * (AN - 60), y = 20 + Math.random() * 300, f = document.createElement('i'); f.className = 'plata-frag';
+        f.style.left = pct(x, AN); f.style.top = pct(y, AL); f.style.setProperty('--s', (0.6 + Math.random() * 0.9).toFixed(2)); cap.appendChild(f);
+        if (!f.animate) { setTimeout(function () { f.remove(); }, 9000); return; }
+        var sx = (CRISTAL_X - x) / AN * W, sy = (CRISTAL_Y - y) / AL * Hh;
+        f.animate([{ transform: 'translate(' + sx + 'px,' + sy + 'px) scale(.3)', opacity: 1 }, { transform: 'translate(0,0) scale(1)', opacity: 1 }], { duration: 1300 + Math.random() * 1500, delay: Math.random() * 300, easing: 'cubic-bezier(.1,.75,.2,1)', fill: 'both' }).onfinish = function () {
+          f.animate([{ opacity: 1, transform: 'translate(0,0) scale(1)' }, { opacity: 0.25, offset: 0.25 }, { opacity: 1, offset: 0.45 }, { opacity: 0.3, offset: 0.65 }, { opacity: 0.9, offset: 0.8 }, { opacity: 0, transform: 'translate(' + ((Math.random() - 0.5) * 20) + 'px,' + (40 + Math.random() * 90) + 'px) scale(.7)' }], { duration: 4200 + Math.random() * 3500, easing: 'ease-in-out', fill: 'forwards' }).onfinish = function () { f.remove(); };
+        };
+      })(i);
+      if (ciudad) { var ll = document.createElement('div'); ll.className = 'lluvia-plata'; ciudad.appendChild(ll); setTimeout(function () { ll.remove(); }, 13500); }
+    }, 3300);
+    setTimeout(function () {
+      cristal.classList.remove('agrieta1', 'agrieta2'); cristal.style.opacity = ''; esperanzaOn = false; estado();
+      ciudad.classList.add('luz-viva'); fx.estallido(BASE.x, BASE.y - 140, '#fff6c0', window.Rend ? Rend.n(70) : 70);
+      if (alFin) alFin();
+    }, 12000);
+  }
   function sinBomba() {
     var h = H(); Almacen.finalVisto('fe'); if (window.Apoc) Apoc.finales(); h.torreRota = true; h.energizados = []; h.bomba = 'perdida'; h.pos = {}; h.cadenaLista = false; h.corrupcion = null; Almacen.guardar();
     enFinal = false; marchito = 0.6; if (window.Meteoros) Meteoros.sanar(45000);
@@ -171,7 +216,7 @@
 
   /* ---------- final bueno (versión base: "la torre canta") ---------- */
   function finalBueno() {
-    var h = H(); enFinal = true;
+    var h = H(); enFinal = true; esperanza();
     h.finales.bueno = true; h.torreRota = false; h.corrupcion = null; if (h.bomba === 'cargada' || h.bomba === 'armada') h.bomba = 'descartada'; Almacen.guardar();
     fx.destello('#fff6c0', 1400); Sonidos.efecto('melodia', cfg()); if (window.Meteoros) Meteoros.sanar(4000);
     var ids = Object.keys(EDIF_TOP), n = 0;
@@ -280,7 +325,7 @@
   /* ---------- estado visual ---------- */
   function estado() {
     var h = H(), listaT = h.energizados.length >= 6 || Almacen.hechas() >= 3 || h.finales.bueno || Almacen.estado.secreto;
-    var viva = h.observatorio >= 4, visible = ((listaT && !h.torreRota) || h.corrupcion || enFinal) && !viva;
+    var esp = viva(), visible = (((listaT && !h.torreRota) || h.corrupcion || enFinal) && !esp) || esperanzaOn;
     if (!enFinal && !h.corrupcion) cristalCaido = false;
     cristal.style.display = !cristalCaido && ((visible && !cristal.classList.contains('cae')) || enFinal) ? '' : 'none';
     if (!enFinal) cristal.classList.remove('cae');
@@ -291,7 +336,7 @@
     ciudad.classList.toggle('corrupta', !!h.corrupcion);
     ciudad.classList.toggle('torre-lista', !!((h.energizados.length >= 6 || Almacen.hechas() >= 3) && !h.torreRota && !h.corrupcion));
     ciudad.classList.toggle('con-corona', !!h.finales.bueno);
-    ciudad.classList.toggle('luz-viva', viva);
+    ciudad.classList.toggle('luz-viva', esp && !esperanzaOn);
     plantarPremios(false);
     if (window.Meteoros) Meteoros.restaurar();
     if (h.corrupcion && !metIniciado) iniciarMeteoros();
@@ -383,7 +428,7 @@
     if (!hold.activo && !h.corrupcion && h.energizados.length >= 6 && !enFinal && !h.torreRota) { monedaT -= dt; if (monedaT <= 0) { monedaT = 28 + Math.random() * 10; soltarMoneda(6); } }
     for (var i = monedas.length - 1; i >= 0; i--) { monedas[i].resta -= dt; if (monedas[i].resta <= 0) { monedas[i].el.remove(); monedas.splice(i, 1); } }
     // torre en luz viva: sin cristal, la luz sube desde cada edificio hasta lo alto de la torre
-    if (h.observatorio >= 4 && anim && !enFinal) {
+    if (viva() && !esperanzaOn && anim && !enFinal) {
       vivaT -= dt; if (vivaT <= 0) {
         vivaT = 1.1 / (window.Rend ? Rend.k : 1) + Math.random() * 0.9; var ids3 = Object.keys(EDIF_TOP), pv = EDIF_TOP[ids3[Math.floor(Math.random() * ids3.length)]];
         fx.rayo(pv[0], pv[1] + 20, CRISTAL_X + (Math.random() - 0.5) * 18, CRISTAL_Y + 80, Math.random() < 0.5 ? '#fff2a0' : '#9fe8ff');
@@ -408,6 +453,16 @@
   // El cristal se dibuja con las piezas de la imagen de referencia: luz de fondo que late, anillo que oscila,
   // fragmentos que orbitan y núcleo que gira (sano: suave; corrupto: errático y tembloroso).
   function destello4(c, x, y, r, a) { c.save(); c.globalAlpha = Math.max(0, a); c.fillStyle = '#fff'; c.beginPath(); c.moveTo(x, y - r); c.lineTo(x + r * 0.16, y - r * 0.16); c.lineTo(x + r, y); c.lineTo(x + r * 0.16, y + r * 0.16); c.lineTo(x, y + r); c.lineTo(x - r * 0.16, y + r * 0.16); c.lineTo(x - r, y); c.lineTo(x - r * 0.16, y - r * 0.16); c.closePath(); c.fill(); c.restore(); }
+  // grietas blancas que crecen sobre el núcleo del cristal (la forma se calcula una sola vez)
+  var grietasForma = null;
+  function dibujaGrietas(c, nuc, bob, nivel, t) {
+    if (!grietasForma) { grietasForma = []; for (var i = 0; i < 12; i++) { var a = (i / 12) * 6.2832 + (Math.random() - 0.5) * 0.4, pts = [], r = 0, x = 0, y = 0; for (var k = 0; k < 5; k++) { r += 0.16 + Math.random() * 0.12; a += (Math.random() - 0.5) * 0.7; pts.push([Math.cos(a) * r, Math.sin(a) * r * 1.35]); } grietasForma.push(pts); } }
+    var cx = nuc.x, cy = nuc.y + bob, R = Math.max(nuc.w, nuc.h) * 0.62, n = nivel === 2 ? 12 : 6;
+    c.save(); c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = '#ffffff'; c.shadowColor = '#9fe8ff'; c.shadowBlur = nivel === 2 ? 10 : 5; c.lineWidth = nivel === 2 ? 3 : 2;
+    for (var g = 0; g < n; g++) { var P = grietasForma[g]; c.beginPath(); c.moveTo(cx, cy); var largo = nivel === 2 ? P.length : 3; for (var q = 0; q < largo; q++) c.lineTo(cx + P[q][0] * R, cy + P[q][1] * R); c.stroke(); }
+    if (nivel === 2) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.12 + 0.12 * Math.sin(t * 40); c.fillStyle = '#ffffff'; c.beginPath(); c.arc(cx, cy, R * 0.28, 0, 6.2832); c.fill(); }
+    c.restore();
+  }
   function pintaPiezas(cv, k, fase, t, roja) {
     var P = window.CRISTAL_PIEZAS && CRISTAL_PIEZAS[k], at = giro.at && giro.at[k], ha = giro.halo && giro.halo[k];
     if (!P || !at || !at.complete || !at.naturalWidth) return;
@@ -429,6 +484,8 @@
     pieza(nuc, jx, bob, tr ? (Math.random() - 0.5) * 0.02 : 0, sxg, 1);
     c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = (tr ? 0.1 + 0.25 * Math.random() : 0.1 + 0.1 * Math.sin(t * 2.2)); pieza(nuc, jx, bob, 0, sxg, 1); c.restore();
     delante.forEach(function (o) { pieza(o.m, o.dx, o.dy, o.rot, 1, 1); });
+    var gr = cristal.classList.contains('agrieta2') ? 2 : (cristal.classList.contains('agrieta1') ? 1 : 0);
+    if (gr) dibujaGrietas(c, nuc, bob, gr, t);
     if (!tr) { destello4(c, nuc.x - 22, nuc.y - 38 + bob, 9 + 4 * Math.sin(t * 3), 0.5 + 0.5 * Math.sin(t * 3)); destello4(c, nuc.x + 34, nuc.y + 6 + bob, 8 + 3 * Math.sin(t * 2.4 + 1), 0.5 + 0.5 * Math.sin(t * 2.4 + 1)); destello4(c, nuc.x - 2, nuc.y + 62 + bob, 7 + 3 * Math.sin(t * 3.4 + 2), 0.5 + 0.5 * Math.sin(t * 3.4 + 2)); }
   }
   function bucleGiro(now) {
@@ -488,6 +545,7 @@
     },
     puntos: function () { return { top: EDIF_TOP, cx: CRISTAL_X, cy: CRISTAL_Y }; },
     plantar: function () { plantarPremios(true); },
+    esperanza: esperanza,
     crater: function (x, y) { var h = H(); h.craterXY = [Math.round(x), Math.round(y)]; h.curacion = 0; Almacen.guardar(); crearCrater(x, y); },
     actualizar: function () { if (!ciudad) return; estado(); banner.hidden = H().corrupcion !== 'curso'; despertar(); },
     manejaClic: function () {

@@ -342,3 +342,16 @@
 
 /* fragmentos del cristal roto */
 .cristal-frag { position: absolute; z-index: 9; width: 1.1%; aspect-ratio: .6; translate: -50% -50%; background: linear-gradient(135deg, #fff, #ff6a6a 55%, #7a0a18); clip-path: polygon(50% 0, 100% 40%, 70% 100%, 20% 85%, 0 35%); filter: drop-shadow(0 0 6px #ff3a3a); pointer-events: none; }
+
+/* giro suave de los carros: segundo fotograma mezclado */
+.car-obj.coche .gx { position: absolute; inset: 0; background-image: inherit; background-size: inherit; background-repeat: no-repeat; opacity: 0; pointer-events: none; }
+
+/* ===== Final bueno: el cristal azul se agrieta y se rompe; lluvia de plata. Cristal corrupto: estalla en la base ===== */
+.fx-cr { position: absolute; translate: -50% -50%; pointer-events: none; z-index: 9; height: auto; }
+.fx-cr.screen { mix-blend-mode: screen; }
+.tcristal.agrieta1 { animation: cristal-vibra .12s linear infinite; }
+.tcristal.agrieta2 { animation-duration: .06s; }
+@keyframes cristal-vibra { 0% { translate: -50.2% 44%; } 50% { translate: -49.8% 44.2%; } 100% { translate: -50.2% 43.9%; } }
+.plata-frag { position: absolute; width: calc(5px * var(--s, 1)); height: calc(9px * var(--s, 1)); translate: -50% -50%; background: linear-gradient(135deg, #fff, #d8e2f2 55%, #8fa0bd); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); filter: drop-shadow(0 0 4px #fff); pointer-events: none; z-index: 9; }
+.lluvia-plata { position: absolute; left: 0; top: -100%; width: 100%; height: 200%; z-index: 8; pointer-events: none; background: url('../assets/ciudad/lluvia-cristales.webp') 0 0 / 50% auto repeat; filter: grayscale(.9) brightness(1.3); mix-blend-mode: screen; opacity: .45; animation: plata-cae 13s linear forwards; }
+@keyframes plata-cae { 0% { transform: translateY(0); opacity: 0; } 12% { opacity: .6; } 80% { opacity: .5; } 100% { transform: translateY(50%); opacity: 0; } }

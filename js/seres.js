@@ -9,7 +9,7 @@
     receta: { emo: ['🏮'], color: '#ffb347', sube: 90, vida: 5200 },
     libro:  { emo: ['✉️', '📜', '🛩️'], color: '#ffe680', sube: 60, vida: 3800 }
   };
-  var capa = null, ciudad = null, vivos = {}, drones = {};
+  var capa = null, ciudad = null, vivos = {}, drones = {}, t = 0;
   function H() { return Almacen.estado.historia; }
   function est(id) { return Almacen.estado.actividades[id].estrellas; }
   function sitio(id) { return window.Carros && Carros.EDIF()[id]; }
@@ -53,8 +53,21 @@
       if ((vivos[id] || 0) < tope && Math.random() < prob) flota(id);
     });
     ajustarDrones();
+    // funciones de los seres
+    t++;
+    var nb = nivel('arbol'); if (nb && window.Cosecha) Cosecha.acelerar(nb === 2 ? 0.5 : 0.25);
+    var nl = nivel('libro'); if (nl && t % 40 === 0 && window.Energia) { var ids = Object.keys(DEF).concat(['robot', 'arbol', 'robots']).filter(function (i) { return Energia.valor(i) !== undefined; }).sort(function (a, b) { return Energia.valor(a) - Energia.valor(b); }); if (ids.length && Energia.valor(ids[0]) < 90) Energia.visita(ids[0], nl === 2 ? 10 : 6); }
   }
+  var FUN = {
+    piano: 'Notas: la armonía hace que la energía de todos los edificios baje más lento.',
+    receta: 'Farolillos: la fiesta alarga la vida de la fruta repartida.',
+    robot: 'Drones: vigilan el cielo y desvían meteoros solos.',
+    arbol: 'Aves: polinizan y las plantas crecen más rápido.',
+    robots: 'Robots despiertos: reparan los carros averiados.',
+    libro: 'Cartas: llevan noticias y recargan al edificio más débil.'
+  };
   window.Seres = {
+    funcion: function (id) { var n = nivel(id); return n ? FUN[id] : 'Con 3★ y energía crea seres que ayudan. ' + FUN[id].replace(/^[^:]+: /, 'Ayudarán: '); },
     iniciar: function () {
       ciudad = document.querySelector('#ciudad'); if (!ciudad) return;
       capa = document.createElement('div'); capa.id = 'seresCapa'; capa.setAttribute('aria-hidden', 'true'); ciudad.insertBefore(capa, document.querySelector('#carrosCapa'));
