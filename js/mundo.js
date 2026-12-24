@@ -34,6 +34,7 @@
   function ir(n, seg, alTerminar) { preparar(); meta = Math.max(0, Math.min(N, n)); vel = 1 / (window.__mundoSeg || seg || SEG); fin = alTerminar || fin; if (!vivo) { vivo = true; ult = performance.now(); requestAnimationFrame(bucle); } }
   window.Mundo = {
     ir: ir, destruir: function (f) { ir(N, SEG, f); }, nivel: function () { return nivel; }, enCurso: function () { return vivo; },
+    olvidar: function () { fin = null; },
     fijar: function (n) { if (!cv && n <= 0) return; preparar(); vivo = false; nivel = meta = n; dibujar(); imgs.forEach(function (im) { if (!im.complete) im.addEventListener('load', dibujar); }); }
   };
 })();

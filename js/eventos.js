@@ -1,6 +1,6 @@
 /* Eventos aleatorios del mapa: de vez en cuando cae una estrella fugaz y deja una estrella en el suelo.
-   Al recogerla (clic) da un premio al azar: subir una estrella a un juego, sembrar una planta o descubrir un objetivo secundario del cielo.
-   Máximo 5 estrellas recogidas en toda la partida. No salen durante la corrupción ni en el apocalipsis. */
+   Al recogerla (clic) da un premio al azar: un árbol (suma Tierra) o 10 puntos de Cielo.
+   Máximo 3 estrellas recogidas en toda la partida. No salen durante la corrupción ni en el apocalipsis. */
 (function () {
   'use strict';
   var AN = 1344, AL = 756, MAXIMO = 3;   // eventos RAROS: como mucho 3 por partida
@@ -49,28 +49,13 @@
     var premio = opciones[Math.floor(Math.random() * opciones.length)];
     if (window.__forzarPremio) premio = window.__forzarPremio;
     activa = null; hueco = 0;
-    if (premio === 'estrella') elegirJuego();
-    else if (premio === 'respiro') { if (window.Salud) Salud.subeCielo(10); fx.aviso({ icono: '🌌', titulo: 'La estrella calmó el cielo', texto: 'Su luz alejó un poco los meteoros: el Cielo subió 10 puntos.' + queda() }); }
-    else if (premio === 'planta') {
+    if (premio === 'respiro') { if (window.Salud) Salud.subeCielo(10); fx.aviso({ icono: '🌌', titulo: 'La estrella calmó el cielo', texto: 'Su luz alejó un poco los meteoros: el Cielo subió 10 puntos.' + queda() }); }
+    else {
       h.premios = (h.premios || 0) + 1; Almacen.guardar(); if (window.Torre && Torre.plantar) Torre.plantar();
       fx.aviso({ icono: '🌱', titulo: 'La estrella sembró una planta', texto: 'Donde cayó, la estrella dejó una semilla y creció una planta nueva en el mapa.' + queda() });
-    } else {
-      var libres = ['estrella', 'ovni', 'globo'].filter(function (id) { return est.hallazgos.cielo.indexOf(id) < 0; });
-      if (libres.length && window.Retos && Retos.descubrir) { Retos.descubrir(libres[0]); fx.aviso({ icono: '🔍', titulo: 'La estrella te enseñó un secreto', texto: 'Te mostró un objeto escondido del cielo: ya cuenta como descubierto.' + queda() }); }
-      else elegirJuego();
     }
   }
   function queda() { var n = MAXIMO - (H().estrellasCaidas || 0); return n > 0 ? ' Quedan ' + n + ' estrellas por encontrar.' : ' Era la última estrella fugaz.'; }
-  function elegirJuego() {
-    var est = Almacen.estado, ov = crear('div', 'bomba-ov'), c = crear('div', 'bomba-caja'); ov.appendChild(c); document.body.appendChild(ov);
-    c.innerHTML = '<h2>⭐ ¡Una estrella para ti!</h2><p>Elige a qué juego le sumas 1 estrella (máximo 5).</p><div class="ev-juegos"></div>';
-    var fila = c.querySelector('.ev-juegos');
-    Almacen.IDS_TODAS.forEach(function (id) {
-      var a = est.actividades[id], b = crear('button', 'bomba-robot', '<b>' + NOMBRE[id] + '</b><em>' + '★'.repeat(a.estrellas) + '☆'.repeat(Almacen.MAX_ESTRELLAS - a.estrellas) + '</em>'); b.type = 'button'; b.dataset.id = id; b.disabled = a.estrellas >= Almacen.MAX_ESTRELLAS;
-      b.addEventListener('click', function () { a.estrellas = Math.min(Almacen.MAX_ESTRELLAS, a.estrellas + 1); Almacen.guardar(); ov.remove(); Sonidos.efecto('carga', cfg()); if (window.Ciudad) Ciudad.actualizar(); fx.aviso({ icono: '⭐', titulo: '+1 estrella', texto: NOMBRE[id] + ' ahora tiene ' + a.estrellas + ' estrellas.' + queda() }); });
-      fila.appendChild(b);
-    });
-  }
   function bucle() {
     var pa = $('#pantalla-algoritmos'); if (!pa || pa.hidden) return;
     // al azar, y siempre poco común: ~1 cada 30 min en reposo; lo que haces en el mapa sube la 'suerte' (hasta ×6) y la acorta, pero nunca antes de 4 min desde la última

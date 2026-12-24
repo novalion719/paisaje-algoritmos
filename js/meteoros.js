@@ -84,8 +84,8 @@
   function desviar(m, jugador) {
     if (m.muerto) return; m.muerto = true; if (m.hit) { m.hit.remove(); m.hit = null; }
     fuegoArtificial(m.x, m.y);
-    var f = document.createElement('span'); f.className = 'mas-uno'; f.textContent = jugador ? '+10 🌌' : '🚁 +5 🌌'; f.style.left = pct(m.x, AN); f.style.top = pct(m.y - 18, AL); capa.appendChild(f); setTimeout(function () { f.remove(); }, 1300);
-    if (window.Salud) Salud.subeCielo(jugador ? 10 : 5);
+    var f = document.createElement('span'); f.className = 'mas-uno'; f.textContent = m.escudo ? '🛡️' : (lluviaOn ? '+3 🌌' : (jugador ? '+10 🌌' : '🛸 +5 🌌')); f.style.left = pct(m.x, AN); f.style.top = pct(m.y - 18, AL); capa.appendChild(f); setTimeout(function () { f.remove(); }, 1300);
+    if (window.Salud) Salud.subeCielo(lluviaOn ? 3 : (jugador ? 10 : 5));
   }
   // punta del telescopio del Observatorio (de donde sale el láser)
   function origenLaser() { var z = window.Observatorio ? Observatorio.sitio() : { x: 672, y: 232, w: 210 }; return [z.x + 0.18 * z.w, z.y - 0.67 * z.w]; }
@@ -160,6 +160,7 @@
       m.t += dt; m.x += m.vx * dt; m.y += m.vy * dt;
       if (m.t >= m.T) { if (m.hit) { m.hit.remove(); m.hit = null; } impacto(m.tx, m.ty); return; }
       if (m.hit) { m.hit.style.left = pct(m.x, AN); m.hit.style.top = pct(m.y, AL); }
+      if (!m.dron && H().escudo > 0 && m.modoLaser === false && m.t / m.T > 0.86) { H().escudo--; Almacen.guardar(); m.escudo = true; fx.onda(m.x, m.y, 220, 1, '#9fe8ff', 5); desviar(m, false); return; }   // escudo del juego secreto
       if (m.dron && m.t / m.T > 0.55) { desviar(m, false); return; }
       var f = m.t / m.T, r = 9 + 16 * f;
       if (m.modoLaser && !m.laser && f >= 0.5) { m.laser = { t: 0, dur: 0.34 }; Sonidos.efecto('pulso', cfg()); }

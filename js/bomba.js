@@ -43,15 +43,16 @@
     var nv = Math.min(2, H().pruebas[k]), c = abrir(); c.innerHTML = '<h2>' + ROBOT[k].nombre + ': ' + ROBOT[k].idea + ' (' + (nv + 1) + ' de 3)</h2><div class="bomba-juego"></div>';
     var j = c.querySelector('.bomba-juego'), cierre = null, vivo = true, temporizadores = [];
     function t(fn, ms) { var id = setTimeout(function () { if (vivo) fn(); }, ms); temporizadores.push(id); return id; }
-    function fin(ok) {
+    function fin(ok, porque) {
       if (!vivo) return; vivo = false; temporizadores.forEach(clearTimeout);
       if (ok) {
         var h = H(); h.pruebas[k] = nv + 1; Almacen.guardar(); Sonidos.efecto('carga', cfg());
         j.innerHTML = '<p class="bomba-gran">✅ ¡Prueba superada!</p>'; setTimeout(function () { if (h.pruebas[k] < 3) prueba(k); else panel(); }, 1100);
       } else {
-        var he = H(); he.errores = (he.errores || 0) + 1; Almacen.guardar(); Sonidos.efecto('error', cfg()); fx.temblor(260);
+        var he = H(); if (porque === 'tiempo') { Sonidos.efecto('error', cfg()); j.innerHTML = '<p class="bomba-gran">⏱️ Se acabó el tiempo</p><p>No cuenta como error. Respira y vuelve a intentarlo.</p><button type="button" class="bomba-prim">Otra vez</button>'; j.querySelector('button').addEventListener('click', function () { prueba(k); }); return; }
+        he.errores = (he.errores || 0) + 1; Almacen.guardar(); Sonidos.efecto('error', cfg()); fx.temblor(260);
         if (he.errores > 3) { j.innerHTML = '<p class="bomba-gran">💥 ¡Demasiados errores! La bomba se activó…</p>'; setTimeout(activadaPorError, 1600); return; }
-        var q = 3 - he.errores; j.innerHTML = '<p class="bomba-gran">⏱️ ¡Se acabó el tiempo o te equivocaste!</p><p>' + (q ? 'Te queda' + (q > 1 ? 'n ' + q + ' errores' : ' 1 error') + ' más.' : 'Un error más y la bomba se activa.') + '</p><button type="button" class="bomba-prim">Intentar otra vez</button>';
+        var q = 3 - he.errores; j.innerHTML = '<p class="bomba-gran">❌ Casi</p><p>' + (porque || '') + '</p><p>' + (q ? 'Te queda' + (q > 1 ? 'n ' + q + ' errores' : ' 1 error') + ' más.' : 'Un error más y la bomba se activa.') + '</p><button type="button" class="bomba-prim">Intentar otra vez</button>';
         j.querySelector('button').addEventListener('click', function () { prueba(k); });
       }
     }
@@ -63,35 +64,36 @@
     if (aqui) { fx.melo('¡La bomba no dio tiempo!'); muerta = false; setTimeout(explotar, 900); return; }
     elegirCalavera(0.55);
   }
+  function calma() { return { facil: 2, media: 1.4, dificil: 1 }[cfg().dificultad] || 1.4; }
   // Rojo: SECUENCIA. Mira el orden de las flechas y repítelo.
   function pRojo(j, t, fin, nv) {
-    var F = ['⬆️', '⬇️', '⬅️', '➡️'], sec = [], i, paso = 0, L = 3 + nv, seg = 6 + nv * 2, ver = 900 - nv * 130;
+    var F = ['⬆️', '⬇️', '⬅️', '➡️'], sec = [], i, paso = 0, L = 3 + nv, seg = Math.round((6 + nv * 2) * calma()), ver = 900 - nv * 130;
     for (i = 0; i < L; i++) sec.push(rnd(4));
     j.innerHTML = '<p>Mira bien el orden de las flechas…</p><div class="bomba-seq"></div><div class="bomba-botones"></div><div class="bomba-nota"></div>';
     var s = j.querySelector('.bomba-seq'), bt = j.querySelector('.bomba-botones'), nota = j.querySelector('.bomba-nota');
     F.forEach(function (f, n) { var b = crear('button', 'bomba-tecla', f); b.type = 'button'; b.disabled = true; b.addEventListener('click', function () { tocar(n); }); bt.appendChild(b); });
     sec.forEach(function (n, k) { t(function () { s.textContent = F[n]; Sonidos.efecto('moneda', cfg()); }, 500 + k * ver); t(function () { s.textContent = ''; }, 500 + k * ver + ver * 0.68); });
-    t(function () { s.textContent = '❓'; nota.innerHTML = 'Ahora tú, en el mismo orden (' + seg + ' s)' + barra(seg); bt.querySelectorAll('button').forEach(function (b) { b.disabled = false; }); t(function () { fin(false); }, seg * 1000); }, 500 + L * ver);
-    function tocar(n) { if (n !== sec[paso]) return fin(false); paso++; s.textContent = F.slice(0, 0).join('') + sec.slice(0, paso).map(function (x) { return F[x]; }).join(' '); Sonidos.efecto('moneda', cfg()); if (paso >= L) fin(true); }
+    t(function () { s.textContent = '❓'; nota.innerHTML = 'Ahora tú, en el mismo orden (' + seg + ' s)' + barra(seg); bt.querySelectorAll('button').forEach(function (b) { b.disabled = false; }); t(function () { fin(false, 'tiempo'); }, seg * 1000); }, 500 + L * ver);
+    function tocar(n) { if (n !== sec[paso]) return fin(false, 'En el paso ' + (paso + 1) + ' seguía ' + F[sec[paso]] + '.'); paso++; s.textContent = F.slice(0, 0).join('') + sec.slice(0, paso).map(function (x) { return F[x]; }).join(' '); Sonidos.efecto('moneda', cfg()); if (paso >= L) fin(true); }
   }
   // Azul: REPETIR. «repetir 3 veces: 🔴 y luego 🔵»
   function pAzul(j, t, fin, nv) {
-    var D = ['🔴', '🔵'], pat = [[0, 1], [0, 1, 1], [0, 0, 1]][nv], rep = [2, 3, 4][nv], seg = [8, 11, 13][nv], paso = 0, total = pat.length * rep;
+    var D = ['🔴', '🔵'], pat = [[0, 1], [0, 1, 1], [0, 0, 1]][nv], rep = [2, 3, 4][nv], seg = Math.round([8, 11, 13][nv] * calma()), paso = 0, total = pat.length * rep;
     j.innerHTML = '<p class="bomba-codigo">repetir <b>' + rep + '</b> veces:' + pat.map(function (x) { return '<br>&nbsp;&nbsp;pulsa ' + D[x]; }).join('') + '</p><div class="bomba-botones"></div><div class="bomba-nota">Vuelta <span>1</span> de ' + rep + ' · ' + seg + ' s' + barra(seg) + '</div>';
     var bt = j.querySelector('.bomba-botones'), v = j.querySelector('.bomba-nota span');
     D.forEach(function (f, n) { var b = crear('button', 'bomba-tecla gran', f); b.type = 'button'; b.addEventListener('click', function () { tocar(n); }); bt.appendChild(b); });
-    t(function () { fin(false); }, seg * 1000);
-    function tocar(n) { if (n !== pat[paso % pat.length]) return fin(false); paso++; v.textContent = Math.min(rep, 1 + Math.floor(paso / pat.length)); Sonidos.efecto('moneda', cfg()); if (paso >= total) fin(true); }
+    t(function () { fin(false, 'tiempo'); }, seg * 1000);
+    function tocar(n) { if (n !== pat[paso % pat.length]) return fin(false, 'Ibas en la vuelta ' + (1 + Math.floor(paso / pat.length)) + ': seguía ' + D[pat[paso % pat.length]] + '.'); paso++; v.textContent = Math.min(rep, 1 + Math.floor(paso / pat.length)); Sonidos.efecto('moneda', cfg()); if (paso >= total) fin(true); }
   }
   // Amarillo: CONDICIÓN. Si la luz es verde → izquierda; si es roja → derecha.
   function pAmarillo(j, t, fin, nv) {
-    var tres = nv === 2, total = 3 + nv, espera = [2500, 2100, 1900][nv], LUZ = ['🟢', '🔴', '🟡'], ronda = 0, bien = 0, vivo = true, actual = 0, esperando = false;
+    var tres = nv === 2, total = 3 + nv, espera = [2500, 2100, 1900][nv] * calma(), LUZ = ['🟢', '🔴', '🟡'], ronda = 0, bien = 0, vivo = true, actual = 0, esperando = false;
     j.innerHTML = '<p class="bomba-codigo">si la luz es 🟢 → pulsa ⬅️<br>' + (tres ? 'si no, si es 🔴 → pulsa ➡️<br>si no (es 🟡) → pulsa ⬆️' : 'si no (es 🔴) → pulsa ➡️') + '</p><div class="bomba-seq luz">⚪</div><div class="bomba-botones"></div><div class="bomba-nota">Ronda <span>1</span> de ' + total + ' · acierta ' + (nv ? total - 1 : total) + ' · <b class="ac">0</b> aciertos</div>';
     var l = j.querySelector('.luz'), bt = j.querySelector('.bomba-botones'), nr = j.querySelector('.bomba-nota span'), ac = j.querySelector('.ac');
     (tres ? ['⬅️', '➡️', '⬆️'] : ['⬅️', '➡️']).forEach(function (f, n) { var b = crear('button', 'bomba-tecla gran', f); b.type = 'button'; b.addEventListener('click', function () { responder(n); }); bt.appendChild(b); });
     var tr = null;
     function nueva() {
-      if (ronda >= total) return fin(bien >= (nv ? total - 1 : total));
+      if (ronda >= total) return fin(bien >= (nv ? total - 1 : total), 'Acertaste ' + bien + ' de ' + total + '. Lee otra vez: SI la luz es 🟢, ENTONCES ⬅️.');
       actual = rnd(tres ? 3 : 2); l.textContent = LUZ[actual]; l.dataset.a = actual; esperando = true; nr.textContent = ronda + 1;
       tr = t(function () { if (esperando) { esperando = false; ronda++; l.textContent = '⚪'; t(nueva, 450); } }, espera);
     }
@@ -113,11 +115,12 @@
     c.querySelector('.op-calavera').addEventListener('click', function () { cerrar(); elegirCalavera(); });
   }
   function elegirPlanta() {
-    var h = H(); h.eleccion = 'planta'; h.bomba = 'descartada'; Almacen.guardar(); if (window.Carros) Carros.actualizar();
+    var h = H(); if (h.bomba !== 'cargada' || sujeta) return;   // otra cosa ya resolvió la bomba h.eleccion = 'planta'; h.bomba = 'descartada'; Almacen.guardar(); if (window.Carros) Carros.actualizar();
+    if (window.Salud && Salud.tierra() < 50) { h.semilla = true; Almacen.guardar(); fx.aviso({ icono: '🌱', titulo: 'La semilla está dormida', texto: 'Necesita un campo cuidado. Cuando la Tierra llegue a 50, despertará.' }); return; }
     finalEpico();
   }
   function elegirCalavera(corta) {
-    var h = H(); h.eleccion = 'calavera'; h.bomba = 'descontrolada'; Almacen.guardar();
+    var h = H(); if (h.bomba !== 'cargada' || sujeta) return; h.eleccion = 'calavera'; h.bomba = 'descontrolada'; Almacen.guardar();
     fx.melo('¡La bomba empezó a parpadear y el carro se escapó! Haz clic en él y llévalo al prado de arriba, lejos de los edificios: explotará en cualquier momento.');
     if (window.Carros) { Carros.actualizar(); Carros.descontrol(true); }
     iniciarCuenta(TIEMPO_BOMBA * (corta > 0 ? corta : 1));
@@ -141,7 +144,7 @@
     if (!activo) return;
     var dt = Math.min(0.1, Math.max(0.001, (now - (bucle.ult || now)) / 1000)); bucle.ult = now;
     var pant = $('#pantalla-algoritmos');
-    if (pant && !pant.hidden) reloj -= dt;                 // solo cuenta cuando se está mirando la ciudad
+    if (pant && !pant.hidden && !document.querySelector('.ret-aviso, .bomba-ov')) reloj -= dt;                 // solo cuenta cuando se está mirando la ciudad
     var p = window.Carros && Carros.posCar();
     if (p && cuenta) { cuenta.style.left = pct(p.x, AN); cuenta.style.top = pct(p.y - 44, AL); cuenta.textContent = reloj < 20 ? '💣 ‼️' : '💣 ⚠️'; cuenta.classList.toggle('urge', reloj < 20); }
     pitido -= dt; if (pitido <= 0 && pant && !pant.hidden) { pitido = periodo(); Sonidos.efecto('moneda', cfg()); }
@@ -165,7 +168,8 @@
     if (!aviso3) { aviso3 = true; fx.melo('☢️ ¡La bomba irradia! Mientras la muevas pesa mucho, la ciudad pierde energía y estrellas, y la mecha corre más rápido.'); }
     if (activo) reloj -= dt * 1.4; else espera += dt * 3;
     tRad -= dt; if (tRad <= 0) { tRad = 0.8; var id = ids[rnd(ids.length)]; if (window.Energia) Energia.dano(id, 4); fx.onda(p.x, p.y, 70, 0.8, '#9dff6a', 2); }
-    tEst -= dt; if (tEst <= 0) { tEst = 4.5; var con = ids.filter(function (i) { return a[i].estrellas > 0; }); if (con.length) { var q = con[rnd(con.length)], e = Carros.EDIF()[q]; a[q].estrellas--; Almacen.guardar(); flota('☢️ −1 ⭐', e.cx, e.cy - e.w * 0.3); Sonidos.efecto('error', cfg()); if (window.Ciudad) Ciudad.actualizar(); if (window.Salud) Salud.actualizar(); } }
+    tEst -= dt; if (tEst <= 0) { tEst = 4.5; var con = ids.filter(function (i) { return a[i].estrellas > (i === 'robots' ? 3 : 0) || (window.Cristal && Cristal.prestada(i)); });   // nunca le quita a Ética las 3★ que hacen falta para desarmarla
+      if (con.length) { var q = con[rnd(con.length)], e = Carros.EDIF()[q]; if (!(window.Cristal && Cristal.quitar(q))) a[q].estrellas--; Almacen.guardar(); flota('☢️ −1 ⭐', e.cx, e.cy - e.w * 0.3); Sonidos.efecto('error', cfg()); if (window.Ciudad) Ciudad.actualizar(); if (window.Salud) Salud.actualizar(); } }
   }
   function flota(t, x, y) { var f = crear('span', 'mas-uno', t); f.style.left = pct(x, AN); f.style.top = pct(y, AL); $('#torreCapa').appendChild(f); setTimeout(function () { f.remove(); }, 1500); }
 
@@ -202,20 +206,20 @@
     });
   }
   // el robot de Ética la tiene: la mecha se detiene mientras la lleva
-  function sujetarBomba() { sujeta = true; activo = false; espera = 0; if (cuenta) cuenta.hidden = true; if (btnD) btnD.hidden = true; haloPrado(false); }
+  function sujetarBomba() { cerrar(); sujeta = true; activo = false; espera = 0; if (cuenta) cuenta.hidden = true; if (btnD) btnD.hidden = true; haloPrado(false); }
   // la desarmó: no explota y lo que aprendió mejora la ciudad
   function desactivadoPorRobot() {
     if (muerta) return; sujetarBomba(); sujeta = false; var h = H(); h.bomba = 'descartada'; h.mejoras = Math.min(60, (h.mejoras || 0) + 12);
     if (window.Carros) { Carros.calmar(); Carros.actualizar(); } Object.keys(Carros.EDIF()).forEach(function (id) { if (window.Energia) Energia.recargar(id, 40); }); if (window.Salud) Salud.subeCielo(8); Almacen.guardar();
     var p = Carros.posCar() || Carros.pad(); fx.onda(p.x, p.y, 260, 1.4, '#7dffb0', 5); fx.estallido(p.x, p.y - 14, '#7dffb0', 60); fx.destello('#bfffd0', 700); Sonidos.efecto('final', cfg()); if (window.Ciudad) Ciudad.actualizar();
-    setTimeout(function () { fx.aviso({ icono: '<img class="foto-etica" alt="" src="assets/ciudad/robot-etica-accion.webp">', titulo: '¡Bomba desarmada!', texto: 'El robot de Ética lo logró gracias a lo que estudiaste. Sus conocimientos mejoraron la ciudad: +40 % de energía en todos los edificios, más Estudio y más Cielo.' }); }, 900);
+    setTimeout(function () { fx.aviso({ icono: '<img class="foto-etica" alt="" src="assets/ciudad/robot-etica-accion.webp">', titulo: '¡Bomba desarmada!', texto: 'Lo logró gracias a lo que estudiaste. Toda la ciudad ganó energía.' }); }, 900);
   }
   function explotar() {
-    if (muerta) return; muerta = true; sujeta = false; activo = false; if (cuenta) cuenta.hidden = true; if (btnD) btnD.hidden = true; haloPrado(false);
+    if (muerta || (H().bomba !== 'cargada' && H().bomba !== 'descontrolada')) return; muerta = true; sujeta = false; activo = false; if (cuenta) cuenta.hidden = true; if (btnD) btnD.hidden = true; haloPrado(false);
     var h = H();
     Carros.estallarBomba(function (x, y) {
       h.bomba = 'explotada'; h.finales.malo = true; h.objetos = true;
-      var tb = window.Mina && Mina.tipo(), dano = danoRadial(x, y, tb ? Mina.TIPOS[tb].radio / RADIO : 1), tocados = dano.destruidos, cerca = dano.tocados; h.errores = 0;
+      var tb = window.Mina && Mina.tipo(), dx0 = x, dy0 = y, dano = danoRadial(x, y, tb ? Mina.TIPOS[tb].radio / RADIO : 1), tocados = dano.destruidos, cerca = dano.tocados; h.errores = 0; if (window.Nunca) Nunca.empezar(x, y, tocados.concat(cerca));
       if (tb === 'antimateria' && window.Energia) Object.keys(Carros.EDIF()).forEach(function (id) { Energia.dano(id, 35); });
       if (tb === 'gravitatoria') Carros.golpear(x, y, 520, 9999);
       if (tb === 'mutagena' && window.Cosecha) Cosecha.dañar(99);
@@ -223,7 +227,7 @@
       Almacen.guardar();
       if (window.Ciudad) Ciudad.actualizar();
       setTimeout(function () {
-        fx.aviso({ icono: '💥', titulo: tocados.length ? 'La explosión destruyó ' + tocados.length + (tocados.length === 1 ? ' edificio' : ' edificios') : (cerca.length ? 'La onda golpeó ' + cerca.length + (cerca.length === 1 ? ' edificio' : ' edificios') : 'Explotó lejos de todo'), texto: (tocados.length ? 'Los edificios destruidos perdieron sus estrellas y su cristal. ' : '') + (cerca.length ? 'Los que estaban cerca perdieron estrellas según la distancia. ' : '') + (!tocados.length && !cerca.length ? 'Dejó un cráter, pero ningún edificio perdió nada. ' : '') + 'Del taller salen robots a reparar la ciudad. Si hay muchos fallos o mucho Éter, pueden perder el control…' });
+        fx.aviso({ icono: '💥', titulo: tocados.length ? 'La explosión destruyó ' + tocados.length + (tocados.length === 1 ? ' edificio' : ' edificios') : (cerca.length ? 'La onda golpeó ' + cerca.length + (cerca.length === 1 ? ' edificio' : ' edificios') : 'Explotó lejos de todo'), texto: (tocados.length || cerca.length ? 'Se apagaron estrellas del mapa, pero lo que aprendiste no se pierde. ' : 'Ningún edificio perdió nada. ') + 'Salen robots a reparar. Ayúdalos: juega, siembra o reparte fruta.' });
         if (window.Apoc) Apoc.iniciar();
       }, 6500);   // antes deja ver cómo quedó el paisaje
     });
@@ -244,11 +248,12 @@
   var espera = 0, tMapa = 0;
   function cadaSegundo() {
     var pa = $('#pantalla-algoritmos'); if (!pa || pa.hidden) return; var h = H();
+    if (h.semilla && !document.querySelector('.ret-aviso, .bomba-ov') && !(h.apoc && h.apoc.fase) && !h.corrupcion && window.Salud && Salud.tierra() >= 50) { h.semilla = false; finalEpico(); return; }
     if (h.mapaBomba && !(h.apoc && h.apoc.fase)) { curarMapa(1 / 480); if (++tMapa % 10 === 0) Almacen.guardar(); }
     if (h.bomba !== 'cargada' || !(window.Mina && Mina.tipo())) { espera = 0; return; }
     if (document.querySelector('.bomba-ov, .ret-aviso') || (h.corrupcion)) return;
     if (sujeta) return; if (++espera < 90) return;
-    if (Math.random() < riesgo() / 60) despertarBomba();
+    if (Math.random() < riesgo() / 60 || espera > 240) despertarBomba();
   }
   function riesgo() { var prom = window.Salud ? Salud.estrellas() / 6 : 0; return Math.max(0.03, 0.25 - 0.04 * prom); }
   function enPrado() { var p = Carros.posCar(); return !!p && Zonas.enAlguna(Zonas.get('pradoSeguro'), p.x, p.y); }
@@ -282,7 +287,7 @@
     setTimeout(function () {
       titulo.remove();
       var c = abrir(); c.classList.add('fin-bueno');
-      c.innerHTML = '<h1>🌟 ¡Final bueno! 🌟</h1><p>Convertiste la bomba en semilla. Los cristales se rompieron y la ciudad siguió encendida: nunca los necesitó. Era una costumbre que todos repetían sin preguntar. Lo que la sostiene es lo que aprendiste: pensar paso a paso resolvió hasta el problema más peligroso.</p><p>' + (window.Pistas ? Pistas.cierre() : '') + '</p><div class="bomba-pie"><button type="button" class="bomba-prim" data-x="seguir">Seguir explorando</button><button type="button" class="bomba-sec" data-x="menu">Volver al menú</button></div>';
+      c.innerHTML = '<h1>🌟 ¡Final bueno! 🌟</h1><p>Convertiste la bomba en semilla. Los cristales se rompieron y la ciudad siguió encendida: nunca los necesitó. Muchos lo creían de buena fe. Tú preguntaste, observaste y comprobaste.</p><p>' + (window.Pistas ? Pistas.cierre() : '') + '</p><div class="bomba-pie"><button type="button" class="bomba-prim" data-x="seguir">Seguir explorando</button><button type="button" class="bomba-sec" data-x="menu">Volver al menú</button></div>';
       c.querySelector('[data-x=seguir]').addEventListener('click', cerrar);
       c.querySelector('[data-x=menu]').addEventListener('click', function () { cerrar(); var b = $('#algoCasa') || $('.algo-botones button'); if (b) b.click(); });
     }, 13200);
@@ -304,6 +309,8 @@
     },
     mapa: ponerMapa, sujetar: sujetarBomba, desarmada: desactivadoPorRobot, danoRadial: danoRadial,
     explotar: function () { muerta = false; explotar(); },
+    // un final bueno apaga cualquier bomba que siga en la ciudad
+    apagar: function () { var h = H(); if (h.bomba !== 'cargada' && h.bomba !== 'descontrolada') return; sujetarBomba(); sujeta = false; h.bomba = 'descartada'; Almacen.guardar(); if (window.Carros) { Carros.calmar(); Carros.actualizar(); } },
     panel: panel, cerrar: cerrar, calavera: function () { elegirCalavera(); }
   };
 })();

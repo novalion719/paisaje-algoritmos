@@ -65,6 +65,7 @@
   // Si la voz elegida no arranca (por ejemplo una voz online sin internet), reintenta
   // con la voz por defecto del navegador para que Melo nunca se quede mudo.
   var hablaId = 0;
+  window.Hablar = function (t, f) { hablar(t, f); };
   function hablar(texto, forzar, estilo) {
     if (!forzar && !cfg().leer) return;
     if (estilo === 'melo' && window.VOCES_MELO && window.VOCES_MELO[texto]) {
@@ -156,15 +157,13 @@
     var demos = document.querySelectorAll('[data-demo]');
     for (var j = 0; j < demos.length; j++) {
       demos[j].addEventListener('click', function (e) {
-        Almacen.demo(e.target.getAttribute('data-demo'));
+        var dm = e.target.getAttribute('data-demo'); Almacen.demo(dm); if (dm === 'ninguno') { location.reload(); return; }
         refrescar();
         aviso('Estado de demostración aplicado.');
       });
     }
     $('#btnReiniciar').addEventListener('click', function () {
-      Almacen.reiniciarProgreso();
-      refrescar();
-      aviso('Progreso reiniciado.');
+      Almacen.reiniciarProgreso(); location.reload();   // se recarga para que nada de lo que estaba en marcha siga en la partida nueva
     });
 
     $('#btnAjustes').addEventListener('click', function () { cargarAjustesEnFormulario(); $('#dlgAjustes').showModal(); });
@@ -232,10 +231,11 @@
     var b = $('#burbujaAlgo');
     b.textContent = texto; b.hidden = false;
     clearTimeout(temporizadorAlgo);
-    temporizadorAlgo = setTimeout(function () { b.hidden = true; }, 5000);
+    temporizadorAlgo = setTimeout(function () { b.hidden = true; }, Math.max(4500, texto.split(' ').length * 420));   // tiempo según lo largo del texto
     hablar(texto, true, 'melo');
   }
   function consejoAlgo() {
+    if (!Ciudad.creada()) return Salud.objetivo().replace(/^[^ ]+ /, '');
     var faltan = Almacen.IDS_OBLIGATORIAS.length - Almacen.obligatoriasHechas();
     return faltan > 0 ? 'Entra al edificio que quieras. Te faltan ' + faltan + ' de cartel verde.' : '¡Muy bien! La plaza se iluminó. Sigue explorando.';
   }
@@ -369,7 +369,7 @@
       if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(function () {});
     });
     $('#meloAlgo').addEventListener('click', function () { meloAlgo(consejoAlgo()); });
-    $('#algoAyuda').addEventListener('click', function () { meloAlgo('Cada edificio es un juego. Verde: necesarios. Azul y amarillo: extra. Hay secretos en el paisaje: mira el cielo, las calles y el mercado. ' + consejoAlgo()); });
+    $('#algoAyuda').addEventListener('click', function () { meloAlgo((Ciudad.creada() ? 'Cada edificio es un juego. Verde: necesarios. Azul y amarillo: extra. ' : '') + consejoAlgo()); });
     $('#algoCasa').addEventListener('click', function () { mostrar('inicio'); });
     $('#algoAjustes').addEventListener('click', function () { $('#btnAjustes').click(); });
     Ciudad.iniciar({ abrir: abrirActividad, melo: meloAlgo });
@@ -379,7 +379,7 @@
     Obreros.iniciar(); Carros.iniciar({ melo: meloAlgo }); Etica.iniciar(); Bomba.iniciar(); Apoc.preparar(); Mina.iniciar(); Observatorio.iniciar(); Salud.iniciar(); Energia.iniciar(); Seres.iniciar(); Editor.iniciar(); Eventos.iniciar();
     try { if (sessionStorage.getItem('reabrirCiudad')) { sessionStorage.removeItem('reabrirCiudad'); setTimeout(function () { var b = document.querySelector('#est-1'); if (b) b.click(); }, 500); } } catch (e) { /* sin guardado */ }
     Torre.iniciar({ melo: meloAlgo });
-    Explosion.iniciar();
+    Explosion.iniciar(); Cristal.iniciar(); Nunca.iniciar(); Tutorial.iniciar(); Pagina.pintar();
     Aves.iniciar();
     Escenarios.iniciar();
     document.body.classList.add('modo-menu');

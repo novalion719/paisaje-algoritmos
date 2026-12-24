@@ -28,7 +28,7 @@
       taller: { dentro: [], rep: [] },   // carros averiados dentro del taller / ya reparados
       entregas: {}, cajasTorre: 0, abundancia: false,   // cajas de fruta repartidas por el carro de frutas
       pruebas: { rojo: 0, azul: 0, amarillo: 0 }, errores: 0, etica: null, cartel: null, eleccion: null,   // desactivar la bomba y qué se eligió
-      destruidos: [], apoc: null, estrellasCaidas: 0, plantas: [], entregasT: {}, torreT: [], cieloVal: 50, observatorio: 0, fallos: 0, combos: {}, energia: {}, mina: { torre: 0, carga: 0, sacados: 0, avisos: 0, agotada: false, tipo: null }, mapaBomba: null                // edificios destruidos, fase del apocalipsis…
+      destruidos: [], apoc: null, estrellasCaidas: 0, plantas: [], entregasT: {}, torreT: [], cieloVal: 50, observatorio: 0, fallos: 0, combos: {}, energia: {}, prestadas: {}, grietas: 0, pagina: false, escudo: 0, nunca: null, semilla: false, tMapa: 0, mina: { torre: 0, carga: 0, sacados: 0, avisos: 0, agotada: false, tipo: null }, mapaBomba: null                // edificios destruidos, fase del apocalipsis…
     };
   }
 
@@ -104,7 +104,10 @@
         if (h.combos && typeof h.combos === 'object') hb.combos = { desact: !!h.combos.desact, festival: !!h.combos.festival, pagina: !!h.combos.pagina };
         if (h.mina && typeof h.mina === 'object') { ['torre', 'carga', 'sacados', 'avisos'].forEach(function (k) { hb.mina[k] = Math.max(0, Math.min(k === 'sacados' ? 999 : 3, h.mina[k] | 0)); }); hb.mina.agotada = !!h.mina.agotada; hb.mina.tipo = ['atomica', 'antimateria', 'gravitatoria', 'mutagena'].indexOf(h.mina.tipo) >= 0 ? h.mina.tipo : null; }
         else if (hb.energizados.length || hb.bomba !== 'no' || IDS_TODAS.some(function (id) { return base.actividades[id].estrellas > 0; })) hb.mina.torre = 1;   // partidas guardadas antes de que existiera la mina: la torre ya estaba encendida
-        hb.mina.torre = Math.min(1, hb.mina.torre); hb.creados = !!h.creados || hb.mina.torre > 0 || hb.torreRota || hb.energizados.length > 0 || hb.bomba !== 'no' || IDS_TODAS.some(function (id) { return base.actividades[id].intentos > 0 || base.actividades[id].hecha; });
+        hb.creados = !!h.creados || hb.mina.torre > 2 || hb.torreRota || hb.energizados.length > 0 || hb.bomba !== 'no' || IDS_TODAS.some(function (id) { return base.actividades[id].intentos > 0 || base.actividades[id].hecha; });
+        if (h.prestadas && typeof h.prestadas === 'object') IDS_TODAS.forEach(function (id) { if (h.prestadas[id]) hb.prestadas[id] = true; });
+        ['grietas', 'escudo', 'tMapa'].forEach(function (k) { if (typeof h[k] === 'number') hb[k] = h[k]; }); hb.pagina = !!h.pagina; hb.semilla = !!h.semilla; hb.pidio = !!h.pidio;
+        if (h.nunca && Array.isArray(h.nunca.dan)) hb.nunca = h.nunca;
         if (h.mapaBomba && typeof h.mapaBomba.v === 'number' && typeof h.mapaBomba.t === 'string') hb.mapaBomba = { t: h.mapaBomba.t, v: Math.max(0, Math.min(1, h.mapaBomba.v)) };
         if (h.energia && typeof h.energia === 'object') { hb.energia = {}; Object.keys(h.energia).forEach(function (k) { if (IDS_TODAS.indexOf(k) >= 0 && typeof h.energia[k] === 'number') hb.energia[k] = Math.max(0, Math.min(100, h.energia[k])); }); }
         ['cieloVal', 'observatorio', 'fallos', 'mejoras'].forEach(function (k) { if (typeof h[k] === 'number') hb[k] = h[k]; });
@@ -146,7 +149,8 @@
     a.intentos += 1;
     if (resultado && resultado.aprobado) a.hecha = true;
     var est = Math.max(0, Math.min(MAX_ESTRELLAS, (resultado && resultado.estrellas) | 0));
-    a.estrellas = Math.max(a.estrellas, est);
+    // el mejor resultado de cada actividad nunca se borra: si el edificio perdió estrellas, aprobar otra vez las devuelve
+    a.mejor = Math.max(a.mejor || 0, a.estrellas, est); a.estrellas = resultado && resultado.aprobado ? a.mejor : Math.max(a.estrellas, est);
     guardar();
   }
 

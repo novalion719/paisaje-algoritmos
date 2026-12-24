@@ -61,20 +61,19 @@
   }
 
   /* ---------- las plazas empiezan vacías ----------
-     El primer cristal en la torre hace aparecer los seis edificios, uno por uno (h.creados). */
-  var naciendo = {};
-  function creada() { return !!Almacen.estado.historia.creados || !!window.__sinMina; }
-  function crear(alTerminar) {
-    var h = Almacen.estado.historia; if (h.creados) { if (alTerminar) alTerminar(); return; }
-    h.creados = true; Almacen.guardar(); var fx = Retos.fx, orden = ['piano', 'robot', 'libro', 'robots', 'receta', 'arbol'], P = Torre.puntos();
-    orden.forEach(function (id) { naciendo[id] = 1; }); actualizar(); if (window.Carros) Carros.actualizar();
-    orden.forEach(function (id, k) {
-      setTimeout(function () {
-        var s = SITIOS[id], y = s.cy + 0.15 * s.w; fx.rayoGrueso(P.cx, P.cy + 20, s.cx, y, '#9fe8ff'); fx.onda(s.cx, y, s.w * 0.9, 1.1, '#7ff5ff', 4); fx.estallido(s.cx, y - 20, '#bfe9ff', 46); Sonidos.edificio(id, false, Almacen.estado.config);
-        delete naciendo[id]; var el = document.querySelector('#escena [data-id="' + id + '"]'); if (el) { el.disabled = false; el.classList.remove('por-nacer'); el.classList.add('nace'); setTimeout(function () { el.classList.remove('nace'); }, 1700); }
-        if (k === orden.length - 1) { document.querySelector('#ciudad').classList.remove('plazas'); if (window.Carros) Carros.actualizar(); if (alTerminar) setTimeout(alTerminar, 1600); }
-      }, 500 + k * 750);
-    });
+     Cada uno de los 3 cristales del comienzo hace aparecer 2 edificios (h.creados = están los seis). */
+  var naciendo = {}, ORDEN = ['piano', 'robot', 'receta', 'libro', 'robots', 'arbol'];
+  // sin id: ¿están todos?; con id: ¿ya apareció ese edificio? (cada cristal del comienzo trae 2)
+  function creada(id) { var h = Almacen.estado.historia; if (h.creados || window.__sinMina) return id ? !naciendo[id] : true; return id ? !naciendo[id] && ORDEN.indexOf(id) < ((h.mina || {}).torre || 0) * 2 : false; }
+  function nacer(id) {
+    var s = SITIOS[id], y = s.cy + 0.15 * s.w, P = Torre.puntos(), fx = Retos.fx; fx.rayoGrueso(P.cx, P.cy + 20, s.cx, y, '#9fe8ff'); fx.onda(s.cx, y, s.w * 0.9, 1.1, '#7ff5ff', 4); fx.estallido(s.cx, y - 20, '#bfe9ff', 46); Sonidos.edificio(id, false, Almacen.estado.config);
+    delete naciendo[id]; var el = document.querySelector('#escena [data-id="' + id + '"]'); if (el) { el.disabled = false; el.classList.remove('por-nacer'); el.classList.add('nace'); setTimeout(function () { el.classList.remove('nace'); }, 1700); }
+  }
+  function crearPar(k, ms) { [0, 1].forEach(function (q) { var id = ORDEN[k * 2 + q]; if (!id) return; naciendo[id] = 1; setTimeout(function () { nacer(id); }, ms + q * 650); }); actualizar(); }
+  function crear(desde, alTerminar) {
+    var h = Almacen.estado.historia; if (typeof desde === 'function') { alTerminar = desde; desde = 0; } desde = desde || 0; if (h.creados) { if (alTerminar) alTerminar(); return; }
+    h.creados = true; Almacen.guardar(); for (var k = desde; k < 3; k++) crearPar(k, 400 + (k - desde) * 1500); if (window.Carros) Carros.actualizar();
+    setTimeout(function () { actualizar(); if (window.Carros) Carros.actualizar(); if (alTerminar) setTimeout(alTerminar, 1300); }, 400 + (3 - desde) * 1500);
   }
 
   // Ajusta luces, edificios, núcleo y sorpresas al progreso actual
@@ -90,10 +89,13 @@
     var clases = { minimo: minimo, aurora: hechas.length >= 4, completa: hechas.length >= 6, amanecer: !!(est.historia.finales.bueno || est.historia.observatorio >= 4),
       'ret-siembra': est.retos.siembra, 'ret-cielo-hecho': est.retos.cielo };
     Object.keys(clases).forEach(function (k) { ciudad.classList.toggle(k, !!clases[k]); });
-    var zonas = [[672, 395, minimo ? 390 : 175, minimo ? 230 : 110]].concat(hechas.map(function (id) { return SITIOS[id].luz; }));
+    var conLuz = Almacen.IDS_TODAS.filter(function (id) { return est.actividades[id].estrellas > 0 || (window.Cristal && Cristal.prestada(id)); }), viva = clases.amanecer;
+    var zonas = [[672, 395, conLuz.length >= 3 ? 390 : 175, conLuz.length >= 3 ? 230 : 110]].concat(conLuz.map(function (id) { return SITIOS[id].luz; }));
     var luz = $('#ciuLuz');
-    var mascara = (hechas.length >= 6 || Almacen.retosHechos() >= 3) ? 'none' : zonas.map(mancha).join(',');
+    var mascara = viva ? 'none' : zonas.map(mancha).join(',');
     luz.style.maskImage = mascara; luz.style.webkitMaskImage = mascara;
+    // de 0 a 30 estrellas la noche se va aclarando, pero nunca amanece sola
+    var suma = Almacen.IDS_TODAS.reduce(function (s, id) { return s + est.actividades[id].estrellas + (window.Cristal && Cristal.prestada(id) ? 1 : 0); }, 0); ciudad.style.setProperty('--noche', (0.56 - 0.24 * suma / 30).toFixed(3));
     var nucleo = $('#nucleo');
     colocar(nucleo, 672, 398, 232);
     // la torre se repara a medida que se completan actividades: 1 ruinas, 2 muy dañada, 3 casi reparada, 4 esplendorosa
@@ -104,13 +106,13 @@
     nucleo.classList.toggle('despierto', !!est.secreto);
     ciudad.classList.toggle('fiesta', !!hi.finales.bueno);
     ciudad.classList.toggle('plazas', !creada() || Object.keys(naciendo).length > 0);
-    Array.prototype.forEach.call(document.querySelectorAll('#escena .ficha'), function (el) { var nid = el.getAttribute('data-id'), oculto = !creada() || !!naciendo[nid]; el.classList.toggle('por-nacer', oculto); el.disabled = oculto; el.classList.toggle('destruido', (hi.destruidos || []).indexOf(el.getAttribute('data-id')) >= 0); });
+    Array.prototype.forEach.call(document.querySelectorAll('#escena .ficha'), function (el) { var nid = el.getAttribute('data-id'), oculto = !creada(nid); el.classList.toggle('por-nacer', oculto); el.disabled = oculto; el.classList.toggle('destruido', (hi.destruidos || []).indexOf(el.getAttribute('data-id')) >= 0); });
     nucleo.setAttribute('aria-label', est.secreto ? 'El núcleo está despierto: entra al juego secreto' : 'Una torre dañada que se va reparando');
     if (est.secreto || !condicionSecreto()) $('#nodo').hidden = true;
     // Intensidad por defecto de cada edificio según sus estrellas (5 estrellas = máximo)
     Particulas.configurar(Array.prototype.map.call(document.querySelectorAll('#escena .ficha'), function (el) {
       var d = est.actividades[el.getAttribute('data-id')];
-      return { id: el.getAttribute('data-id'), el: el, base: d.hecha ? Math.min(1, d.estrellas / 3) : 0, color: NEON[tipoDe(el)] };
+      return { id: el.getAttribute('data-id'), el: el, base: Math.min(1, ((d.hecha ? d.estrellas : 0) + (window.Cristal && Cristal.prestada(el.getAttribute('data-id')) ? 1 : 0)) / 3), color: NEON[tipoDe(el)] };
     }), animar());
   }
 
@@ -136,8 +138,8 @@
      una transición de ensueño abre el juego. Las demás veces entra directo. */
   function marcar(id) { var v = Almacen.estado.vistas; if (!v[id]) { v[id] = true; Almacen.guardar(); } }
   function entrar(id) {
-    if (cineActiva || !creada() || naciendo[id]) return;
-    if ((Almacen.estado.historia.destruidos || []).indexOf(id) >= 0) { app.melo('Este edificio quedó destruido: perdió sus estrellas y su cristal. Los robots reparadores pueden levantarlo' + (window.Mina && !Mina.M().agotada ? ', o puedes traerle un cristal de la mina.' : '.')); Sonidos.efecto('error', Almacen.estado.config); return; }
+    if (cineActiva || !creada(id)) return;
+    if ((Almacen.estado.historia.destruidos || []).indexOf(id) >= 0) { app.melo('Este edificio quedó destruido: los robots reparadores lo van a levantar' + '.'); Sonidos.efecto('error', Almacen.estado.config); return; }
     if (Almacen.estado.vistas[id] || !animar() || window.__rapido) {
       marcar(id); Sonidos.edificio(id, false, Almacen.estado.config); app.abrir(id); return;
     }
@@ -226,5 +228,5 @@
     }
   }
 
-  window.Ciudad = { iniciar: iniciar, actualizar: actualizar, centrar: centrar, creada: creada, crear: crear, asomar: asomar, entrar: entrar };
+  window.Ciudad = { iniciar: iniciar, actualizar: actualizar, centrar: centrar, creada: creada, crear: crear, crearPar: crearPar, asomar: asomar, entrar: entrar };
 })();

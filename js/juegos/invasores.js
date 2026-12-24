@@ -165,7 +165,8 @@
           tDisp -= dt; if (teclas.disp && tDisp <= 0) { balas.push({ x: cañon.x, y: Hh - 50 }); tDisp = 0.42; C.sonidoOk(ctx.config); }
           if (invulnerable > 0) invulnerable -= dt;
           var vivos = aliens.filter(function (a) { return a.vivo; });
-          if (!vivos.length) { nivel++; puntos += 50; M.cuenta('💎 ' + puntos); M.mascota('feliz', '¡Ola superada! Nivel ' + nivel, 2000); nuevaOla(); return; }
+          if (!vivos.length) { nivel++; Almacen.estado.historia.escudo = 3; Almacen.guardar();   // premio: un escudo contra 3 meteoros en la ciudad
+            puntos += 50; M.cuenta('💎 ' + puntos); M.mascota('feliz', '¡Ola superada! Nivel ' + nivel, 2000); nuevaOla(); return; }
           var vel = (26 + nivel * 9 + (32 - vivos.length) * 2.4) * dir, borde = false;
           vivos.forEach(function (a) { a.x += vel * dt; if (a.x > W - 26 || a.x < 26) borde = true; });
           if (borde) { dir = -dir; vivos.forEach(function (a) { a.y += 16; a.x += dir * 3; }); }

@@ -186,11 +186,18 @@
   }
   function temblor(ms) { ciudad.classList.add('tiembla'); setTimeout(function () { ciudad.classList.remove('tiembla'); }, ms || 800); }
   // Ventana de notificación de un descubrimiento
-  function aviso(v) {
+  // un aviso a la vez: los demás esperan su turno (y a que se cierren los paneles)
+  var enCola = [], reloj = null;
+  function aviso(v) { enCola.push(v); turno(); }
+  function turno() {
+    if (!enCola.length) return; if (document.querySelector('.ret-aviso, .bomba-ov, .apoc-fin')) { if (!reloj) reloj = setTimeout(function () { reloj = null; turno(); }, 350); return; }
+    mostrarAviso(enCola.shift()); if (enCola.length) turno();
+  }
+  function mostrarAviso(v) {
     var d = document.createElement('div');
     d.className = 'ret-aviso'; d.setAttribute('role', 'alertdialog'); d.setAttribute('aria-label', v.titulo);
-    d.innerHTML = '<div class="caja"><div class="ico">' + v.icono + '</div><h3>' + v.titulo + '</h3><p>' + v.texto + '</p><button type="button" class="btn principal">Continuar</button></div>';
-    document.body.appendChild(d);
+    d.innerHTML = '<div class="caja"><div class="ico">' + v.icono + '</div><h3>' + v.titulo + '</h3><p>' + v.texto + '</p><button type="button" class="btn principal">Continuar</button><button type="button" class="av-leer" aria-label="Leer en voz alta">🔊</button></div>';
+    document.body.appendChild(d); d.querySelector('.av-leer').addEventListener('click', function () { if (window.Hablar) Hablar(v.titulo + '. ' + v.texto, true); }); if (window.Hablar) Hablar(v.titulo + '. ' + v.texto, false);
     var b = d.querySelector('button');
     function cerrar() { d.classList.add('sale'); setTimeout(function () { d.remove(); }, 350); document.removeEventListener('keydown', tecla); }
     function tecla(e) { if (e.key === 'Escape' || e.key === 'Enter') cerrar(); }

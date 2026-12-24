@@ -60,7 +60,7 @@
     Bomba.sujetar(); fx.onda(R.x, R.y, 60, 0.6, '#7dffb0', 3); Sonidos.efecto('carga', cfg()); fx.melo('¡La tiene! Se la lleva a la parte de arriba del mapa, lejos de todos.');
     R.est = 'remolca'; Carros.remolcar(92, function () { R.est = 'quieto'; var c = Carros.posCar(); if (!c) { volver(); return; } fx.melo('Empieza a desarmarla… Todo lo que estudiaste está en juego (' + Math.round(prob() * 100) + ' %).'); trabajar(window.__obraSeg ? 1 : 8, c.x, c.y, resultado); });
   }
-  function resultado() { if (Math.random() < (window.__eticaProb === undefined ? prob() : window.__eticaProb)) { Bomba.desarmada(); setTimeout(volver, 900); } else { var x = R; fx.melo('No lo logró…'); Bomba.explotar(); if (x) destruir(); } }
+  function resultado() { var bb = H().bomba; if (bb !== 'cargada' && bb !== 'descontrolada') { volver(); return; } if (Math.random() < (window.__eticaProb === undefined ? prob() : window.__eticaProb)) { Bomba.desarmada(); setTimeout(volver, 900); } else { var x = R; fx.melo('No lo logró…'); Bomba.explotar(); if (x) destruir(); } }
 
   /* ---------- B) las bombas de los robots corruptos ---------- */
   function patrullar(M) { construir(function () { fx.melo('¡Sale el robot de Ética! Va por las bombas, una por una.'); cap = 100; R.M = M; R.est = 'elige'; }); }
