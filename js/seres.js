@@ -64,7 +64,7 @@
   function frameDrones(now) {
     requestAnimationFrame(frameDrones); var dt = Math.min(0.1, (now - ultF) / 1000 || 0); ultF = now; if (faroles.length) { var pf = document.querySelector('#pantalla-algoritmos'); if (pf && !pf.hidden) moverFaroles(dt); }
     if (!drones.lista || !drones.lista.length || !ronda) return;
-    var pa = document.querySelector('#pantalla-algoritmos'); if (!pa || pa.hidden) return;
+    var pa = document.querySelector('#pantalla-algoritmos'); if (!pa || pa.hidden || (window.Mundo && Mundo.muerto())) return;
     drones.lista.forEach(function (el) {
       var d = el.__dron, s = d.s0 + (now - d.t0) / 1000 * VEL_DRON, p = puntoRonda(s), q = puntoRonda(s + 16); d.gx = p[0]; d.gy = p[1];
       var an = ((Math.atan2(-(q[1] - p[1]) / 0.766, q[0] - p[0]) * 180 / Math.PI) + 360) % 360, fr = Math.round(an / 7.5) % 48; if (d.fr !== fr) { d.fr = fr; el.lastChild.style.backgroundPosition = (fr / 47 * 100) + '% 0'; }
@@ -96,7 +96,7 @@
     })(t0);
   }
   function tick() {
-    var pa = document.querySelector('#pantalla-algoritmos'); if (!pa || pa.hidden || !capa) return;
+    var pa = document.querySelector('#pantalla-algoritmos'); if (!pa || pa.hidden || !capa || (window.Mundo && Mundo.muerto())) return;
     var anim = Almacen.estado.config.animaciones !== false; if (!anim) { capa.hidden = true; return; } capa.hidden = false; capa.style.setProperty('--mw', capa.clientWidth + 'px');
     var k = window.Rend ? Rend.k : 1;
     Object.keys(DEF).forEach(function (id) {

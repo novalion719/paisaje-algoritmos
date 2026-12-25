@@ -14,7 +14,7 @@
   function crear(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; }
 
   function puedeCaer() {
-    var h = H(); return (h.estrellasCaidas || 0) < MAXIMO && !activa && !h.corrupcion && !(h.apoc && h.apoc.fase) && h.bomba !== 'descontrolada' && !document.querySelector('.bomba-ov, .ret-aviso, .apoc-fin');
+    var h = H(); if (window.Mundo && Mundo.muerto()) return false; return (h.estrellasCaidas || 0) < MAXIMO && !activa && !h.corrupcion && !(h.apoc && h.apoc.fase) && h.bomba !== 'descontrolada' && !document.querySelector('.bomba-ov, .ret-aviso, .apoc-fin');
   }
   function lanzar() {
     if (!puedeCaer()) return false;

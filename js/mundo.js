@@ -22,7 +22,7 @@
       var r = ruido[i % 3], d = mx.createImageData(MW, MH), o = d.data, t = f * 1.24 - 0.12; for (var k = 0, q = 3; k < r.length; k++, q += 4) { var u = (t - r[k]) / 0.12 + 0.5; u = u < 0 ? 0 : (u > 1 ? 1 : u); o[q] = 255 * u * u * (3 - 2 * u); } mx.putImageData(d, 0, 0);
       tx.globalCompositeOperation = 'source-over'; tx.clearRect(0, 0, AN, AL); tx.drawImage(b, 0, 0, AN, AL); tx.globalCompositeOperation = 'destination-in'; tx.drawImage(mk, 0, 0, AN, AL); cx.drawImage(tmp, 0, 0);
     }
-    var c = document.querySelector('#ciudad'); c.classList.toggle('mundo-lleno', nivel >= 1); cv.hidden = nivel <= 0;
+    var c = document.querySelector('#ciudad'); c.classList.toggle('mundo-lleno', nivel >= 1); if (nivel >= 1) c.classList.remove('tiembla'); cv.hidden = nivel <= 0;
   }
   function bucle(now) {
     if (!vivo) return; var dt = Math.min(0.1, (now - ult) / 1000); ult = now;
@@ -31,8 +31,13 @@
     requestAnimationFrame(bucle);
   }
   // lleva el paisaje hasta el nivel n en «seg» segundos por paisaje
-  function ir(n, seg, alTerminar) { preparar(); meta = Math.max(0, Math.min(N, n)); vel = 1 / (window.__mundoSeg || seg || SEG); fin = alTerminar || fin; if (!vivo) { vivo = true; ult = performance.now(); requestAnimationFrame(bucle); } }
+  function ir(n, seg, alTerminar) { if (n > nivel && !muerto() && window.Coherencia) Coherencia.alMorir(); preparar(); meta = Math.max(0, Math.min(N, n)); vel = 1 / (window.__mundoSeg || seg || SEG); fin = alTerminar || fin; if (!vivo) { vivo = true; ult = performance.now(); requestAnimationFrame(bucle); } }
+  // el mundo está destruido (o destruyéndose): nada más debe seguir pasando
+  function muerto() { var a = Almacen.estado.historia.apoc; return meta > 0 || nivel > 0 || !!(a && a.fase === 'fin'); }
   window.Mundo = {
+    muerto: muerto,
+    // ya no se ve la ciudad: los efectos sueltos no se dibujan (menos los del riego que devuelve la vida)
+    mudo: function () { return muerto() && (nivel >= 1 || !vivo) && !(window.Apoc && Apoc.fase() === 'reconstruye'); },
     ir: ir, destruir: function (f) { ir(N, SEG, f); }, nivel: function () { return nivel; }, enCurso: function () { return vivo; },
     olvidar: function () { fin = null; },
     fijar: function (n) { if (!cv && n <= 0) return; preparar(); vivo = false; nivel = meta = n; dibujar(); imgs.forEach(function (im) { if (!im.complete) im.addEventListener('load', dibujar); }); }

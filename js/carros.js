@@ -830,6 +830,7 @@
     var pant = $('#pantalla-algoritmos');
     if (!pant || pant.hidden) { activo = false; return; }
     var dt = Math.min(0.05, Math.max(0.001, (t - ultimo) / 1000)); ultimo = t;
+    if (window.Mundo && Mundo.muerto()) { if (window.Apoc) Apoc.paso(dt); requestAnimationFrame(bucle); return; }   // en el desierto no hay tráfico: solo sigue la historia
     paso(dt);
     actualizarCapas();
     requestAnimationFrame(bucle);

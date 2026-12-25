@@ -390,7 +390,7 @@
     $('#btnSeguir').addEventListener('click', function () { $('#dlgListo').close(); });
 
     refrescar();
-    Flujo.iniciar();
+    Coherencia.blindar(); Flujo.iniciar();
   }
 
   iniciar();

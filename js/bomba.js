@@ -245,7 +245,7 @@
      Si la dejaron en el prado de arriba estalla allí, lejos de todo; si no, la vagoneta se descontrola. */
   var espera = 0, tMapa = 0;
   function cadaSegundo() {
-    var pa = $('#pantalla-algoritmos'); if (!pa || pa.hidden) return; var h = H();
+    var pa = $('#pantalla-algoritmos'); if (!pa || pa.hidden || (window.Mundo && Mundo.muerto())) return; var h = H();
     if (h.semilla && !document.querySelector('.ret-aviso, .bomba-ov') && !(h.apoc && h.apoc.fase) && !h.corrupcion && window.Salud && Salud.tierra() >= 50) { h.semilla = false; finalEpico(); return; }
     if (h.mapaBomba && !(h.apoc && h.apoc.fase)) { curarMapa(1 / 480); if (++tMapa % 10 === 0) Almacen.guardar(); }
     if (h.bomba !== 'cargada' || !(window.Mina && Mina.tipo())) { espera = 0; return; }

@@ -131,7 +131,7 @@
       badge = document.createElement('button'); badge.type = 'button'; badge.className = 'mina-boton'; var bz = Zonas.get('minaBoton'), bo = boca(); badge.style.left = pct(bz.x, AN); badge.style.top = pct(bz.y, AL); badge.addEventListener('click', extraer); $('#retosCapa').appendChild(badge);
       var ult = performance.now(), chispa = 0;
       setInterval(function () {
-        var n = performance.now(), dt = Math.min(0.5, (n - ult) / 1000); ult = n; var pa = $('#pantalla-algoritmos'); if (!pa || pa.hidden) return;
+        var n = performance.now(), dt = Math.min(0.5, (n - ult) / 1000); ult = n; var pa = $('#pantalla-algoritmos'); if (!pa || pa.hidden || (window.Mundo && Mundo.muerto())) return;
         if (ocupada > 0) {
           ocupada -= dt; el.style.setProperty('--p', Math.min(1, 1 - ocupada / SEG).toFixed(2)); chispa -= dt;
           if (chispa <= 0) { chispa = 0.28; fx.estallido(bo.x + (Math.random() - 0.5) * 40, bo.y + (Math.random() - 0.5) * 26, Math.random() < 0.5 ? '#7ff5ff' : '#ffd27a', 7); Sonidos.efecto('chispa', cfg()); }

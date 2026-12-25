@@ -169,8 +169,8 @@
       ciudad = $('#ciudad'); cv = document.createElement('canvas'); cv.id = 'hongoCanvas'; cv.setAttribute('aria-hidden', 'true'); ciudad.appendChild(cv); cx = cv.getContext('2d'); medir();
       if (window.ResizeObserver) new ResizeObserver(medir).observe(cv); else window.addEventListener('resize', medir);
     },
-    hongo: function (x, y, k) { if (!cv) return; if (cfg().animaciones === false) return; lanzarHongo(x, y, k); },
-    vidrio: function (px, py) { if (cfg().animaciones === false) return; lanzarVidrio(px, py); },
+    hongo: function (x, y, k) { if (!cv || (window.Mundo && Mundo.mudo())) return; if (cfg().animaciones === false) return; lanzarHongo(x, y, k); },
+    vidrio: function (px, py) { if (window.Mundo && Mundo.mudo()) return; if (cfg().animaciones === false) return; lanzarVidrio(px, py); },
     activo: function () { return { hongo: activo, vidrio: vact, particulas: parts.length }; }
   };
 })();

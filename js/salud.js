@@ -67,6 +67,7 @@
     },
     // halo: marca el siguiente edificio al que llevar el cristal (solo mientras se aprende: hasta 2 edificios energizados)
     halo: function () {
+      if (window.Mundo && Mundo.muerto()) { if (haloEl) haloEl.hidden = true; return; }
       if (H().patrimonio === 'carro' && window.Carros) { var pd = Carros.pad(); ponHalo(pd.x, pd.y, 110); return; }
       if (window.Mina && Mina.enInicio()) { var sm = Mina.sitio(); if (Mina.carga() >= 1) ponHalo(672, 432, 300); else if (!Mina.carroAqui()) ponHalo(sm.x + 40, sm.y - 14, 110); else ponHalo(sm.x, sm.y - 22, sm.w * 1.1); return; }
       var h = H(), ok = h.objetos === false || ((h.taller || { rep: [] }).rep.length >= 5);
@@ -80,6 +81,7 @@
     // un solo objetivo claro, por prioridad
     objetivo: function () {
       var h = H(), e = Almacen.estado, viva = h.finales.bueno || h.observatorio >= 4, tl = h.taller || { rep: [] };
+      if (window.Mundo && Mundo.muerto()) return '💀 La ciudad quedó en ruinas: reconstruye regando la plantita.';
       if (h.apoc && h.apoc.fase === 'construye') return '⚠️ Frena la planta: 3 juegos y 1 siembra o 1 reparto de fruta.';
       if (h.apoc && h.apoc.fase === 'robots') return window.Apoc && Apoc.robots().some(function (r) { return r.est === 'falla'; }) ? '🤖 Un robot perdió el control: juega, siembra o reparte frutas para recuperarlo. Si fallan todos, se vuelven malos.' : '🔧 Los robots están reparando la ciudad. Cuando terminen volverán a dormir.';
       if (h.apoc && h.apoc.fase === 'bombas') return S.desactivadorListo() ? '✂️ ¡El robot de Ética va por las bombas!' : '💣 ¡Los robots soltaron las bombas! Con 5★ en Ética un robot habría salido a desactivarlas.';
@@ -131,6 +133,7 @@
       var o = Almacen.registrar; Almacen.registrar = function (id, r) { var res = o.apply(this, arguments); if (!(r && r.aprobado)) { var h = H(); h.fallos = Math.min(10, (h.fallos || 0) + 1); Almacen.guardar(); } S.actualizar(); return res; };
       setInterval(function () {
         var pa = $('#pantalla-algoritmos'); if (!pa || pa.hidden) { if (guia) guia.hidden = true; return; } if (guia) guia.hidden = false;
+        if (window.Mundo && Mundo.muerto()) { if (haloEl) haloEl.hidden = true; S.actualizar(); return; }   // en el desierto no corre nada de la ciudad
         t++; if (t % 45 === 0 && (H().fallos || 0) > 0) { H().fallos--; Almacen.guardar(); }
         if (window.Observatorio) Observatorio.actualizar();
         if (window.Energia) Energia.tick(1);

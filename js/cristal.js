@@ -98,7 +98,7 @@
       capaIris = document.createElement('div'); capaIris.id = 'irisCapa'; capaIris.hidden = true; capaIris.setAttribute('aria-hidden', 'true'); $('#ciudad').appendChild(capaIris); aviso = document.createElement('div'); aviso.id = 'irisAviso'; aviso.hidden = true; aviso.setAttribute('role', 'status'); document.body.appendChild(aviso);
       aro = document.createElement('div'); aro.id = 'latido'; aro.hidden = true; aro.setAttribute('aria-hidden', 'true'); aro.style.left = l; aro.style.top = y; c.appendChild(aro);
       zona = document.createElement('button'); zona.type = 'button'; zona.id = 'toqueCristal'; zona.setAttribute('aria-label', 'El cristal de la torre'); zona.style.left = l; zona.style.top = y; zona.addEventListener('click', clic); c.appendChild(zona);
-      var u = performance.now(); setInterval(function () { var n = performance.now(), dt = Math.min(0.2, (n - u) / 1000); u = n; var pa = $('#pantalla-algoritmos'); if (pa && !pa.hidden) paso(dt); }, 40);
+      var u = performance.now(); setInterval(function () { var n = performance.now(), dt = Math.min(0.2, (n - u) / 1000); u = n; var pa = $('#pantalla-algoritmos'); if (pa && !pa.hidden && !(window.Mundo && Mundo.muerto())) paso(dt); else if (window.Mundo && Mundo.muerto()) aro.hidden = capaIris.hidden = aviso.hidden = true; }, 40);
     }
   };
 })();

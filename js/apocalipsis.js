@@ -55,6 +55,7 @@
 
   /* ---------- fases ---------- */
   function iniciar() {
+    if (window.Mundo && Mundo.muerto()) return;
     var h = H(); if (h.apoc && h.apoc.fase) return;
     h.apoc = { fase: 'robots', craters: (h.apoc && h.apoc.craters) || [] }; Almacen.guardar(); empezarFase('robots');
   }
@@ -176,7 +177,7 @@
   function ruina(v) { var c = $('#ciudad'); if (c) c.style.setProperty('--ruina', v); }
   function finDelJuego() {
     var h = H(); avisado = true; h.apoc.fase = 'fin'; h.corrupcion = null; h.finales.malo = true; h.bomba = 'explotada'; Almacen.guardar(); fase = 'fin';
-    if (barra) barra.hidden = true; if (window.Meteoros) Meteoros.arido(1);
+    if (barra) barra.hidden = true; if (window.Meteoros) Meteoros.arido(1); robs.forEach(function (r) { r.el.remove(); r.b.remove(); }); robs = []; bombas.forEach(function (b) { if (b.el) b.el.remove(); }); bombas = []; agenda = []; if (planta) { var pf = planta; planta = null; setTimeout(function () { pf.remove(); }, 7000); }
     $('#ciudad').classList.add('apocalipsis'); ruina(1); if (window.Ciudad) Ciudad.actualizar();
     Almacen.finalVisto('ceniza'); finales();
     // el mundo se va apagando paisaje por paisaje; el final se cuenta cuando ya solo queda desierto
@@ -260,7 +261,7 @@
     c.querySelector('[data-x=ini]').addEventListener('click', function () { ov.remove(); reiniciar(); });
     c.querySelector('[data-x=rec]').addEventListener('click', function () { ov.remove(); reconstruir(); });
   }
-  function reiniciar() { Almacen.reiniciarSobreviviente(); try { sessionStorage.setItem('reabrirCiudad', '1'); } catch (e) { /* sin guardado */ } location.reload(); }
+  function reiniciar() { if (window.Flujo && Flujo.escena()) { location.href = location.pathname + '?escena=inicio'; return; } Almacen.reiniciarSobreviviente(); try { sessionStorage.setItem('reabrirCiudad', '1'); } catch (e) { /* sin guardado */ } location.reload(); }
   // reconstrucción: una plantita verde en el prado, se riega con tiempos; el mapa vuelve a su estado inicial
   function reconstruir() {
     if (window.Mundo) Mundo.olvidar(); fase = 'reconstruye'; var n = 0, h = H(), nivel = 0; var total = 10;
@@ -344,6 +345,7 @@
     },
     estado: function () { return { fase: fase, p: p, hechas: hechas, robots: robs.length }; },
     forzar: function (f) {
+      if (window.Mundo && Mundo.muerto()) return;   // el mundo ya terminó: solo queda regar la plantita
       if (f === 'fin') { var h = H(); h.apoc = h.apoc || { craters: [] }; ids().forEach(function (id) { if (h.destruidos.indexOf(id) < 0) h.destruidos.push(id); craterEn(Carros.EDIF()[id].cx, Carros.EDIF()[id].cy + 40, 0.8); }); craterEn(SITIO.x, SITIO.y + 20, 1.5); finDelJuego(); return; }
       empezarFase(f);
     }

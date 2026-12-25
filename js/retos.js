@@ -245,7 +245,8 @@
     var pant = $('#pantalla-algoritmos');
     if (!pant || pant.hidden) { activo = false; return; }
     var dt = Math.min(0.05, Math.max(0.001, (t - ultimo) / 1000)); ultimo = t;
-    if (!hecho('cielo')) moverCielo(t, dt);
+    if (window.Mundo && Mundo.mudo()) { parts = []; lluvia = []; bolas = []; ondas = []; rayos = []; humos = []; cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, cv.width, cv.height); requestAnimationFrame(paso); return; }   // desierto: ni chispas ni estrellas de la ciudad
+    if (!hecho('cielo') && !(window.Mundo && Mundo.muerto())) moverCielo(t, dt);
     // dibujo
     cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, cv.width, cv.height);
     cx.globalCompositeOperation = 'lighter';
@@ -297,7 +298,7 @@
       rv.push(q);
     });
     rayos = rv;
-    if (hecho('cielo') && cfg().animaciones) {
+    if (hecho('cielo') && cfg().animaciones && !(window.Mundo && Mundo.muerto())) {
       if (Math.random() < dt * 1.3) nuevaLluvia();
       var vl = [];
       lluvia.forEach(function (s) {
@@ -316,7 +317,7 @@
       });
       lluvia = vl;
     }
-    if (hecho('siembra') && cfg().animaciones) {
+    if (hecho('siembra') && cfg().animaciones && !(window.Mundo && Mundo.muerto())) {
       luciernagas.forEach(function (l) {
         l.ang += (Math.random() - 0.5) * 2.4 * dt * 3; l.x += Math.cos(l.ang) * l.v * dt; l.y += Math.sin(l.ang) * l.v * dt * 0.7;
         if (l.x < 1100) l.ang = 0; if (l.x > 1330) l.ang = Math.PI; if (l.y < 170) l.ang = 1.57; if (l.y > 430) l.ang = -1.57;
@@ -335,6 +336,8 @@
   function despertar() { if (activo || !cv) return; activo = true; ultimo = performance.now(); requestAnimationFrame(paso); }
 
   /* ================= API ================= */
+  // sobre el desierto no se dibujan efectos de una ciudad que ya no existe
+  function vivo(f) { return function () { if (window.Mundo && Mundo.mudo()) return; return f.apply(null, arguments); }; }
   window.Retos = {
     iniciar: function (a) {
       app = a; ciudad = $('#ciudad'); capa = $('#retosCapa'); cv = $('#retosCanvas'); cx = cv.getContext('2d');
@@ -345,7 +348,7 @@
         fijar: function (id, x, y) { cielo.objs[id].fijo = [x, y]; }
       };
     },
-    fx: { rayoPeq: function (x1, y1, x2, y2, c) { rayo(x1, y1, x2, y2, c, { peq: true }); }, rayoGrueso: function (x1, y1, x2, y2, c) { rayo(x1, y1, x2, y2, c, { grueso: true, vida: 0.6 }); }, particula: particula, humo: humo, lluvia: lluviaIntensa, estallido: estallido, bola: bola, onda: onda, rayo: rayo, melo: melo, aviso: aviso, confirmar: confirmar, destello: destelloPantalla, temblor: temblor, completar: function () { return completar.apply(null, arguments); }, aBase: aBase, resultado: function () { return resultado(); }, hecho: hecho },
+    fx: { rayoPeq: vivo(function (x1, y1, x2, y2, c) { rayo(x1, y1, x2, y2, c, { peq: true }); }), rayoGrueso: vivo(function (x1, y1, x2, y2, c) { rayo(x1, y1, x2, y2, c, { grueso: true, vida: 0.6 }); }), particula: vivo(particula), humo: vivo(humo), lluvia: vivo(lluviaIntensa), estallido: vivo(estallido), bola: vivo(bola), onda: vivo(onda), rayo: vivo(rayo), melo: melo, aviso: aviso, confirmar: confirmar, destello: vivo(destelloPantalla), temblor: vivo(temblor), completar: function () { return completar.apply(null, arguments); }, aBase: aBase, resultado: function () { return resultado(); }, hecho: hecho },
     descubrir: function (id) { var ob = cielo.objs[id]; if (ob) { if (!ob.x) { ob.x = 600; ob.y = 80; } tocarCielo(id); } },
     actualizar: function () {
       if (!ciudad) return;

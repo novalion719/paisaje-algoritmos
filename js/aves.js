@@ -51,7 +51,7 @@
   window.Aves = {
     iniciar: function () { ciudad = $('#ciudad'); capa = $('#retosCapa'); },
     actualizar: function () { if (dia()) despertar(); },
-    bandada: function () { if (!ciudad) return; nueva(); despertar(); },
+    bandada: function () { if (!ciudad || (window.Mundo && Mundo.muerto())) return; nueva(); despertar(); },
     cuantas: function () { return bandadas.reduce(function (n, b) { return n + b.aves.length; }, 0); }
   };
 })();

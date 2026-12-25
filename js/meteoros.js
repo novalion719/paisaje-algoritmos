@@ -69,6 +69,7 @@
      Si nadie lo detiene cae y deja un agujero (−15 Cielo). No hay marca en el suelo. */
   function caidaSeg() { return window.__avisoSeg !== undefined ? window.__avisoSeg : 3.7 + Math.random() * 0.8; }
   function lanzar() {
+    if (window.Mundo && Mundo.muerto()) return false;
     if (agujeros.length + meteoros.length >= 11) return false;
     var b = elegirBlanco(); soltar({ tx: b[0], ty: b[1] }, H().observatorio >= 4 ? 'laser' : 'clic'); despertar(); return true;
   }
@@ -133,7 +134,7 @@
   function bucle(t) {
     if (!activo) return;
     var pant = $('#pantalla-algoritmos');
-    if (!pant || pant.hidden) { activo = false; return; }
+    if (!pant || pant.hidden || (window.Mundo && Mundo.muerto())) { activo = false; return; }
     var dt = Math.min(0.05, Math.max(0.001, (t - ultimo) / 1000)); ultimo = t;
     var anim = cfg().animaciones;
     // lluvia de meteoros: uno cada 8-15 s mientras haya corrupción; cada agujero se va desvaneciendo con el tiempo (máx. 11 a la vez)

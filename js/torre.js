@@ -38,7 +38,7 @@
     for (var i = 0; i < 70; i++) vort.push({ th: Math.random() * 6.28, z: Math.random(), w: (0.8 + Math.random() * 2.2) * (Math.random() < 0.5 ? 1 : -1), r: 1.12 + Math.random() * 0.7, vz: 0.12 + Math.random() * 0.22, ph: Math.random() * 6, c: Math.random() < 0.7 ? '#ff2a3a' : '#ff9a4a' });
   }
   function corromper(porFe) {
-    var h = H(); if (h.cristal === 'blanco') return;   // el transparente no se corrompe: se desestabiliza (js/cristal.js)
+    var h = H(); if (viva() || h.torreRota || h.corrupcion || (window.Mundo && Mundo.muerto())) return; if (h.cristal === 'blanco') return;   // el transparente no se corrompe: se desestabiliza (js/cristal.js)
     porFeCorr = !!porFe; feAltaT = 0; h.corrupcion = 'curso'; Almacen.guardar(); tCorr = 0; cogidas = 0; iniciarMeteoros(); iniciarVortice();
     fx.destello('#ff2a3a', 700); fx.temblor(900); Sonidos.efecto('explosion', cfg());
     for (var i = 0; i < 7; i++) setTimeout(function () { fx.rayo(CRISTAL_X, CRISTAL_Y, CRISTAL_X + (Math.random() - 0.5) * 460, CRISTAL_Y + 60 + Math.random() * 300, '#ff3a3a'); }, i * 110);
@@ -65,7 +65,7 @@
 
   /* ---------- la caída del cristal ---------- */
   function caer() {
-    var h = H(); if (h.corrupcion !== 'critica' || enFinal || viva() || (h.apoc && h.apoc.fase === 'fin')) return;
+    var h = H(); if (h.corrupcion !== 'critica' || enFinal || viva() || (window.Mundo && Mundo.muerto())) return;
     h.torreRota = true; if (window.Mina && !Mina.libre()) Mina.apagarTorre(); Almacen.guardar(); enFinal = true;   // queda guardado desde ya: recargar no devuelve el cristal
     banner.hidden = true;
     cristal.classList.add('cae'); Sonidos.efecto('barrera', cfg()); if (window.Meteoros) Meteoros.objetos(0);
@@ -242,7 +242,7 @@
   function bucle(t) {
     if (!activo) return;
     var pant = $('#pantalla-algoritmos');
-    if (!pant || pant.hidden) { activo = false; return; }
+    if (!pant || pant.hidden || (window.Mundo && Mundo.muerto())) { activo = false; return; }
     var dt = Math.min(0.05, Math.max(0.001, (t - ultimo) / 1000)); ultimo = t;
     var h = H(), anim = cfg().animaciones;
     marchito = Math.max(h.corrupcion ? 1 : 0, marchito - dt * 0.03);
@@ -407,7 +407,7 @@
     },
     puntos: function () { return { top: EDIF_TOP, cx: CRISTAL_X, cy: CRISTAL_Y }; },
     plantar: function () { plantarPremios(true); },
-    corromper: corromper, esperanza: esperanza, calmarUno: function () { if (H().corrupcion && !enFinal) cogidas++; }, esperanzada: viva, hayCristal: hayCristal,
+    corromper: corromper, esperanza: esperanza, calmarUno: function () { if (H().corrupcion && !enFinal) cogidas++; }, esperanzada: viva, hayCristal: hayCristal, cayendo: function () { return enFinal; },
     actualizar: function () { if (!ciudad) return; estado(); banner.hidden = !H().corrupcion || enFinal; despertar(); },
     manejaClic: function () {
       var h = H(); if (window.Mina && Mina.enInicio()) { fx.melo('La torre está apagada. Dicen que con un cristal de la mina despierta.'); return true; }

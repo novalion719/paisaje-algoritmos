@@ -202,7 +202,7 @@
   function pNacer() { var t = window.Salud ? Salud.tierra() : 50; return window.__pNacer !== undefined ? window.__pNacer : (t >= 50 ? 0.95 : (t >= 25 ? 0.8 : 0.6)); }
   function brotar(f) {
     if (Math.random() > pNacer()) { fx.humo(f.x, f.y, 0, -8, 6, 1); fx.particula(f.x, f.y, 0, -14, '#b08a5a', 0.8, 2); return; }   // no nació: la tierra está cansada
-    var p = { x: Math.max(16, Math.min(1326, f.x)), y: f.y, tipo: f.tipo, t: 0, e: '' };   // nunca fuera del mapa plantas.push(p); pintaPlanta(p); p.el.classList.add('nace');
+    var p = { x: Math.max(16, Math.min(1326, f.x)), y: f.y, tipo: f.tipo, t: 0, e: '' }; plantas.push(p); pintaPlanta(p); p.el.classList.add('nace');
     fx.estallido(f.x, f.y, '#9dff8a', 8); Sonidos.efecto('planta', cfg()); guardarPlantas();
     if (s.caja) s.caja.plantadas++;
     if (!hecho() && vivas() >= 6) fx.completar('siembra', '¡El campo ya tiene muchas plantas! Los robots las cosecharán cuando maduren. Siembra de vez en cuando para mantener la tierra viva.');
@@ -292,7 +292,7 @@
   function bucle(t) {
     if (!activo) return;
     var pant = $('#pantalla-algoritmos');
-    if (!pant || pant.hidden) { activo = false; return; }
+    if (!pant || pant.hidden || (window.Mundo && Mundo.muerto())) { activo = false; return; }
     var dt = Math.min(0.04, Math.max(0.001, (t - ultimo) / 1000)); ultimo = t;
     if (s.caja) { simular(dt); dibujar(); requestAnimationFrame(bucle); }
     else { dibujar(); activo = false; }
@@ -313,7 +313,7 @@
       cx = cv.getContext('2d'); crear(); medir();
       if (window.ResizeObserver) new ResizeObserver(medir).observe(cv); else window.addEventListener('resize', medir);
       document.addEventListener('pointermove', mueve); document.addEventListener('pointerup', suelta); document.addEventListener('pointercancel', suelta);
-      setInterval(function () { var pa = $('#pantalla-algoritmos'); if (pa && !pa.hidden) crecer(1); }, 1000);
+      setInterval(function () { var pa = $('#pantalla-algoritmos'); if (pa && !pa.hidden && !(window.Mundo && Mundo.muerto())) crecer(1); }, 1000);
       window.__cosecha = { plantar: function (x, y, t, tipo) { var p = { x: x, y: y, tipo: tipo || 'tomate', t: t || 0, e: '' }; plantas.push(p); pintaPlanta(p); return p; }, s: s, ZONA: ZONA, CAMPO: CAMPO, HOME: HOME, HW: HWg, HD: HDg * Q, enZona: enZona, enCampo: enCampo, Q: Q, plantas: function () { return plantas; }, crecer: crecer, etapa: etapa, CAP: CAP, T: { brote: T_BROTE, madura: T_MADURA, podrida: T_PODRIDA } };
     },
     dañarEn: function (x, y, r) { var hubo = false; plantas.forEach(function (p) { if (Math.hypot(p.x - x, (p.y - y) * 1.3) < r && p.t < T_PODRIDA) { p.t = T_PODRIDA; hubo = true; pintaPlanta(p); } }); if (hubo) guardarPlantas(); },

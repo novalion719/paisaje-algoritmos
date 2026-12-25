@@ -5,61 +5,73 @@
 (function () {
   'use strict';
   /*INICIO*/
-  // caja = [tipo, texto, hijos, { k: escena, f: final, ir: detalle, m: 's' misión secundaria | 'h' secreto }]
-  var FLUJO_RAIZ = ['ini', 'Entrar a la ciudad', [], { k: 'inicio' }], FLUJO_COMIENZO = ['acc', 'Llevar 3 pedazos de cristal azul a la torre', [], { k: 'inicio', ir: 'inicio' }], FLUJO_MAPA = ['auto', 'Aparecen los 6 edificios: mapa libre', [], { k: 'ciudad', ir: 'energia' }];
-  var FLUJO = [
-    { id: 'taller', t: 'Taller: jugar y reparar', c: '#3b6cff', p: 'La rama de cada día: jugar da estrellas, y las estrellas despiertan a los robots.', n: ['dec', '¿Qué hacer con los robots?', [
-      ['acc', 'Jugar actividades: de 0 a 5★', [['pre', 'Superar la marca sube las estrellas del edificio', [['pre', '5★: luz propia, ya no se apaga', [], { k: 'cinco', ir: 'energia' }]], { k: 'tres' }]], { k: 'jugar' }],
-      ['acc', '3★ en Ética: llevar los 5 carros', [['pre', 'Rojo, azul y amarillo los reparan y circulan', [['acc', 'Un carro bajo una lona: poner los engranajes', [['pre', 'El carro de los fundadores da 20 % de energía', [], { k: 'dorado', ir: 'secretos' }]], { k: 'engranajes', m: 's' }]], { k: 'circulan', ir: 'vida' }]], { k: 'carros' }],
-      ['acc', 'Llegar a 5★ en Ética', [['auto', 'Los tres construyen al robot de Ética', [['pre', 'Desarma bombas, levanta edificios y arregla carros', [], { k: 'eticaAyuda', ir: 'robots' }]], { k: 'etica' }]], { k: 'etica' }],
-      ['pre', 'Tocar rojo, azul, amarillo: bailan y se recargan', [], { k: 'baile', m: 'h' }]]] },
-    { id: 'tierra', t: 'Tierra: sembrar', c: '#23a05a', p: 'Una tierra cuidada hace nacer más semillas y despierta la semilla de los fundadores.', n: ['acc', 'Sacudir la caja de semillas en el campo', [
-      ['auto', 'Nacen 60, 80 o 95 de cada 100', [['pre', 'Robots blancos cosechan', [['pre', 'El carro reparte: 12 cajas en la torre ahorran energía', [], { k: 'reparto', ir: 'vida' }]], { k: 'cosecha' }]], { k: 'siembra' }],
-      ['auto', 'Tierra 50: brilla la semilla ancestral', [['acc', 'Girar los canales para llevarle agua', [['dec', '¿Hay un cráter?', [['pre', 'No: crecen 3 árboles majestuosos', [], { k: 'arboles' }], ['pre', 'Sí: sana el cráter', [], { k: 'crater', ir: 'nunca' }]], { k: 'arboles' }]], { k: 'canales' }]], { k: 'ancestral', m: 's', ir: 'nunca' }],
-      ['pre', 'La zanahoria gigante hace crecer todo de golpe', [], { k: 'zanahoria', m: 'h' }]], { k: 'siembra' }] },
-    { id: 'cielo', t: 'Cielo: mirar y proteger', c: '#8a5cf0', p: 'Lo que los fundadores olvidaron. Cuidarlo es parte del final mayor.', n: ['acc', 'Mirar el cielo', [
-      ['acc', 'Tocar los meteoros y las estrellas fugaces', [['pre', '+10 de Cielo o un árbol']], { k: 'meteoros' }],
-      ['acc', 'Encontrar estrella fugaz, ovni y globo', [['acc', 'Unir 7 estrellas, de pequeña a grande', [['pre', 'El telescopio queda en el cielo: +15', [], { k: 'telescopio', ir: 'secretos' }]], { k: 'constelacion', m: 's' }]], { k: 'cielo' }],
-      ['pre', 'Saludar 5 veces al ovni: deja un árbol', [], { k: 'ovni', m: 'h' }]], { k: 'cielo' }] },
-    { id: 'torre', t: 'Torre: ¿estudiar o depender del cristal?', c: '#e2622b', p: 'El corazón de la historia. Un camino lleva a no necesitar el cristal; el otro, a pedirle demasiado.', n: ['dec', '¿Estudiar o pedirle al cristal?', [
-      ['acc', 'Estudiar: buscar las 5 hojas perdidas', [['acc', 'Armar el rompecabezas', [['dec', '¿5★ en los seis, Tierra 70 y Cielo 80?', [['auto', 'Se levanta el Observatorio', [['fin', 'Final: El equilibrio', [['pre', 'Se construye el lugar de memoria del cristal', [], { k: 'memoria', ir: 'cristales' }]], { k: 'finEquilibrio', f: 'F1' }]], { k: 'observatorio' }]], { k: 'equilibrio', ir: 'equilibrio' }]], { k: 'rompe' }]], { k: 'hojas', m: 's', ir: 'hojas' }],
-      ['acc', 'El azul brilla: tocarlo da 1★', [['dec', '¿Insistir una 4.ª vez?', [['pre', 'No: queda agrietado, con sus 3★', [], { k: 'grietas' }], ['pel', 'Sí: se corrompe', [['dec', '¿Lo calmas antes del conteo?', [['pre', 'Sí: seguir su latido lo salva', [], { k: 'latido' }], ['pel', 'No: se rompe y daña la ciudad', [['fin', 'Final: La fe ciega', [['dec', '¿Traer otro o esperar una noche?', [['pre', 'Esperar: la ciudad sigue encendida', [], { k: 'noche', m: 's' }], ['acc', 'Traer el transparente', [], { k: 'transparente', ir: 'cristales' }]], { k: 'pregunta' }]], { k: 'feCiega', f: 'F3' }]], { k: 'feCiega' }]], { k: 'latido' }]], { k: 'corrupto' }]], { k: 'grietas' }]], { k: 'brillo', m: 'h', ir: 'torre' }]], { k: 'brillo' }] },
-    { id: 'cristal', t: 'El cristal transparente', c: '#0d93a8', p: 'El último gran cristal. No importa cómo se pierda o se guarde: siempre termina siendo historia.', n: ['dec', '¿Cómo aparece?', [
-      ['pel', 'Se rompió el azul', [['acc', 'Sacarlo de la mina con la vagoneta', [['dec', '¿A la torre o al prado?', [
-        ['acc', 'A la torre: luz de arcoíris, todo 3 veces más rápido', [['dec', '¿Usarlo una 4.ª vez?', [['pre', 'No: cada vez duró más, y sigue entero', [], { k: 'arcoiris' }], ['auto', 'Sí: estalla en colores y cae escarcha', [['pre', 'Un gran fragmento queda en el prado', [], { k: 'fragmento' }]], { k: 'desestabiliza' }]], { k: 'arcoiris' }]], { k: 'arcoiris' }],
-        ['acc', 'Al prado: flota entero, para estudiarlo', [], { k: 'prado' }]], { k: 'vagoneta' }]], { k: 'sacar' }]], { k: 'sacar' }],
-      ['pel', 'Una bomba estalló junto a la mina', [['pre', 'Quedó al descubierto en el fondo', [], { k: 'descubierto' }]], { k: 'descubierto', m: 's' }],
-      ['fin', 'Llegó un final bueno', [['acc', 'Explorar el fondo de la mina: frío, tibio, caliente', [['acc', 'Llevarlo al centro de investigación', [['pre', 'Entero o en fragmento: patrimonio de la humanidad', [], { k: 'museo' }]], { k: 'museo' }]], { k: 'explorar', m: 's' }]], { k: 'finSemilla' }]], { ir: 'cristales' }] },
-    { id: 'mina', t: 'Mina: ¿parar o seguir cavando?', c: '#d23c7a', p: 'La rama más larga y la más peligrosa. Aun desde el desierto se puede volver a empezar.', n: ['dec', '¿Parar o seguir cavando?', [
-      ['acc', 'Parar: un cristal por edificio', [['pre', 'No se apagan aunque falle la torre', [], { k: 'seis', ir: 'mina' }]], { k: 'seis' }],
-      ['pre', 'Tres golpes seguidos: alguien contesta', [], { k: 'ojos', m: 'h' }],
-      ['acc', 'Seguir: 3 dibujos de los fundadores', [['pel', 'Sale una de cuatro bombas', [
-        ['dec', '¿Desarmarla?', [
-          ['acc', '9 pruebas en el Taller, con 3★ en Ética', [['dec', '¿Semilla o 💀?', [['acc', 'Semilla: esperar Tierra 50', [['fin', 'Final: La semilla', [], { k: 'finSemilla', f: 'F2' }]], { k: 'eleccion' }], ['pel', '💀: pierde el control', [], { k: 'calavera' }]], { k: 'eleccion' }]], { k: 'pruebas', ir: 'bomba' }],
-          ['acc', 'Llamar al robot de Ética (5★)', [['pre', 'La desarma lejos: sube la energía']], { k: 'eticaBomba' }]], { k: 'bomba' }],
-        ['pel', 'Explota: salen 4 robots naranjas', [['dec', '¿Muchos fallos o corrupción?', [
-          ['acc', 'No: reparan. Sanar el cráter y devolver 1★', [['fin', 'Final: Nunca más', [], { k: 'nuncaMas', f: 'F4', ir: 'nunca' }]], { k: 'crater' }],
-          ['pel', 'Sí: negros con rojo, y una planta nuclear', [['dec', '¿La frenas?', [
-            ['acc', '3 juegos y 1 siembra o reparto', [['fin', 'Final: Los constructores despiertan', [], { k: 'constructores', f: 'F5' }]], { k: 'planta' }],
-            ['pel', 'No: una bomba en cada edificio', [['dec', '¿Hay robot de Ética?', [['acc', 'Sí: las desarma y apaga la planta', [['fin', 'Finales: Constructores y Nunca más', [], { k: 'nuncaMas', f: 'F5 F4' }]], { k: 'eticaBombas' }], ['pel', 'No: siete paisajes hasta el desierto', [['fin', 'Final: La ceniza', [['acc', 'Regar la plantita: todo vuelve a empezar', [], { k: 'regar' }]], { k: 'regar', f: 'F6' }]], { k: 'ceniza' }]], { k: 'bombas' }]], { k: 'bombas' }]], { k: 'planta', ir: 'robots' }]], { k: 'planta' }]], { k: 'naranjas', ir: 'robots' }]], { k: 'explota', ir: 'bomba' }]], { k: 'bomba' }]], { k: 'piedra' }]], { k: 'piedra', ir: 'mina' }] }
-  ];
-  // dibuja una rama de arriba hacia abajo. op: { hrefs: función(nodo) → dirección, base: primer número de caja }
-  function flujoSVG(raiz, color, op) {
-    op = op || {}; var AW = 158, CW = 176, AL = 58, CH = 108, N = [], E = [], col = 0, prof = 0, id = op.base || 0;
+  /* UN solo árbol, todo conectado. caja = [tipo, texto, [lo que sigue], { k: escena, f: final, ir: detalle, L: [lados] }]
+     lado = [clase, texto, escena]  ·  clase 's' misión secundaria, 'h' secreto, 'p' efecto. Los lados cuelgan de su caja y ahí terminan: no siguen la historia. */
+  var FLUJO = ['ini', 'Entrar a la ciudad', [['acc', 'Sacar 3 pedazos de cristal azul y llevarlos a la torre', [['auto', 'Aparecen los 6 edificios', [['dec', '¿Qué camino toma la ciudad?', [
+
+    ['acc', 'ESTUDIAR. 1: jugar los 6 edificios hasta 5★', [['acc', '2: cuidar la Tierra hasta 70, sembrando', [['acc', '3: cuidar el Cielo hasta 80, tocando meteoros', [['acc', '4: buscar las 5 hojas perdidas', [['acc', 'Armar el rompecabezas', [['dec', '¿Están las cuatro cosas a la vez?', [
+      ['pre', 'Todavía no: sigue jugando, nada se pierde', [], { k: 'rompe' }],
+      ['auto', 'Sí: se levanta el Observatorio', [['fin', 'Final: El equilibrio', [['acc', 'Explorar el fondo de la mina: frío, tibio, caliente', [['pre', 'El gran cristal queda como patrimonio de la humanidad', [], { k: 'museo' }]], { k: 'explorar', ir: 'cristales' }]], { k: 'finEquilibrio', f: 'F1' }]], { k: 'observatorio' }]], { k: 'equilibrio', ir: 'equilibrio' }]], { k: 'rompe' }]], { k: 'hojas', ir: 'hojas' }]],
+      { k: 'meteoros', L: [['s', 'Hallar estrella fugaz, ovni y globo: +Cielo', 'cielo'], ['s', 'Unir 7 estrellas: el telescopio, +15 de Cielo', 'constelacion'], ['h', 'Saludar 5 veces al ovni: deja un árbol', 'ovni']] }]],
+      { k: 'siembra', ir: 'vida', L: [['s', 'Los robots cosechan y el carro reparte: se gasta menos energía', 'reparto'], ['s', 'Semilla ancestral: 3 árboles majestuosos', 'ancestral'], ['h', 'Zanahoria gigante: todo crece de golpe', 'zanahoria']] }]],
+      { k: 'jugar', ir: 'energia', L: [['p', 'Cada 5★ enciende luz propia: ya no se apaga', 'cinco'], ['s', '3★ en Ética: los robots arreglan los 5 carros', 'carros'], ['s', 'Engranajes: el carro de los fundadores', 'engranajes'], ['s', '5★ en Ética: nace el robot de Ética', 'etica'], ['h', 'Tocar rojo, azul, amarillo: bailan', 'baile']] }],
+
+    ['auto', 'DEPENDER. 1: el cristal azul brilla, tiene una estrella', [['acc', '2: tocarlo da 1★ y lo agrieta, hasta 3 veces', [['dec', '¿Insistir una 4.ª vez?', [
+      ['pre', 'No: se queda con sus 3★', [], { k: 'grietas' }],
+      ['pel', 'Sí: el cristal se corrompe', [['dec', '¿Lo calmas antes del conteo?', [
+        ['pre', 'Sí, siguiendo su latido o estudiando: se salva', [], { k: 'latido' }],
+        ['pel', 'No: se rompe y daña la ciudad', [['fin', 'Final: La fe ciega', [['acc', 'Sacar de la mina el cristal transparente', [['dec', '¿Dónde llevarlo?', [
+          ['acc', 'A la torre: arcoíris, todo 3 veces más rápido', [['dec', '¿Usarlo una 4.ª vez?', [
+            ['pre', 'No: sigue entero en la torre', [], { k: 'arcoiris' }],
+            ['auto', 'Sí: estalla en colores y cae escarcha', [['pre', 'Un gran fragmento queda en el prado', [['pre', 'Con un final bueno: su lugar de memoria', [], { k: 'memoria' }]], { k: 'fragmento' }]], { k: 'desestabiliza' }]], { k: 'arcoiris' }]], { k: 'arcoiris' }],
+          ['pre', 'Al prado: flota entero, para estudiarlo', [['pre', 'Con un final bueno: su lugar de memoria', [], { k: 'museo' }]], { k: 'prado' }]], { k: 'vagoneta', ir: 'cristales' }]], { k: 'sacar' }]], { k: 'feCiega', f: 'F3', L: [['s', 'Esperar una noche: la ciudad sigue encendida, +10 de Cielo', 'noche']] }]], { k: 'feCiega' }]], { k: 'latido' }]], { k: 'corrupto' }]], { k: 'grietas' }]], { k: 'grietas', ir: 'torre' }]], { k: 'brillo', ir: 'torre' }],
+
+    ['acc', 'CAVAR. 1: sacar un cristal por edificio, y seguir', [['auto', '2: tres avisos con la historia de los fundadores', [['dec', '¿Cavar una vez más?', [
+      ['pre', 'No: los edificios no se apagan aunque falle la torre', [], { k: 'seis' }],
+      ['pel', 'Sí: sale una de cuatro bombas', [['dec', '¿Qué hacer con la bomba?', [
+        ['acc', '9 pruebas en el Taller, con 3★ en Ética', [['dec', '¿Semilla o 💀?', [
+          ['acc', 'Semilla: subir la Tierra a 50', [['fin', 'Final: La semilla', [['acc', 'Explorar el fondo de la mina', [], { k: 'explorar', ir: 'cristales' }]], { k: 'finSemilla', f: 'F2' }]], { k: 'eleccion' }],
+          ['pel', '💀: la vagoneta pierde el control y puede explotar', [], { k: 'calavera' }]], { k: 'eleccion' }]], { k: 'pruebas', ir: 'bomba' }],
+        ['acc', 'Llamar al robot de Ética, con 5★', [['pre', 'La desarma lejos y sube toda la energía', [], { k: 'eticaBomba' }]], { k: 'eticaBomba' }],
+        ['pel', 'Explota: salen 4 robots naranjas a reparar', [['dec', '¿Hay muchos fallos o corrupción?', [
+          ['auto', 'No: la ciudad se repara', [['acc', 'Tierra 50: ganar la semilla ancestral en los canales', [['acc', 'Sembrarla en el cráter y devolver 1★ a cada edificio', [['fin', 'Final: Nunca más', [], { k: 'nuncaMas', f: 'F4' }]], { k: 'crater', ir: 'nunca' }]], { k: 'canales' }]], { k: 'naranjas' }],
+          ['pel', 'Sí: se vuelven negros y hacen una planta nuclear', [['dec', '¿La frenas?', [
+            ['acc', 'Sí: 3 juegos y 1 siembra o 1 reparto', [['fin', 'Final: Los constructores despiertan', [], { k: 'constructores', f: 'F5' }]], { k: 'constructores' }],
+            ['pel', 'No: una bomba en cada edificio', [['dec', '¿Hay robot de Ética?', [
+              ['acc', 'Sí: las desarma y apaga la planta', [['fin', 'Finales: Constructores y Nunca más', [], { k: 'nuncaMas', f: 'F5 F4' }]], { k: 'eticaBombas' }],
+              ['pel', 'No: el mundo se destruye en 7 paisajes', [['fin', 'Final: La ceniza', [['acc', 'Regar 10 veces la plantita', [['ini', 'La ciudad empieza de nuevo, con tu letrero', [], { k: 'inicio' }]], { k: 'regar' }]], { k: 'regar', f: 'F6' }]], { k: 'ceniza' }]], { k: 'bombas' }]], { k: 'bombas' }]], { k: 'planta', ir: 'robots' }]], { k: 'planta' }]], { k: 'naranjas', ir: 'robots' }]], { k: 'explota', ir: 'bomba', L: [['s', 'Si estalla junto a la mina, descubre el cristal transparente', 'descubierto']] }]], { k: 'bomba' }]], { k: 'bomba' }]], { k: 'piedra' }]], { k: 'piedra', ir: 'mina' }]], { k: 'seis', L: [['h', 'Tres golpes en la mina: alguien contesta', 'ojos']] }]
+
+  ], { k: 'ciudad' }]], { k: 'ciudad' }]], { k: 'inicio', ir: 'inicio' }]], { k: 'inicio' }];
+  var FLUJO_RUTAS = [{ id: 'estudiar', t: 'Estudiar y cuidar', c: '#23a05a' }, { id: 'depender', t: 'Depender del cristal', c: '#e2622b' }, { id: 'cavar', t: 'Cavar de más', c: '#d23c7a' }];
+  // dibuja el árbol de arriba hacia abajo. op: { href: función(escena) → dirección, detalle, nueva }
+  function flujoSVG(raiz, op) {
+    op = op || {}; var AW = 164, AL = 60, SW = 176, SH = 46, G = 22, V = 44, N = [], E = [], Q = [], id = 0;
     function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
     function corta(t, max) { var l = ['']; t.split(' ').forEach(function (w) { var u = l[l.length - 1]; if ((u + ' ' + w).trim().length > max && u) l.push(w); else l[l.length - 1] = (u + ' ' + w).trim(); }); return l; }
-    function pon(d, c, padre) { var n = { t: d[0], tx: d[1], o: d[3] || {}, c: c, padre: padre, id: id++ }; N.push(n); prof = Math.max(prof, c); if (padre) E.push([padre, n]); var hs = (d[2] || []).map(function (k) { return pon(k, c + 1, n); }); n.x = hs.length ? (hs[0].x + hs[hs.length - 1].x) / 2 : (col++) * CW + AW / 2 + 9; return n; }
-    pon(raiz, 0, null); var an = col * CW, al = prof * CH + AL + 34, Y = function (n) { return n.c * CH + AL / 2 + 16; };
-    var s = '<svg viewBox="0 0 ' + an + ' ' + al + '" width="' + an + '" height="' + al + '" role="group" aria-label="' + esc(op.nombre || 'Diagrama') + '">';
-    E.forEach(function (e) { var a = e[0], b = e[1], y1 = Y(a) + AL / 2, y2 = Y(b) - AL / 2 - (b.o.m ? 7 : 0), m = y1 + 16; s += '<g class="g" data-b="' + b.id + '"><path class="a" style="stroke:' + color + '" d="M' + a.x + ' ' + y1 + 'V' + m + 'H' + b.x + 'V' + (y2 - 6) + '"/><polygon class="pt" style="fill:' + color + '" points="' + b.x + ',' + y2 + ' ' + (b.x - 6) + ',' + (y2 - 11) + ' ' + (b.x + 6) + ',' + (y2 - 11) + '"/></g>'; });
+    // cada rama se mide sola y luego se ponen una al lado de otra: nada se encima
+    function mide(d, padre, col) {
+      var n = { t: d[0], tx: d[1], o: d[3] || {}, padre: padre, id: id++, c: col, h: [] }; N.push(n); if (padre) E.push([padre, n]); var L = n.o.L || []; n.sh = L.length * (SH + 8) - 8; n.alto = Math.max(AL, n.sh);
+      (d[2] || []).forEach(function (k, i) { n.h.push(mide(k, n, d[2].length === 3 && n.tx.indexOf('¿Qué camino') === 0 ? FLUJO_RUTAS[i].c : col)); });
+      var x = 0; n.h.forEach(function (k, i) { k.dx = x - k.izq; x += k.der - k.izq + G; }); x -= G; var dr = AW / 2 + 8 + (L.length ? 26 + SW : 0);
+      if (n.h.length) { var c = (n.h[0].dx + n.h[n.h.length - 1].dx) / 2; n.h.forEach(function (k) { k.dx -= c; }); n.izq = Math.min(-AW / 2 - 8, -c); n.der = Math.max(dr, x - c); } else { n.izq = -AW / 2 - 8; n.der = dr; }
+      return n;
+    }
+    function pon(n, x, y) { n.x = x; n.y = y + n.alto / 2; n.h.forEach(function (k) { pon(k, x + k.dx, y + n.alto + V); }); }
+    var R = mide(raiz, null, '#7f8bd0'); pon(R, -R.izq + 12, 14); var an = R.der - R.izq + 24, al = Math.max.apply(null, N.map(function (n) { return n.y + n.alto / 2; })) + 30;
+    function encl(k, dentro, lab) { var h = op.href && k ? op.href(k) : null; return h ? '<a class="ver" data-e="' + k + '" href="' + h + '"' + (op.nueva ? ' target="_blank" rel="noopener"' : '') + '>' + dentro + '</a>' : dentro; }
+    var s = '<svg viewBox="0 0 ' + Math.ceil(an) + ' ' + Math.ceil(al) + '" width="' + Math.ceil(an) + '" height="' + Math.ceil(al) + '" role="group" aria-label="Árbol completo de la historia">';
+    E.forEach(function (e) { var a = e[0], b = e[1], y1 = a.y + AL / 2, y2 = b.y - AL / 2, m = y1 + 16; s += '<g class="g" data-b="' + b.id + '"><path class="a" style="stroke:' + b.c + '" d="M' + a.x + ' ' + y1 + 'V' + m + 'H' + b.x + 'V' + (y2 - 7) + '"/><polygon class="pt" style="fill:' + b.c + '" points="' + b.x + ',' + y2 + ' ' + (b.x - 6) + ',' + (y2 - 11) + ' ' + (b.x + 6) + ',' + (y2 - 11) + '"/></g>'; });
     N.forEach(function (n) {
-      var x = n.x, y = Y(n), w = AW / 2, h = AL / 2, L = corta(n.tx, n.t === 'dec' ? 19 : 22), f = n.t === 'dec' ? '<polygon points="' + [x - w - 6, y, x - w + 15, y - h, x + w - 15, y - h, x + w + 6, y, x + w - 15, y + h, x - w + 15, y + h].join(' ') + '"/>' : '<rect x="' + (x - w) + '" y="' + (y - h) + '" width="' + AW + '" height="' + AL + '" rx="' + (n.t === 'ini' || n.t === 'fin' ? 29 : n.t === 'auto' || n.t === 'pel' ? 3 : 14) + '"/>';
-      var et = n.o.m ? '<g class="mk ' + n.o.m + '"><rect x="' + (x - 48) + '" y="' + (y - h - 11) + '" width="96" height="18" rx="9"/><text x="' + x + '" y="' + (y - h + 2) + '" text-anchor="middle">' + (n.o.m === 's' ? 'Secundaria' : 'Secreto') + '</text></g>' : '', H = op.href && op.href(n), inf = op.detalle && n.o.ir ? '<a class="det" href="#p-' + n.o.ir + '" aria-label="Ver el detalle"><circle cx="' + (x + w - 6) + '" cy="' + (y + h - 2) + '" r="11"/><text x="' + (x + w - 6) + '" y="' + (y + h + 3) + '" text-anchor="middle">+</text></a>' : '';
-      var g = '<g class="n t-' + n.t + (n.o.m ? ' mis-' + n.o.m : '') + '" data-k="' + n.id + '" data-e="' + (n.o.k || '') + '" data-f="' + (n.o.f || '') + '">' + f + L.map(function (l, i) { return '<text x="' + x + '" y="' + (y + 4.5 + (i - (L.length - 1) / 2) * 15) + '" text-anchor="middle">' + esc(l) + '</text>'; }).join('') + et + '</g>';
-      s += (H ? '<a class="ver" href="' + H + '"' + (op.nueva ? ' target="_blank" rel="noopener"' : '') + '>' + g + '</a>' : g) + inf;
+      var x = n.x, y = n.y, w = AW / 2, h = AL / 2, L = corta(n.tx, n.t === 'dec' ? 20 : 23), f = n.t === 'dec' ? '<polygon points="' + [x - w - 6, y, x - w + 15, y - h, x + w - 15, y - h, x + w + 6, y, x + w - 15, y + h, x - w + 15, y + h].join(' ') + '"/>' : '<rect x="' + (x - w) + '" y="' + (y - h) + '" width="' + AW + '" height="' + AL + '" rx="' + (n.t === 'ini' || n.t === 'fin' ? 30 : n.t === 'auto' || n.t === 'pel' ? 3 : 14) + '"/>';
+      var lados = n.o.L || [], y0 = y - n.sh / 2, xs = x + w + 26; if (lados.length) { var yu = y0 + SH / 2, yd = y0 + n.sh - SH / 2; s += '<path class="lz" d="M' + (x + w + (n.t === 'dec' ? 6 : 0)) + ' ' + y + 'H' + (x + w + 13) + 'M' + (x + w + 13) + ' ' + yu + 'V' + yd + '"/>'; }
+      lados.forEach(function (q, i) { var yy = y0 + i * (SH + 8), T = corta(q[1], 27); s += '<path class="lz" d="M' + (x + w + 13) + ' ' + (yy + SH / 2) + 'H' + xs + '"/>' + encl(q[2], '<g class="n lado ' + q[0] + '" data-k="L' + n.id + '" data-e="' + q[2] + '"><rect x="' + xs + '" y="' + yy + '" width="' + SW + '" height="' + SH + '" rx="10"/>' + T.map(function (l, j) { return '<text x="' + (xs + SW / 2) + '" y="' + (yy + SH / 2 + 4 + (j - (T.length - 1) / 2) * 13) + '" text-anchor="middle">' + esc(l) + '</text>'; }).join('') + '</g>'); });
+      var inf = op.detalle && n.o.ir ? '<a class="det" href="#p-' + n.o.ir + '" aria-label="Ver el detalle"><circle cx="' + (x - w + 4) + '" cy="' + (y + h - 2) + '" r="11"/><text x="' + (x - w + 4) + '" y="' + (y + h + 3) + '" text-anchor="middle">+</text></a>' : '';
+      s += encl(n.o.k, '<g class="n t-' + n.t + '" data-k="' + n.id + '" data-e="' + (n.o.k || '') + '" data-f="' + (n.o.f || '') + '">' + f + L.map(function (l, i) { return '<text x="' + x + '" y="' + (y + 4.5 + (i - (L.length - 1) / 2) * 15) + '" text-anchor="middle">' + esc(l) + '</text>'; }).join('') + '</g>') + inf;
     });
     return { svg: s + '</svg>', N: N, ancho: an, alto: al };
   }
+  // cajas que llevan a un final (desde el comienzo)
+  function flujoCamino(N, f) { var S = {}; N.forEach(function (n) { if ((n.o.f || '').split(' ').indexOf(f) >= 0) { var q = n; while (q) { S[q.id] = 1; q = q.padre; } } }); return S; }
   /*FIN*/
 
   /* ---------- las escenas: cada una parte de una partida de muestra limpia ---------- */
@@ -106,32 +118,46 @@
   var clave = (/[?&]escena=([a-zA-Z]+)/.exec(location.search) || [])[1]; if (!S[clave]) clave = null;
   function direccion(k) { return location.pathname + (k ? '?escena=' + k : ''); }
 
-  /* ---------- la pantalla del diagrama ---------- */
-  var ov = null, zoom = 1, vista = 'mina';
-  function dibujar() {
-    var b = FLUJO.filter(function (q) { return q.id === vista; })[0], d = ov.querySelector('.fl-lienzo'), href = function (n) { return n.o.k ? direccion(n.o.k) : null; }, h = '';
-    ov.querySelectorAll('.fl-tabs button').forEach(function (q) { q.setAttribute('aria-pressed', String(q.dataset.v === vista)); });
-    h += '<div class="fl-tronco">' + [FLUJO_RAIZ, FLUJO_COMIENZO, FLUJO_MAPA].map(function (n) { return '<a class="fl-caja t-' + n[0] + '" href="' + direccion(n[3].k) + '">' + n[1] + '</a>'; }).join('<i>▼</i>') + '<i>▼</i></div>';
-    (b ? [b] : FLUJO).forEach(function (q) { var r = flujoSVG(q.n, q.c, { href: href, nombre: q.t }), w = Math.max(320, d.clientWidth - 40), k = Math.min(1.12, Math.max(0.62, w / r.ancho)) * zoom; h += '<section class="fl-rama"><h3 style="border-color:' + q.c + '">' + q.t + '</h3><p>' + q.p + '</p><div class="fl-dib">' + r.svg.replace(/ width="[\d.]+" height="[\d.]+"/, ' style="width:' + Math.round(r.ancho * k) + 'px"') + '</div></section>'; });
-    d.innerHTML = h; d.scrollTop = 0; if (clave) d.querySelectorAll('.n[data-e="' + clave + '"]').forEach(function (n) { n.classList.add('aqui'); });
-  }
+  /* ---------- la ventana del diagrama: flota sobre el mapa, se mueve, cambia de tamaño y se vuelve transparente ---------- */
+  var FIN = [['F1', 'El equilibrio'], ['F2', 'La semilla'], ['F3', 'La fe ciega'], ['F4', 'Nunca más'], ['F5', 'Los constructores'], ['F6', 'La ceniza']], CLV = 'ciudad_flujo_ventana';
+  var ov = null, D = null, lz = null, est = { x: null, y: 0, w: 0, h: 0, a: 0.62, z: 0.8, sx: 0, sy: 0, fin: '', abierta: false, mini: false };
+  try { var g0 = JSON.parse(sessionStorage.getItem(CLV) || localStorage.getItem(CLV) || '{}'); Object.keys(est).forEach(function (k) { if (typeof g0[k] === typeof est[k] || k === 'x') est[k] = g0[k] === undefined ? est[k] : g0[k]; }); if (!sessionStorage.getItem(CLV)) est.abierta = false; } catch (e) { /* sin guardado */ }
+  function recuerda() { if (lz) { est.sx = lz.scrollLeft; est.sy = lz.scrollTop; } try { var s = JSON.stringify(est); sessionStorage.setItem(CLV, s); localStorage.setItem(CLV, s); } catch (e) { /* sin guardado */ } }
+  function acota() { var W = innerWidth, A = innerHeight; if (!est.w) { est.w = Math.round(Math.min(W * 0.52, 860)); est.h = Math.round(A * 0.9); } est.w = Math.max(300, Math.min(W, est.w)); est.h = Math.max(180, Math.min(A, est.h)); if (est.x === null) { est.x = W - est.w - 10; est.y = Math.round(A * 0.05); } est.x = Math.max(60 - est.w, Math.min(W - 60, est.x)); est.y = Math.max(0, Math.min(A - 44, est.y)); }
+  function colocar() { acota(); ov.style.left = est.x + 'px'; ov.style.top = est.y + 'px'; ov.style.width = est.w + 'px'; ov.style.height = est.mini ? '' : est.h + 'px'; ov.style.setProperty('--fa', est.a); ov.classList.toggle('mini', est.mini); }
+  function escala(z, cx, cy) { var r = lz.getBoundingClientRect(), px = cx === undefined ? r.width / 2 : cx - r.left, py = cy === undefined ? r.height / 2 : cy - r.top, k0 = est.z, X = (lz.scrollLeft + px) / k0, Y = (lz.scrollTop + py) / k0; est.z = Math.max(0.14, Math.min(1.8, z)); var v = lz.querySelector('svg'); v.style.width = Math.round(D.ancho * est.z) + 'px'; v.style.height = Math.round(D.alto * est.z) + 'px'; lz.scrollLeft = X * est.z - px; lz.scrollTop = Y * est.z - py; }
+  function irA(n, z) { if (z) escala(z); lz.scrollLeft = n.x * est.z - lz.clientWidth / 2; lz.scrollTop = n.y * est.z - lz.clientHeight * 0.3; }
+  function todo() { escala(Math.min((lz.clientWidth - 20) / D.ancho, (lz.clientHeight - 20) / D.alto)); lz.scrollLeft = lz.scrollTop = 0; }
+  function resalta() { var S = est.fin ? flujoCamino(D.N, est.fin) : null; ov.classList.toggle('foco', !!S); ov.querySelectorAll('.fl-fin button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.f === est.fin)); }); lz.querySelectorAll('.n').forEach(function (e) { e.classList.toggle('si', !!S && !!S[e.dataset.k]); }); lz.querySelectorAll('.g').forEach(function (e) { e.classList.toggle('si', !!S && !!S[e.dataset.b]); }); }
   function abrir() {
-    if (ov) { ov.remove(); ov = null; } ov = document.createElement('div'); ov.className = 'fl-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'La historia como diagrama');
-    ov.innerHTML = '<div class="fl-cab"><div class="fl-tit"><h2>La historia, paso a paso</h2><p>Toca una caja para ver ese momento en el mapa. Es una partida de muestra: la tuya no cambia.</p></div><div class="fl-zoom"><button type="button" data-z="-1" aria-label="Alejar">−</button><button type="button" data-z="1" aria-label="Acercar">+</button><button type="button" class="fl-x">Cerrar</button></div></div><div class="fl-tabs">' + FLUJO.map(function (q) { return '<button type="button" data-v="' + q.id + '" style="--c:' + q.c + '">' + q.t.split(':')[0] + '</button>'; }).join('') + '<button type="button" data-v="todo" style="--c:#fff">Toda la historia</button></div><div class="fl-ley"><span class="t-acc">Lo haces tú</span><span class="t-dec">Decisión</span><span class="t-auto">Ocurre solo</span><span class="t-pel">Peligro</span><span class="t-pre">Mejora</span><span class="t-fin">Final</span><span class="mis-s">Misión secundaria</span><span class="mis-h">Secreto</span></div><div class="fl-lienzo"></div>';
-    document.body.appendChild(ov); var act = clave && FLUJO.filter(function (q) { return JSON.stringify(q.n).indexOf('"k":"' + clave + '"') >= 0; })[0]; vista = act ? act.id : (vista === 'mina' && !abrir.ya ? 'todo' : vista); abrir.ya = true;
-    ov.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; if (b.dataset.v) { vista = b.dataset.v; zoom = 1; dibujar(); } else if (b.dataset.z) { zoom = Math.max(0.5, Math.min(2, zoom * (b.dataset.z > 0 ? 1.2 : 1 / 1.2))); dibujar(); } else cerrar(); });
-    dibujar();
+    if (ov) { est.mini = false; colocar(); return; } est.abierta = true; D = flujoSVG(FLUJO, { href: direccion }); ov = document.createElement('div'); ov.className = 'fl-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'La historia como diagrama');
+    ov.innerHTML = '<div class="fl-cab"><b>🗺️ La historia</b><label title="Transparencia">Transparente <input type="range" min="0" max="100" class="fl-tr" aria-label="Transparencia de la ventana"></label><span class="fl-bot"><button type="button" data-x="menos" aria-label="Alejar">−</button><button type="button" data-x="mas" aria-label="Acercar">+</button><button type="button" data-x="todo">Ver todo</button><button type="button" data-x="mini" aria-label="Encoger o agrandar la ventana">▁</button><button type="button" data-x="x" aria-label="Cerrar">✕</button></span></div>' +
+      '<div class="fl-cuerpo"><div class="fl-fin"><span>Ir a:</span>' + FLUJO_RUTAS.map(function (r, i) { return '<button type="button" data-r="' + i + '" style="--c:' + r.c + '">' + r.t + '</button>'; }).join('') + '<span>Pasos para:</span>' + FIN.map(function (q) { return '<button type="button" data-f="' + q[0] + '" aria-pressed="false">' + q[1] + '</button>'; }).join('') + '</div><div class="fl-lienzo">' + D.svg + '</div><div class="fl-ley"><span class="t-acc">Lo haces tú</span><span class="t-dec">Decisión</span><span class="t-auto">Ocurre solo</span><span class="t-pel">Peligro</span><span class="t-pre">Mejora</span><span class="t-fin">Final</span><span class="mis-s">Misión secundaria</span><span class="mis-h">Secreto</span></div></div><i class="fl-esq se"></i><i class="fl-esq so"></i>';
+    document.body.appendChild(ov); lz = ov.querySelector('.fl-lienzo'); colocar(); var tr = ov.querySelector('.fl-tr'); tr.value = Math.round((1 - est.a) * 100); tr.addEventListener('input', function () { est.a = 1 - tr.value / 100; ov.style.setProperty('--fa', est.a); recuerda(); });
+    var z0 = est.z; est.z = 1; escala(z0); var act = clave && D.N.filter(function (n) { return n.o.k === clave; })[0]; if (est.sx || est.sy) { lz.scrollLeft = est.sx; lz.scrollTop = est.sy; } else irA(act || D.N[0]);
+    if (clave) lz.querySelectorAll('.n[data-e="' + clave + '"]').forEach(function (n) { n.classList.add('aqui'); }); resalta();
+    ov.addEventListener('click', function (e) {
+      var a = e.target.closest('a.ver'), b = e.target.closest('button'); if (a) { e.preventDefault(); if (movio) return; recuerda(); ov.classList.add('carga'); location.href = a.getAttribute('href'); return; } if (!b) return; var x = b.dataset.x;
+      if (b.dataset.f) { est.fin = est.fin === b.dataset.f ? '' : b.dataset.f; resalta(); if (est.fin) { var q = D.N.filter(function (n) { return (n.o.f || '').split(' ').indexOf(est.fin) >= 0; })[0]; irA(q); } } else if (b.dataset.r) irA(D.N.filter(function (n) { return n.padre && n.padre.tx.indexOf('¿Qué camino') === 0; })[b.dataset.r], Math.max(0.7, est.z)); else if (x === 'menos') escala(est.z / 1.25); else if (x === 'mas') escala(est.z * 1.25); else if (x === 'todo') todo(); else if (x === 'mini') { est.mini = !est.mini; colocar(); } else if (x === 'x') { cerrar(); return; } recuerda();
+    });
+    lz.addEventListener('wheel', function (e) { if (!e.ctrlKey && !e.altKey) return; e.preventDefault(); escala(est.z * (e.deltaY < 0 ? 1.12 : 1 / 1.12), e.clientX, e.clientY); recuerda(); }, { passive: false }); lz.addEventListener('scroll', function () { clearTimeout(tG); tG = setTimeout(recuerda, 300); });
+    // arrastrar: el lienzo se desplaza, la cabecera mueve la ventana, las esquinas cambian el tamaño
+    var movio = false, tG = 0; arrastra(lz, function (o, dx, dy) { lz.scrollLeft = o.sl - dx; lz.scrollTop = o.st - dy; }, function () { return { sl: lz.scrollLeft, st: lz.scrollTop }; }); var cab = ov.querySelector('.fl-cab');
+    arrastra(cab, function (o, dx, dy) { est.x = o.x + dx; est.y = o.y + dy; colocar(); }, function () { return { x: est.x, y: est.y }; }); arrastra(ov.querySelector('.se'), function (o, dx, dy) { est.w = o.w + dx; est.h = o.h + dy; colocar(); }, function () { return { w: est.w, h: est.h }; }); arrastra(ov.querySelector('.so'), function (o, dx, dy) { var der = o.x + o.w; est.w = Math.max(300, o.w - dx); est.x = der - est.w; est.h = o.h + dy; colocar(); }, function () { return { w: est.w, h: est.h, x: est.x }; });
+    function arrastra(el, mueve, ini) { var o = null; el.addEventListener('pointerdown', function (e) { movio = false; if (e.button || e.target.closest('button, input')) return; o = ini(); o.px = e.clientX; o.py = e.clientY; o.id = e.pointerId; }); addEventListener('pointermove', function (e) { if (!o || e.pointerId !== o.id) return; var dx = e.clientX - o.px, dy = e.clientY - o.py; if (Math.hypot(dx, dy) > 5) movio = true; if (movio) { e.preventDefault(); mueve(o, dx, dy); } }); addEventListener('pointerup', function () { if (o) { o = null; recuerda(); setTimeout(function () { movio = false; }, 30); } }); }
+    lz.addEventListener('dragstart', function (e) { e.preventDefault(); }); recuerda();
   }
-  function cerrar() { if (ov) { ov.remove(); ov = null; } }
+  addEventListener('resize', function () { if (ov) colocar(); });
+  function cerrar() { if (ov) { recuerda(); ov.remove(); ov = lz = null; est.abierta = false; recuerda(); } }
   function barra() {
     var b = document.createElement('div'); b.id = 'escenaBarra'; b.innerHTML = '<span>🎬 <b></b></span><button type="button" data-x="ver">Ver el diagrama</button><button type="button" data-x="otra">Repetir</button><button type="button" data-x="salir">Volver a mi partida</button>'; b.querySelector('b').textContent = S[clave][2]; document.body.appendChild(b);
     b.addEventListener('click', function (e) { var x = e.target.dataset && e.target.dataset.x; if (x === 'ver') abrir(); else if (x === 'otra') location.reload(); else if (x === 'salir') { try { sessionStorage.setItem('reabrirCiudad', '1'); } catch (z) { /* sin guardado */ } location.href = direccion(null); } });
   }
   window.Flujo = {
-    FLUJO: FLUJO, escenas: S, abrir: abrir, cerrar: cerrar, escena: function () { return clave; }, svg: flujoSVG,
+    FLUJO: FLUJO, ventana: function () { return est; }, escenas: S, abrir: abrir, cerrar: cerrar, escena: function () { return clave; }, svg: flujoSVG,
     // antes de que arranque el juego: deja lista la partida de muestra
     preparar: function () { E = Almacen.estado; if (clave) S[clave][0](); },
     // con el juego ya arrancado: entra a la ciudad y pone en marcha la escena
-    iniciar: function () { if (!clave) return; E = Almacen.estado; barra(); setTimeout(function () { var b = document.querySelector('#est-1'); if (b) b.click(); setTimeout(function () { try { if (S[clave][1]) S[clave][1](); } catch (e) { console.error('escena ' + clave, e); } }, 1500); }, 300); }
+    iniciar: function () { if (est.abierta) abrir(); if (!clave) return; E = Almacen.estado; barra(); setTimeout(function () { var b = document.querySelector('#est-1'); if (b) b.click(); setTimeout(function () { try { if (S[clave][1]) S[clave][1](); } catch (e) { console.error('escena ' + clave, e); } }, 1500); }, 300); }
   };
 })();
