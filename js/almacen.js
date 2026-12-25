@@ -28,7 +28,7 @@
       taller: { dentro: [], rep: [] },   // carros averiados dentro del taller / ya reparados
       entregas: {}, cajasTorre: 0, abundancia: false,   // cajas de fruta repartidas por el carro de frutas
       pruebas: { rojo: 0, azul: 0, amarillo: 0 }, errores: 0, etica: null, cartel: null, eleccion: null,   // desactivar la bomba y qué se eligió
-      destruidos: [], apoc: null, estrellasCaidas: 0, plantas: [], entregasT: {}, torreT: [], cieloVal: 50, observatorio: 0, fallos: 0, combos: {}, energia: {}, cristal: 'azul', blanco: null, grietas: 0, ancestral: null, hojas: null, lore: 0, retos2: {}, patrimonio: null, pagina: false, escudo: 0, nunca: null, semilla: false, tMapa: 0, mina: { torre: 0, carga: 0, sacados: 0, avisos: 0, agotada: false, tipo: null }, mapaBomba: null                // edificios destruidos, fase del apocalipsis…
+      destruidos: [], apoc: null, estrellasCaidas: 0, plantas: [], entregasT: {}, torreT: [], cieloVal: 50, observatorio: 0, fallos: 0, combos: {}, energia: {}, cristal: 'azul', blanco: null, grietas: 0, ancestral: null, hojas: null, lore: 0, retos2: {}, patrimonio: null, fragmento: null, pagina: false, escudo: 0, nunca: null, semilla: false, tMapa: 0, mina: { torre: 0, carga: 0, sacados: 0, avisos: 0, agotada: false, tipo: null }, mapaBomba: null                // edificios destruidos, fase del apocalipsis…
     };
   }
 
@@ -66,8 +66,10 @@
     try { window.localStorage.setItem(CLAVE, texto); return true; } catch (e) { return false; }
   }
 
+  // ?escena=…  partida de muestra del diagrama de la historia: no lee ni guarda nada (la partida real no cambia)
+  var MUESTRA = /[?&]escena=/.test(location.search);
   function cargar() {
-    var base = porDefecto();
+    var base = porDefecto(); if (MUESTRA) return base;
     var crudo = leerCrudo();
     if (!crudo) return base;
     try {
@@ -105,7 +107,7 @@
         else if (hb.energizados.length || hb.bomba !== 'no' || IDS_TODAS.some(function (id) { return base.actividades[id].estrellas > 0; })) hb.mina.torre = 1;   // partidas guardadas antes de que existiera la mina: la torre ya estaba encendida
         hb.creados = !!h.creados || hb.mina.torre > 2 || hb.torreRota || hb.energizados.length > 0 || hb.bomba !== 'no' || IDS_TODAS.some(function (id) { return base.actividades[id].intentos > 0 || base.actividades[id].hecha; });
         ['azul', 'blanco'].forEach(function (k) { if (h.cristal === k) hb.cristal = k; }); if (h.cristal === null) hb.cristal = null;
-        ['blanco', 'ancestral', 'hojas', 'patrimonio'].forEach(function (k) { if (h[k] && typeof h[k] === 'object' || typeof h[k] === 'string') hb[k] = h[k]; }); if (h.retos2 && typeof h.retos2 === 'object') hb.retos2 = h.retos2; hb.lore = h.lore | 0;
+        ['blanco', 'ancestral', 'hojas', 'patrimonio', 'fragmento'].forEach(function (k) { if (h[k] && typeof h[k] === 'object' || typeof h[k] === 'string') hb[k] = h[k]; }); if (h.retos2 && typeof h.retos2 === 'object') hb.retos2 = h.retos2; hb.lore = h.lore | 0;
         ['grietas', 'escudo', 'tMapa'].forEach(function (k) { if (typeof h[k] === 'number') hb[k] = h[k]; }); hb.pagina = !!h.pagina; hb.semilla = !!h.semilla;
         if (h.nunca && Array.isArray(h.nunca.dan)) hb.nunca = h.nunca;
         if (h.mapaBomba && typeof h.mapaBomba.v === 'number' && typeof h.mapaBomba.t === 'string') hb.mapaBomba = { t: h.mapaBomba.t, v: Math.max(0, Math.min(1, h.mapaBomba.v)) };
@@ -125,7 +127,7 @@
 
   var estado = cargar();
 
-  function guardar() { escribirCrudo(JSON.stringify(estado)); }
+  function guardar() { if (!MUESTRA) escribirCrudo(JSON.stringify(estado)); }
 
   function hechas() {
     return IDS_TODAS.filter(function (id) { return estado.actividades[id].hecha; }).length;

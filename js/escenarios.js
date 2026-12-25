@@ -30,7 +30,9 @@
       ['El carro de los fundadores', function () { Retos2.engranajes(); }],
       ['La noche sin cristal', function () { Retos2.noche(); }],
       ['Explorar el fondo de la mina', function () { Retos2.excavar(); }],
-      ['El museo del cristal', function () { H().patrimonio = 'carro'; Retos2.museo(); }],
+      ['Cargar el cristal (lista para tocar)', function () { Cristal.espera(0); }],
+      ['Transparente: último arcoíris (se desestabiliza)', function () { if (Cristal.tipo() !== 'blanco') { H().blanco = 'carro'; Cristal.poner(); } H().grietas = 3; Cristal.espera(0); setTimeout(function () { Cristal.clic(); Cristal.iris(16); }, 300); }],
+      ['Dejar el cristal entero en el prado', function () { H().blanco = 'carro'; Retos2.museo(); }],
       ['Zanahoria gigante', function () { Retos2.zanahoria(); }],
       ['Ovni amigo', function () { Retos2.ovni(); }]]],
     ['Ciudad viva (robots y frutas)', [
@@ -80,7 +82,7 @@
   ];
   function crear() {
     panel = document.createElement('aside'); panel.id = 'panelEsc'; panel.hidden = true; panel.setAttribute('aria-label', 'Escenarios de prueba');
-    var html = '<div class="pe-cab"><b>🎬 Escenarios</b><button type="button" class="pe-x" aria-label="Cerrar">✕</button></div>';
+    var html = '<div class="pe-cab"><b>🎬 Escenarios</b><button type="button" class="pe-x" aria-label="Cerrar">✕</button></div><button type="button" class="pe-flujo">🗺️ Ver la historia como diagrama</button>';
     GRUPOS.forEach(function (g, gi) {
       html += '<div class="pe-grupo"><span class="pe-tit">' + g[0] + '</span>';
       g[1].forEach(function (b, bi) { html += '<button type="button" data-g="' + gi + '" data-b="' + bi + '">' + b[0] + '</button>'; });
@@ -91,6 +93,7 @@
     panel.addEventListener('click', function (e) {
       var b = e.target.closest('button[data-g]');
       if (b) { GRUPOS[b.dataset.g][1][b.dataset.b][1](); refrescar(); return; }
+      if (e.target.closest('.pe-flujo')) { alternar(false); Flujo.abrir(); return; }
       if (e.target.closest('.pe-x')) alternar(false);
     });
     $('#peArido').addEventListener('input', function (e) { var v = +e.target.value; $('#peAr').textContent = v; if (window.Meteoros) Meteoros.arido(v / 100); });

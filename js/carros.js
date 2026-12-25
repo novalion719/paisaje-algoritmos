@@ -230,7 +230,7 @@
     if (!v.camino.length) guardarPos(v);
     if (v !== car) return;
     if (v.n === red.ramas.mina.fin && window.Mina) Mina.pintar();
-    if (H().patrimonio === 'carro' && Math.hypot(red.n[v.n].x - red.n[red.pad].x, red.n[v.n].y - red.n[red.pad].y) < 26 && window.Retos2) Retos2.museo();
+    if ((H().patrimonio === 'carro' || H().blanco === 'carro') && Math.hypot(red.n[v.n].x - red.n[red.pad].x, red.n[v.n].y - red.n[red.pad].y) < 26 && window.Retos2) Retos2.museo();
     var h = H(), ed = red.fin[v.n];
     if (window.Mina && Math.hypot((red.n[v.n].x - CENTRO.x) / RX, (red.n[v.n].y - CENTRO.y) / RY) < 1.32) Mina.enAnillo();   // basta con acercarse a la plaza de la torre
     if (ed && window.Mina) Mina.enEdificio(ed);
@@ -253,7 +253,7 @@
     else if (h.patrimonio === 'carro') d = red.n[red.pad];
     else if (window.Mina && (Mina.carga() > 0 || h.blanco === 'carro')) { var m = Mina.M(); if (!Ciudad.creada() || h.blanco === 'carro') { d = { x: CENTRO.x, y: CENTRO.y + RY }; v.haciaTorre = true; } else { var f = Object.keys(EDIF).filter(function (i) { return h.energizados.indexOf(i) < 0; }).sort(function (a, b) { return Math.hypot(EDIF[a].cx - v.x, EDIF[a].cy - v.y) - Math.hypot(EDIF[b].cx - v.x, EDIF[b].cy - v.y); })[0]; if (f) d = red.n[red.ramas[f].fin]; } }
     else d = red.n[red.ramas.mina.fin];
-    if (!d) return false; v.varOff = null; planear(v, { x: d.x, y: d.y }, 400, true); if (!v.camino.length) { fx.melo('Hay un carro en medio. Muévelo primero.'); return false; } return true;
+    if (!d) return false; if (Math.hypot(v.x - d.x, v.y - d.y) < 30) return true; v.varOff = null; planear(v, { x: d.x, y: d.y }, 400, true); if (!v.camino.length) { fx.melo('Hay un carro en medio. Muévelo primero.'); return false; } return true;
   }
   function mueve(e) { if (!ctl) return; ctl.puntero = aBase(e); planear(ctl); }
   function suelta(e) { if (!ctl) return; if (e && e.type === 'pointerup' && ctl === car && window.Mina && Mina.enInicio() && ctl.toque && Math.hypot(e.clientX - ctl.toque[0], e.clientY - ctl.toque[1]) < 6) { var q0 = ctl.id; ctl.el.classList.remove('lleva'); ctl.hit.classList.remove('lleva'); ctl.puntero = null; ctl = null; enviar(q0); return; }   // en el comienzo, tocar la vagoneta también la hace avanzar
@@ -461,7 +461,7 @@
   }
   function moverAuto(v, dt) {
     var a = v.auto; if (!a) return;
-    if (window.Seres && !a.loco) dt *= Seres.impulso(v.x, v.y);   // la luz de los drones acelera a los carros sanos
+    if (window.Seres && !a.loco) dt *= Math.min(1.6, Seres.impulso(v.x, v.y));   // la luz de los drones acelera a los carros sanos
     if (v.roto) { if (a.reaparece && reloj >= a.reaparece) aparecer(v); return; }
     if (v.tipo === 'coche' && v.id !== 'frutas' && !a.loco && !a.programa) {
       if (v.vidaFin && !window.__sinVida && reloj > v.vidaFin && !esUnion(v.n) && !proximoCruce(v) && !cercaDeCruce(v, 70) && !red.soloAuto[v.n] && (v.op === undefined || v.op === 1)) { varar(v); return; }   // nunca fuera del alcance de quien juega
@@ -627,7 +627,7 @@
     // los robots del taller son CHATARRA hasta que se gana estrellas en Ética: 1★ enciende uno, 2★ dos y 3★ los tres
     var despiertos = Math.min(3, Almacen.estado.actividades.robots.estrellas);
     robs.forEach(function (r) {
-      if (r.cap === undefined) r.cap = capMax(r); if (r.desc > 0) { r.desc -= dt; if (r.desc <= 0) { r.desc = 0; r.cap = capMax(r); fx.estallido(r.x, r.y - 14, '#7ff5ff', 14); } } pintaCap(r); r.el.classList.toggle('dormido', r.desc > 0 && r.est === 'casa');
+      if (r.cap === undefined) r.cap = capMax(r); if (r.desc > 0) { r.desc -= dt * (window.Cristal ? Cristal.impulso() : 1); if (r.desc <= 0) { r.desc = 0; r.cap = capMax(r); fx.estallido(r.x, r.y - 14, '#7ff5ff', 14); } } pintaCap(r); r.el.classList.toggle('dormido', r.desc > 0 && r.est === 'casa');
       if (r.est === 'casa') {
         var dormido = r.i >= despiertos;
         if (dormido !== !!r.chatarra) {
@@ -815,7 +815,7 @@
     var el = cajaEn(e.cx + Math.cos(a) * d, e.cy + 50 + Math.sin(a) * d * 0.45, EMOJIS[Math.floor(Math.random() * EMOJIS.length)]); el.classList.add('cae');
   }
   function paso(dt) {
-    reloj += dt; H().tMapa = (H().tMapa || 0) + dt; if (window.Obreros) Obreros.paso(dt); if (window.Apoc) Apoc.paso(dt); if (window.Etica) Etica.paso(dt);
+    reloj += dt; H().tMapa = (H().tMapa || 0) + dt; if (window.Obreros) Obreros.paso(dt); var im = window.Cristal ? Cristal.impulso() : 1; if (window.Apoc) Apoc.paso(Apoc.fase && Apoc.fase() === 'robots' ? dt * im : dt); if (window.Etica) Etica.paso(dt * im);
     tExp += dt; if (tExp > 5) { tExp = 0; expirar(); }
     Object.keys(veh).forEach(function (k) { var v = veh[k]; if (v.auto) moverAuto(v, dt); else moverV(v, dt); });
     tallerPaso(dt);

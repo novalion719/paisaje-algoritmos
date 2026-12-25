@@ -202,7 +202,7 @@
   function pNacer() { var t = window.Salud ? Salud.tierra() : 50; return window.__pNacer !== undefined ? window.__pNacer : (t >= 50 ? 0.95 : (t >= 25 ? 0.8 : 0.6)); }
   function brotar(f) {
     if (Math.random() > pNacer()) { fx.humo(f.x, f.y, 0, -8, 6, 1); fx.particula(f.x, f.y, 0, -14, '#b08a5a', 0.8, 2); return; }   // no nació: la tierra está cansada
-    var p = { x: f.x, y: f.y, tipo: f.tipo, t: 0, e: '' }; plantas.push(p); pintaPlanta(p); p.el.classList.add('nace');
+    var p = { x: Math.max(16, Math.min(1326, f.x)), y: f.y, tipo: f.tipo, t: 0, e: '' };   // nunca fuera del mapa plantas.push(p); pintaPlanta(p); p.el.classList.add('nace');
     fx.estallido(f.x, f.y, '#9dff8a', 8); Sonidos.efecto('planta', cfg()); guardarPlantas();
     if (s.caja) s.caja.plantadas++;
     if (!hecho() && vivas() >= 6) fx.completar('siembra', '¡El campo ya tiene muchas plantas! Los robots las cosecharán cuando maduren. Siembra de vez en cuando para mantener la tierra viva.');
@@ -212,7 +212,7 @@
   function crecer(dt) {
     var cambio = false;
     plantas = plantas.filter(function (p) {
-      p.t += dt * (p.t < T_MADURA ? (H().combos && H().combos.festival ? 2 : 1) * (window.Cristal ? Cristal.factor('planta') : 1) : 1); if (p.t > T_QUITA) { if (p.el) p.el.remove(); cambio = true; return false; }
+      p.t += dt * (p.t < T_MADURA ? (H().combos && H().combos.festival ? 2 : 1) * (window.Cristal ? Cristal.factor('planta') * Cristal.impulso() : 1) : 1); if (p.t > T_QUITA) { if (p.el) p.el.remove(); cambio = true; return false; }
       var antes = p.e; pintaPlanta(p); if (antes !== p.e) cambio = true; return true;
     });
     s.tGuarda = (s.tGuarda || 0) + dt; if (cambio || s.tGuarda > 8) { s.tGuarda = 0; guardarPlantas(); if (window.Salud) Salud.actualizar(); }

@@ -74,7 +74,7 @@
       if (!sig) { if (haloEl) haloEl.hidden = true; return; }
       var e = Carros.EDIF()[sig]; if (e) ponHalo(e.cx, e.cy + e.w * 0.12, e.w * 0.95);
     },
-    subeCielo: function (d) { var h = H(); h.cieloVal = acota((h.cieloVal === undefined ? 50 : h.cieloVal) + (d > 0 && window.Cristal ? d * Cristal.factor('cielo') : d)); Almacen.guardar(); S.actualizar(); },
+    subeCielo: function (d) { var h = H(); h.cieloVal = acota((h.cieloVal === undefined ? 50 : h.cieloVal) + (d > 0 && window.Cristal ? d * Cristal.factor('cielo') * Cristal.impulso() : d)); Almacen.guardar(); S.actualizar(); },
     equilibrio: function () { return !(H().apoc && H().apoc.fase) && ESTUDIO.concat(TRADICION).every(function (i) { return est(i) >= 5; }) && S.tierra() >= 70 && S.cielo() >= 80 && !!H().pagina; },
     estrellas: function () { return ESTUDIO.concat(TRADICION).reduce(function (a, i) { return a + est(i); }, 0); },
     // un solo objetivo claro, por prioridad
@@ -86,7 +86,7 @@
       if (h.apoc && h.apoc.fase === 'fin') return '💀 La ciudad quedó en ruinas: reconstruye regando la plantita.';
       if (h.bomba === 'descontrolada') return '💣 La bomba se descontrola: haz clic en su carro y llévalo despacio al prado de arriba, lejos de los edificios (irradia: no la muevas más de lo necesario)' + (S.desactivadorListo() ? ' (o llama al robot de Ética).' : '.');
       if (h.patrimonio === 'carro') return '🏛️ Lleva el gran cristal al centro de investigación, en el prado de arriba.';
-      if (h.blanco === 'carro') return '💎 La vagoneta lleva el gran cristal transparente. Puedes ponerlo en la torre.';
+      if (h.blanco === 'carro') return '💎 La vagoneta lleva el gran cristal transparente. Llévalo a la torre, o déjalo en el prado de arriba para estudiarlo.';
       if (h.corrupcion === 'critica') return '🔮 ¡El cristal va a caer! Toca las alertas o juega para calmarlo.';
       if (h.corrupcion === 'curso') return '🔮 El cristal se corrompe: calma su latido, toca las alertas o estudia.';
       if (window.Mina && Mina.enInicio()) return Mina.carga() + Mina.M().torre >= 3 ? '🔷 Arrastra la vagoneta por el camino de luz hasta la torre.' : (Mina.carroAqui() ? '⛏️ Haz clic en la mina: faltan ' + (3 - Mina.carga() - Mina.M().torre) + ' cristales.' : '⛏️ Lleva la vagoneta a la mina.');
@@ -107,7 +107,7 @@
       if (!h.pagina && window.Hojas) return Hojas.cuantas() < 5 ? '📜 Busca las hojas perdidas de los fundadores (llevas ' + Hojas.cuantas() + ' de 5).' : '🧩 ¡Tienes las 5 hojas! Arma el rompecabezas.';
       if (h.observatorio < 4 && !S.equilibrio()) return '🔭 Para el Observatorio falta' + (S.tierra() < 70 ? ' Tierra (' + S.tierra() + ' de 70: siembra más)' : '') + (S.tierra() < 70 && S.cielo() < 80 ? ' y' : '') + (S.cielo() < 80 ? ' Cielo (' + S.cielo() + ' de 80: haz clic en los meteoros)' : '') + '.';
       if (h.observatorio < 4 && S.equilibrio()) return '🔭 ¡Equilibrio! El Observatorio se está construyendo.';
-      if (viva && !h.patrimonio && !(h.retos2 || {}).excavado) return '🔎 Algo brilla en el fondo de la mina. Lleva la vagoneta y explora.';
+      if (viva && !h.patrimonio && !h.fragmento && !(h.retos2 || {}).excavado) return '🔎 Algo brilla en el fondo de la mina. Lleva la vagoneta y explora.';
       if (h.observatorio >= 4) return '✨ La ciudad está en equilibrio. Juega con los eventos o descubre los demás finales.';
       return '🌿 Mantén el equilibrio: siembra, cuida el cielo y sigue aprendiendo.';
     },

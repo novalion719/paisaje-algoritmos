@@ -38,7 +38,8 @@
     for (var i = 0; i < 70; i++) vort.push({ th: Math.random() * 6.28, z: Math.random(), w: (0.8 + Math.random() * 2.2) * (Math.random() < 0.5 ? 1 : -1), r: 1.12 + Math.random() * 0.7, vz: 0.12 + Math.random() * 0.22, ph: Math.random() * 6, c: Math.random() < 0.7 ? '#ff2a3a' : '#ff9a4a' });
   }
   function corromper(porFe) {
-    var h = H(); porFeCorr = !!porFe; feAltaT = 0; h.corrupcion = 'curso'; Almacen.guardar(); tCorr = 0; cogidas = 0; iniciarMeteoros(); iniciarVortice();
+    var h = H(); if (h.cristal === 'blanco') return;   // el transparente no se corrompe: se desestabiliza (js/cristal.js)
+    porFeCorr = !!porFe; feAltaT = 0; h.corrupcion = 'curso'; Almacen.guardar(); tCorr = 0; cogidas = 0; iniciarMeteoros(); iniciarVortice();
     fx.destello('#ff2a3a', 700); fx.temblor(900); Sonidos.efecto('explosion', cfg());
     for (var i = 0; i < 7; i++) setTimeout(function () { fx.rayo(CRISTAL_X, CRISTAL_Y, CRISTAL_X + (Math.random() - 0.5) * 460, CRISTAL_Y + 60 + Math.random() * 300, '#ff3a3a'); }, i * 110);
     estado();
@@ -296,7 +297,7 @@
       if (window.Salud && porFeCorr && H().corrupcion) { var fe = Salud.fe(); if (fe < 40) { detener(); } else if (fe >= 85) { feAltaT += dt; if (feAltaT > 6) critica(); } else feAltaT = 0; }
     }
     // fe ciega alta y sostenida carga la torre solita (con aviso: el medidor parpadea desde 60)
-    if (window.Salud && !h.corrupcion && !enFinal && !h.torreRota && lista()) {
+    if (window.Salud && !h.corrupcion && !enFinal && !h.torreRota && h.cristal !== 'blanco' && lista()) {
       if (tregua > 0) tregua -= dt; else if (Salud.fe() >= 60) { feAltaT += dt; if (feAltaT >= 8) { feAltaT = 0; corromper(true); } } else feAltaT = Math.max(0, feAltaT - dt);
     }
     if (!h.corrupcion && h.energizados.length >= 6 && !enFinal && !h.torreRota) { monedaT -= dt; if (monedaT <= 0) { monedaT = 28 + Math.random() * 10; soltarMoneda(6); } }

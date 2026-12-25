@@ -37,7 +37,7 @@
   function constante() { return H().creados && faltan() <= 0; }
   // el transparente espera en el fondo, o hay que descubrir el cristal con el juego de la mina (tras un final bueno)
   function grande() { var h = H(); return h.creados && h.blanco === 'mina' && !luz(); }
-  function explorar() { return luz() && !H().patrimonio && !(H().retos2 || {}).excavado; }
+  function explorar() { return luz() && !H().patrimonio && !H().fragmento && H().blanco !== 'torre' && !(H().retos2 || {}).excavado; }
   function boca() { return Zonas.get('minaBoca'); }
   function carroAqui() { var p = window.Carros && Carros.posCar(), b = window.Carros && Carros.bahiaMina(); return !!(p && b && Math.hypot(p.x - b.x, p.y - b.y) < (Zonas.get('minaCarga').r || 34)); }
 

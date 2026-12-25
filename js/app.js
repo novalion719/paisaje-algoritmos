@@ -372,6 +372,7 @@
     $('#algoAyuda').addEventListener('click', function () { meloAlgo((Ciudad.creada() ? 'Cada edificio es un juego. Verde: necesarios. Azul y amarillo: extra. ' : '') + consejoAlgo()); });
     $('#algoCasa').addEventListener('click', function () { mostrar('inicio'); });
     $('#algoAjustes').addEventListener('click', function () { $('#btnAjustes').click(); });
+    Flujo.preparar();
     Ciudad.iniciar({ abrir: abrirActividad, melo: meloAlgo });
     Retos.iniciar({ melo: meloAlgo });
     Cosecha.iniciar();
@@ -389,6 +390,7 @@
     $('#btnSeguir').addEventListener('click', function () { $('#dlgListo').close(); });
 
     refrescar();
+    Flujo.iniciar();
   }
 
   iniciar();

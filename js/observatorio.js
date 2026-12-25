@@ -61,7 +61,7 @@
     actualizar: function () {
       var h = H(); pintar(true);
       if (h.observatorio >= 4 || !window.Salud) { prog = 0; return; }
-      if (Salud.equilibrio()) { prog += 1; if (prog >= SEG_ETAPA) { prog = 0; avanzar(); } } else prog = Math.max(0, prog - 1);
+      if (Salud.equilibrio()) { prog += window.Cristal ? Cristal.impulso() : 1; if (prog >= SEG_ETAPA) { prog = 0; avanzar(); } } else prog = Math.max(0, prog - 1);
     },
     demo: function (n) { var h = H(); if (n === 'siguiente') avanzar(); else if (n === 'listo') { h.observatorio = 3; pintar(false); avanzar(); } else if (n === 'quitar') { h.observatorio = 0; Almacen.guardar(); pintar(false); if (window.Torre) Torre.actualizar(); } },
     etapa: etapa, sitio: function () { return { x: SITIO.x, y: SITIO.y, w: ANCHO }; }

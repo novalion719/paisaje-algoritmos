@@ -73,9 +73,9 @@
   }
   // ¿cuánto se acelera lo que está en (x, y)? (1 = nada; bajo la luz de un dron 1,3)
   function impulso(x, y) {
-    if (!drones.lista || !drones.lista.length) return 1; var m = 1;
+    var base = window.Cristal ? Cristal.impulso() : 1; if (!drones.lista || !drones.lista.length) return base; var m = 1;
     for (var i = 0; i < drones.lista.length; i++) { var d = drones.lista[i].__dron, dx = (x - d.gx) / RADIO_X, dy = (y - d.gy) / RADIO_Y; if (dx * dx + dy * dy < 1) m = 1.3; }
-    return m;
+    return m * base;
   }
   // los edificios iluminados se recargan poco a poco
   function iluminar() {

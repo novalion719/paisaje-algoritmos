@@ -5,7 +5,7 @@
    Mina    – los dibujos de la piedra (historia de los fundadores) · tres golpes seguidos: alguien contesta
    Tierra  – la zanahoria gigante que cargan los robots · (la semilla ancestral está en ancestral.js)
    Tras un final bueno – explorar el fondo de la mina, sacar el gran cristal y llevarlo al centro de investigación: queda como patrimonio.
-   h.retos2 = { cons, dorado, noche, excavado, zanahoria, ovni, baile, ojos } · h.patrimonio = null | 'carro' | { x, y } */
+   h.retos2 = { cons, dorado, noche, excavado, zanahoria, ovni, baile, ojos } · h.patrimonio = null | 'carro' | { x, y, tipo, casa } · h.fragmento = { x, y } */
 (function () {
   'use strict';
   var AN = 1344, AL = 756, NS = 'http://www.w3.org/2000/svg', CORTO = { piano: 'Artes', receta: 'Cultura', robot: 'Ingeniería', arbol: 'Biología', robots: 'Ética', libro: 'Lenguaje' };
@@ -57,12 +57,36 @@
   }
   // el pequeño edificio que guarda el cristal
   var CASA_SVG = '<svg viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="mu1" x1="0" x2="1"><stop offset="0" stop-color="#cfc6b4"/><stop offset="1" stop-color="#8f8778"/></linearGradient><radialGradient id="mu2" cx=".35" cy=".3"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset=".5" stop-color="#9fd8ff" stop-opacity=".25"/><stop offset="1" stop-color="#5aa0d8" stop-opacity=".5"/></radialGradient></defs><ellipse cx="60" cy="110" rx="56" ry="9" fill="rgba(0,0,0,.38)"/><path d="M8 104h104v7H8zM14 97h92v7H14z" fill="#a69d8a"/><path d="M8 104h104v2H8zM14 97h92v2H14z" fill="#e2dac8"/><rect x="20" y="68" width="80" height="29" fill="#5c5547"/><rect x="50" y="74" width="20" height="23" fill="#ffd98a"/><g fill="url(#mu1)"><rect x="22" y="66" width="8" height="31"/><rect x="38" y="66" width="8" height="31"/><rect x="74" y="66" width="8" height="31"/><rect x="90" y="66" width="8" height="31"/></g><path d="M15 57h90v10H15z" fill="#b8ae9b"/><path d="M15 57h90v3H15z" fill="#efe8d8"/><path d="M28 57a32 34 0 0 1 64 0z" fill="url(#mu2)" stroke="#e8f4ff" stroke-width="2"/><path d="M60 23v34M41 30q-6 12-6 27M79 30q6 12 6 27" stroke="#dff0ff" stroke-width="1.4" fill="none" opacity=".7"/></svg><img alt="" src="assets/ciudad/cristal-grande-blanco.webp">';
+  // el gran fragmento del cristal (cuando se desestabilizó) y la base de piedra donde flota el cristal entero
+  var FRAGMENTO = '<svg viewBox="0 0 60 84" aria-hidden="true"><defs><linearGradient id="fr1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd9e6"/><stop offset=".3" stop-color="#fff6c8"/><stop offset=".55" stop-color="#c8ffe4"/><stop offset=".8" stop-color="#c4e2ff"/><stop offset="1" stop-color="#e6ccff"/></linearGradient></defs><path d="M27 2L46 24L52 60L36 82L18 78L8 46L14 18z" fill="url(#fr1)" stroke="#fff" stroke-width="2"/><path d="M27 2L30 40L18 78M30 40L52 60M30 40L8 46M30 40L46 24" stroke="#fff" stroke-width="1.6" fill="none" opacity=".85"/><path d="M27 2L30 40L14 18z" fill="#fff" opacity=".45"/></svg>';
+  var PIEDRA = '<svg viewBox="0 0 120 40" aria-hidden="true"><ellipse cx="60" cy="31" rx="46" ry="8" fill="rgba(0,0,0,.35)"/><path d="M24 14q36 12 72 0v10q-36 15-72 0z" fill="#8f8778"/><ellipse cx="60" cy="14" rx="36" ry="8" fill="#cfc6b4"/></svg>';
+  /* El lugar de memoria, en el prado de arriba. h.patrimonio = { x, y, tipo: 'entero' | 'fragmento', casa }
+     entero    = se sacó de la mina (o lo descubrió una bomba) y se llevó allí: flota completo
+     fragmento = se desestabilizó en la torre y un gran pedazo cayó justo allí
+     El pequeño edificio se construye cuando la historia llega a un final bueno. */
+  function finBueno() { return !!(window.Torre && Torre.esperanzada && Torre.esperanzada()); }
   function museo(callado) {
-    var h = H(), z = Zonas.get('patrimonio'); if (h.patrimonio === 'carro') { h.patrimonio = { x: z.x, y: z.y }; Almacen.guardar(); Carros.actualizar(); callado = false; } if (!h.patrimonio || els.museo) return;
-    var b = els.museo = en(boton('museo' + (callado ? '' : ' nace'), CASA_SVG, 'El cristal, patrimonio de la humanidad', verMuseo), z.x, z.y); b.style.width = pct(z.w || 96, AN); $('#carrosAtras').parentNode.insertBefore(b, $('#escena')); if (callado) return;
-    Sonidos.efecto('final', cfg()); fx.onda(z.x, z.y, 220, 1.4, '#ffffff', 5); fx.estallido(z.x, z.y - 40, '#fff6c0', 70); setTimeout(verMuseo, 2400);
+    var h = H(), z = Zonas.get('patrimonio'), llega = h.patrimonio === 'carro' || h.blanco === 'carro';
+    if (llega) { if (h.blanco === 'carro') h.blanco = 'patrimonio'; h.patrimonio = { x: z.x, y: z.y, tipo: 'entero', casa: finBueno() }; Almacen.guardar(); Carros.actualizar(); if (window.Mina) Mina.pintar(); callado = false; }
+    var q = h.patrimonio || (h.fragmento ? { tipo: 'fragmento', casa: false } : null); if (!q || (window.Cristal && Cristal.volando())) return; var tipo = q.tipo || 'entero', casa = q.casa !== false, k = tipo + casa; if (els.museo && els.museo.dataset.k === k) return; if (els.museo) { els.museo.remove(); els.museo = null; }
+    var cr = tipo === 'fragmento' ? FRAGMENTO.replace('<svg ', '<svg class="fr" ').replace(/fr1/g, 'fr2') : '<img alt="" src="assets/ciudad/cristal-grande-blanco.webp">';
+    var b = els.museo = en(boton('museo ' + tipo + (casa ? ' con-casa' : ' solo') + (callado ? '' : ' nace'), (casa ? CASA_SVG.replace(/<img.*$/, '') : (tipo === 'entero' ? PIEDRA : '')) + cr, casa ? 'El cristal, patrimonio de la humanidad' : 'El gran cristal, en el prado', verMuseo), z.x, z.y); b.dataset.k = k; b.style.width = pct(z.w || 96, AN); $('#carrosAtras').parentNode.insertBefore(b, $('#escena')); if (callado) return;
+    Sonidos.efecto('final', cfg()); fx.onda(z.x, z.y, 220, 1.4, '#ffffff', 5); fx.estallido(z.x, z.y - 40, '#fff6c0', 70);
+    if (casa) setTimeout(verMuseo, 2400); else fx.aviso({ icono: '<img class="mina-bomba" alt="" src="assets/ciudad/cristal-grande-blanco.webp">', titulo: 'El cristal descansa en el prado', texto: 'Aquí no mueve nada: flota tranquilo para que cualquiera lo mire y lo estudie.' });
   }
-  function verMuseo() { caja('pagina', '<h2>🏛️ Patrimonio de la humanidad</h2><img class="mina-bomba" alt="El gran cristal transparente" src="assets/ciudad/cristal-grande-blanco.webp"><p>El último gran cristal vive aquí. Ya no mueve la ciudad: ahora la gente lo estudia y recuerda su historia.</p><ul class="tres-cristales"><li><b style="color:#5fe08a">Verde.</b> El de los fundadores. La tierra crecía rápido, pero olvidaron el cielo.</li><li><b style="color:#6fc4ff">Azul.</b> El tuyo, al comenzar. Unía la ciudad con el cielo.</li><li><b style="color:#fff">Transparente.</b> Ahorraba energía, pero todo iba más despacio.</li></ul><div class="bomba-pie"><button type="button" class="bomba-prim" data-x="no">Volver al mapa</button></div>'); }
+  // con un final bueno, el cristal o su fragmento reciben su pequeño edificio
+  function memoria(dt) {
+    var h = H(); if (!finBueno()) return; if (h.blanco === 'carro') { h.blanco = 'patrimonio'; h.patrimonio = 'carro'; Almacen.guardar(); Carros.actualizar(); return; }
+    if (h.blanco === 'torre') { h.blanco = 'gastado'; Almacen.guardar(); var P = Torre.puntos(); setTimeout(function () { Cristal.fragmento(P.cx, P.cy + 24); }, $('#ciudad').classList.contains('luz-viva') ? 300 : 3600); return; }   // se rompe en el final: su fragmento cae en el prado
+    if (!$('#ciudad').classList.contains('luz-viva') || $('.ret-aviso, .bomba-ov') || Cristal.volando()) return; if (!(h.patrimonio ? h.patrimonio.casa === false : h.fragmento)) return;
+    tCasa += dt; if (tCasa < 3) return; tCasa = 0; if (!h.patrimonio) h.patrimonio = { x: h.fragmento.x, y: h.fragmento.y, tipo: 'fragmento' }; h.patrimonio.casa = true; Almacen.guardar(); museo();
+  }
+  var tCasa = 0;
+  function verMuseo() {
+    var h = H(), q = h.patrimonio || {}, frag = q.tipo === 'fragmento' || !h.patrimonio; if (!q.casa && q.casa !== undefined || !h.patrimonio) { fx.melo(frag ? 'Un pedazo del gran cristal. Brilla con todos los colores.' : 'El gran cristal flota tranquilo. Aquí se puede mirar sin que nadie dependa de él.'); return; }
+    var foto = frag ? '<div class="frag-foto">' + FRAGMENTO.replace(/fr1/g, 'fr3') + '</div>' : '<img class="mina-bomba" alt="El gran cristal transparente" src="assets/ciudad/cristal-grande-blanco.webp">';
+    caja('pagina memoria', '<h2>🏛️ Patrimonio de la humanidad</h2>' + foto + '<p>' + (frag ? 'Este pedazo es lo que quedó del último gran cristal.' : 'El último gran cristal flota aquí, completo.') + ' Ya no mueve la ciudad: ahora la gente lo estudia y recuerda su historia.</p><div class="tres-dibujos">' + ['Los fundadores y su cristal verde', 'La noche en que se rompió', 'La primera planta después del desierto'].map(function (x, i) { return '<figure><img alt="" src="assets/ciudad/lore-' + (i + 1) + '.webp"><figcaption>' + x + '</figcaption></figure>'; }).join('') + '</div><ul class="tres-cristales"><li><b style="color:#5fe08a">Verde.</b> El de los fundadores. La tierra crecía rápido, pero olvidaron el cielo.</li><li><b style="color:#6fc4ff">Azul.</b> El tuyo, al comenzar. Unía la ciudad con el cielo.</li><li><b style="color:#fff">Transparente.</b> Llenaba todo de colores… por un rato.</li></ul><div class="bomba-pie"><button type="button" class="bomba-prim" data-x="no">Volver al mapa</button></div>');
+  }
 
   /* ================= TORRE: la noche sin cristal ================= */
   function encendidos() { return Object.keys(CORTO).filter(function (id) { return (H().destruidos || []).indexOf(id) < 0 && Almacen.estado.actividades[id].estrellas > 0; }); }
@@ -152,16 +176,16 @@
     if (!r.cons && q && Almacen.estado.hallazgos.cielo.length >= 3) { if (!els.consB) { els.consB = en(boton('cons-boton', '✨', 'Unas estrellas que parecen un dibujo', constelacion), 1015, 52); $('#torreCapa').appendChild(els.consB); } } else quitar('consB');
     if (r.cons && !els.cons) { els.cons = en(crear('div', 'cons-cielo', '<svg viewBox="0 0 104 104" aria-hidden="true">' + UNE.map(function (u) { var a = TEL[u[0]], b = TEL[u[1]]; return '<line x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '"/>'; }).join('') + TEL.map(function (p, i) { return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + (2 + i % 3) + '"/>'; }).join('') + '</svg>'), 1015, 52); $('#torreCapa').appendChild(els.cons); }
     if (!r.dorado && q && t.abierto && Almacen.estado.actividades.robots.estrellas >= 3) { if (!els.tapado) { var z = Zonas.get('carroFundadores'); els.tapado = en(boton('carro-tapado', '<svg viewBox="0 0 90 60" aria-hidden="true"><ellipse cx="45" cy="53" rx="40" ry="6" fill="rgba(0,0,0,.4)"/><path d="M6 50Q8 34 20 32Q28 14 44 14Q62 14 68 30Q82 32 84 50Q76 46 70 51Q60 46 52 51Q42 46 34 51Q24 46 16 51Q10 47 6 50z" fill="#a58d6a"/><path d="M20 32Q30 34 34 51M44 14Q46 32 52 51M68 30Q62 38 70 51" stroke="#7d6849" stroke-width="2.4" fill="none"/><path d="M26 25Q34 18 44 18" stroke="#cbb58f" stroke-width="3" fill="none"/></svg><b>?</b>', 'Algo tapado con una lona', engranajes), z.x, z.y); $('#torreCapa').appendChild(els.tapado); } } else quitar('tapado');
-    if (h.patrimonio && h.patrimonio !== 'carro') museo(true); else if (!h.patrimonio) quitar('museo');
+    if ((h.patrimonio && h.patrimonio !== 'carro') || (h.fragmento && !h.patrimonio)) museo(true); else if (!h.patrimonio) quitar('museo');
   }
   function robotsTocables() { if (!window.__carros) return; var V = __carros.vehiculos(), bomba = ['cargada', 'descontrolada'].indexOf(H().bomba) >= 0; function carroCerca(r) { return Object.keys(V).some(function (k) { var v = V[k]; return !v.auto && !v.dentro && Math.hypot(v.x - r.x, v.y - r.y) < 44; }); }   // nunca tapan un carro que se puede arrastrar
     __carros.robots().forEach(function (r) { if (!r.toca) { r.toca = boton('toca-robot', '', 'Robot ' + r.id, function () { tocarRobot(r.id); }); $('#torreCapa').appendChild(r.toca); } r.toca.hidden = !!r.chatarra || bomba || carroCerca(r) || !r.el.isConnected || $('#ciudad').classList.contains('plazas'); en(r.toca, r.x, r.y - 14); }); document.querySelectorAll('.toca-robot').forEach(function (b) { if (!__carros.robots().some(function (r) { return r.toca === b; })) b.remove(); }); }
 
   window.Retos2 = {
     piedra: piedra, sinCristal: sinCristal, noche: noche, excavar: excavar, museo: museo, constelacion: constelacion, engranajes: engranajes, ovni: ovni, zanahoria: zanahoria, tocarRobot: tocarRobot, golpe: golpe, pintar: pintar, el: function (k) { return els[k]; },
-    DIBUJOS: DIBUJOS,
+    DIBUJOS: DIBUJOS, FRAGMENTO: FRAGMENTO,
     paso: function (dt) {
-      pintar(); robotsTocables(); if (!calma() || cfg().animaciones === false || $('.bomba-ov, .ret-aviso')) return;
+      pintar(); robotsTocables(); memoria(dt); if (!calma() || cfg().animaciones === false || $('.bomba-ov, .ret-aviso')) return;
       if (!els.ovni && Almacen.estado.retos.cielo && !window.__sinSorpresas) { tOvni -= dt; if (tOvni <= 0) ovni(); }
       if (!els.zana && window.__obreros && __obreros.lista().length >= 2 && !window.__sinSorpresas) { tZana -= dt; if (tZana <= 0) zanahoria(); }
     },
