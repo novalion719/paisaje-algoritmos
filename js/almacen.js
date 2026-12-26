@@ -10,7 +10,6 @@
   var MAX_ESTRELLAS = 5;
 
   // Reglas del resplandor de la pieza "Algoritmos" en el menú inicial.
-  var MIN_AZUL = 4; // actividades hechas (de 6) para el brillo azul
 
   // Estado de la historia de la ciudad (carros, bomba, torre, finales y premios)
   function nuevaHistoria() {
@@ -108,7 +107,7 @@
         hb.creados = !!h.creados || hb.mina.torre > 2 || hb.torreRota || hb.energizados.length > 0 || hb.bomba !== 'no' || IDS_TODAS.some(function (id) { return base.actividades[id].intentos > 0 || base.actividades[id].hecha; });
         ['azul', 'blanco'].forEach(function (k) { if (h.cristal === k) hb.cristal = k; }); if (h.cristal === null) hb.cristal = null;
         ['blanco', 'ancestral', 'hojas', 'patrimonio', 'fragmento'].forEach(function (k) { if (h[k] && typeof h[k] === 'object' || typeof h[k] === 'string') hb[k] = h[k]; }); if (h.retos2 && typeof h.retos2 === 'object') hb.retos2 = h.retos2; hb.lore = h.lore | 0;
-        ['grietas', 'escudo', 'tMapa'].forEach(function (k) { if (typeof h[k] === 'number') hb[k] = h[k]; }); hb.pagina = !!h.pagina; hb.semilla = !!h.semilla;
+        ['grietas', 'escudo', 'tMapa', 'descuido'].forEach(function (k) { if (typeof h[k] === 'number') hb[k] = h[k]; }); hb.pagina = !!h.pagina; hb.semilla = !!h.semilla;
         if (h.nunca && Array.isArray(h.nunca.dan)) hb.nunca = h.nunca;
         if (h.mapaBomba && typeof h.mapaBomba.v === 'number' && typeof h.mapaBomba.t === 'string') hb.mapaBomba = { t: h.mapaBomba.t, v: Math.max(0, Math.min(1, h.mapaBomba.v)) };
         if (h.energia && typeof h.energia === 'object') { hb.energia = {}; Object.keys(h.energia).forEach(function (k) { if (IDS_TODAS.indexOf(k) >= 0 && typeof h.energia[k] === 'number') hb.energia[k] = Math.max(0, Math.min(100, h.energia[k])); }); }
@@ -136,13 +135,11 @@
     return IDS_OBLIGATORIAS.filter(function (id) { return estado.actividades[id].hecha; }).length;
   }
 
-  // pendiente -> colocada (3 obligatorias) -> azul (4 o 5) -> oro (6)
+  // pendiente -> azul (3 obligatorias) -> oro (algún final)
   function estadoPieza() {
     if (obligatoriasHechas() < IDS_OBLIGATORIAS.length) return 'pendiente';
-    var t = hechas();
-    if (t >= IDS_TODAS.length) return 'oro';
-    if (t >= MIN_AZUL) return 'azul';
-    return 'colocada';
+    // azul = etapa de Algoritmos terminada (las 3 obligatorias) · oro = además ya se descubrió algún final de la ciudad
+    return Object.keys(estado.finalesVistos || {}).some(function (k) { return estado.finalesVistos[k]; }) ? 'oro' : 'azul';
   }
 
   function registrar(id, resultado) {

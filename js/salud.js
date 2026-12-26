@@ -5,7 +5,7 @@
    🔮 Fe ciega = tradición (Artes y Cultura) sin estudio, más fallos recientes: es lo que carga la torre. */
 (function () {
   'use strict';
-  var NOMBRES = { tierra: ['🌱', 'Tierra', 'Plantas vivas del campo. Siembra de vez en cuando y deja que los robots cosechen.'], cielo: ['🌌', 'Cielo', 'Vigilancia del cielo. Desvía los meteoros con un clic y recoge las estrellas fugaces.'], estudio: ['📖', 'Estudio', 'Estrellas de Biología, Ingeniería, Ética y Lenguaje.'], fe: ['🔮', 'Éter', 'La energía inmaterial de la torre. Sube cuando se repite la tradición (Artes y Cultura) sin estudiar, y con los fallos.'] };
+  var NOMBRES = { tierra: ['🌱', 'Tierra', 'Plantas vivas del campo. Siembra de vez en cuando y deja que los robots cosechen.'], cielo: ['🌌', 'Cielo', 'Vigilancia del cielo. Desvía los meteoros con un clic y recoge las estrellas fugaces.'], estudio: ['📖', 'Estudio', 'Estrellas de Biología, Ingeniería, Ética y Lenguaje.'], fe: ['🔮', 'Éter', 'La energía inmaterial de la torre. Sube cuando se repite la tradición (Artes y Cultura) sin estudiar, con los fallos y si se descuidan la Tierra y el Cielo. Cuidarlos lo baja.'] };
   var ESTUDIO = ['arbol', 'robot', 'robots', 'libro'], TRADICION = ['piano', 'receta'];
   var barra = null, guia = null, t = 0, ultFallo = 0, dañoT = 0, haloEl = null;
   function $(s) { return document.querySelector(s); }
@@ -26,7 +26,10 @@
     tradicion: function () { return acota(prom(TRADICION) * 20); },
     fallos: function () { return H().fallos || 0; },
     // fe ciega: 20 + 15 × (estrellas de tradición − estrellas de estudio) + 4 × fallos recientes
-    fe: function () { return acota(20 + 15 * (prom(TRADICION) - prom(ESTUDIO)) + 4 * S.fallos()); },
+    // + el descuido de la Tierra y el Cielo (−15 a +15), que cambia despacio: ver cuidado()
+    fe: function () { return acota(20 + 15 * (prom(TRADICION) - prom(ESTUDIO)) + 4 * S.fallos() + Math.round(H().descuido || 0)); },
+    // cada segundo: olvidar el Cielo pesa un poco más que olvidar la Tierra (así perdieron su ciudad los fundadores). Empieza tras 3 actividades
+    cuidado: function (dt) { var h = H(); if (Almacen.hechas() < 3) return; var T = S.tierra(), C = S.cielo(), d = (T < 25 ? 0.04 : (T >= 50 ? -0.06 : 0)) + (C < 40 ? 0.07 : (C >= 60 ? -0.06 : 0)); h.descuido = Math.max(-15, Math.min(15, (h.descuido || 0) + d * dt)); },
     masFallos: function (n) { var h = H(); h.fallos = Math.min(10, (h.fallos || 0) + n); Almacen.guardar(); S.actualizar(); },
     // robot de Ética: despierta con 5 estrellas en Ética y desactiva las bombas atómicas de los robots corruptos (y la de la mina si se descontrola)
     desactivadorListo: function () { return est('robots') >= 5 || H().etica === 'listo'; },
@@ -103,7 +106,7 @@
       if (h.semilla) return '🌱 La semilla espera un campo cuidado: sube la Tierra a 50 (llevas ' + S.tierra() + ').';
       if (h.nunca && window.Ancestral) return Ancestral.objetivo();
       if (S.tierra() < 25) return '🌱 Siembra: lleva la caja de semillas al campo del invernadero.';
-      if (S.fe() >= 45) return '📖 El Éter sube: juega Biología, Ingeniería, Ética o Lenguaje y consigue estrellas.';
+      if (S.fe() >= 45) return '📖 El Éter sube: juega Biología, Ingeniería, Ética o Lenguaje' + (S.cielo() < 40 ? ', y cuida el Cielo.' : (S.tierra() < 25 ? ', y cuida la Tierra.' : '.'));
       if (S.cielo() < 40) return '🌌 Mira el cielo: desvía los meteoros y recoge estrellas fugaces.';
       if (S.estrellas() < 30) return '⭐ Consigue 5 estrellas en cada edificio (llevas ' + S.estrellas() + ' de 30).';
       if (!h.pagina && window.Hojas) return Hojas.cuantas() < 5 ? '📜 Busca las hojas perdidas de los fundadores (llevas ' + Hojas.cuantas() + ' de 5).' : '🧩 ¡Tienes las 5 hojas! Arma el rompecabezas.';
@@ -137,7 +140,7 @@
         t++; if (t % 45 === 0 && (H().fallos || 0) > 0) { H().fallos--; Almacen.guardar(); }
         if (window.Observatorio) Observatorio.actualizar();
         if (window.Energia) Energia.tick(1);
-        S.combos(); if (window.Hojas) Hojas.paso(); if (window.Ancestral) Ancestral.paso(1); if (window.Retos2) Retos2.paso(1);
+        S.cuidado(1); S.combos(); if (window.Hojas) Hojas.paso(); if (window.Ancestral) Ancestral.paso(1); if (window.Retos2) Retos2.paso(1);
         var hh = H(); if (hh.corrupcion === 'curso' || hh.corrupcion === 'critica') { dañoT++; if (dañoT % 25 === 0 && window.Cosecha) Cosecha.dañar(1); }   // la corrupción daña las plantas
         S.actualizar();
       }, 1000);

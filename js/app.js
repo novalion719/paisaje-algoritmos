@@ -198,9 +198,8 @@
     $('#pieza').className = 'pieza ' + estado;
     var nombres = {
       pendiente: 'Unidad 1: Algoritmos. Aún falta completar las actividades obligatorias.',
-      colocada: 'Unidad 1: Algoritmos, nivel completado.',
-      azul: 'Unidad 1: Algoritmos, completado con actividades extra.',
-      oro: 'Unidad 1: Algoritmos, todas las actividades completadas.'
+      azul: 'Unidad 1: Algoritmos, etapa terminada.',
+      oro: 'Unidad 1: Algoritmos, etapa terminada y un final descubierto.'
     };
     $('#est-1').setAttribute('aria-label', nombres[estado]);
     $('#llamada').hidden = estado !== 'pendiente';
@@ -219,9 +218,8 @@
   function consejoMenu() {
     return {
       pendiente: 'Toca la tarjeta azul, Algoritmos, para empezar.',
-      colocada: '¡Completaste Algoritmos! Si haces más actividades, brillará más.',
-      azul: '¡Qué brillo azul! Completa las seis para volverlo dorado.',
-      oro: '¡Dorado! Completaste todas las actividades de Algoritmos.'
+      azul: '¡Terminaste la etapa de Algoritmos! Descubre un final de la ciudad y brillará en dorado.',
+      oro: '¡Dorado! Terminaste la etapa y descubriste un final de la ciudad.'
     }[Almacen.estadoPieza()];
   }
 
