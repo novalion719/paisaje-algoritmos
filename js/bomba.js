@@ -274,7 +274,7 @@
     setTimeout(function () { planta.textContent = '🌳'; planta.classList.add('gran'); }, 1500);
     var titulo = crear('div', 'epico-titulo'); document.body.appendChild(titulo);
     function dec(txt, ms) { setTimeout(function () { titulo.textContent = txt; titulo.classList.remove('v'); void titulo.offsetWidth; titulo.classList.add('v'); }, ms); }
-    dec('La bomba se abrió… y era una semilla', 300); dec('Los cristales se rompen, uno por uno…', 3600); dec('…y ninguna luz se apaga', 7200); dec('¡La ciudad brilla por sí misma!', 10500);
+    dec('La bomba se abrió… y era una semilla', 300); dec('El gran cristal se rompe…', 3600); dec('…y ninguna luz se apaga', 7200); dec('¡La ciudad brilla por sí misma!', 10500);
     // fuegos artificiales, estrellas fugaces, aves y cosecha por todas partes
     var colores = ['#ffe680', '#7ff5ff', '#ff9ad0', '#9dff8a', '#ffffff', '#ffb347'], k = 0;
     var fuegos = setInterval(function () { fx.estallido(120 + Math.random() * 1100, 60 + Math.random() * 230, colores[k++ % colores.length], 34); Sonidos.efecto('chispa', cfg()); if (k > 34) clearInterval(fuegos); }, 420);
@@ -285,7 +285,7 @@
     setTimeout(function () {
       titulo.remove();
       var c = abrir(); c.classList.add('fin-bueno');
-      c.innerHTML = '<h1>🌟 ¡Final bueno! 🌟</h1><p>Convertiste la bomba en semilla. Los cristales se rompieron y la ciudad siguió encendida: nunca los necesitó. Era una costumbre que todos repetían sin preguntar. Lo que la sostiene es lo que aprendiste: pensar paso a paso resolvió hasta el problema más peligroso.</p><p>' + (window.Hojas ? Hojas.cierre() : '') + '</p><div class="bomba-pie"><button type="button" class="bomba-prim" data-x="seguir">Seguir explorando</button><button type="button" class="bomba-sec" data-x="menu">Volver al menú</button></div>';
+      c.innerHTML = '<h1>🌟 ¡Final bueno! 🌟</h1><p>Convertiste la bomba en semilla. El gran cristal se rompió y la ciudad siguió encendida: nunca lo necesitó. Los cristales de los edificios quedan de recuerdo. Era una costumbre que todos repetían sin preguntar. Lo que la sostiene es lo que aprendiste: pensar paso a paso resolvió hasta el problema más peligroso.</p><p>' + (window.Hojas ? Hojas.cierre() : '') + '</p><div class="bomba-pie"><button type="button" class="bomba-prim" data-x="seguir">Seguir explorando</button><button type="button" class="bomba-sec" data-x="menu">Volver al menú</button></div>';
       c.querySelector('[data-x=seguir]').addEventListener('click', cerrar);
       c.querySelector('[data-x=menu]').addEventListener('click', function () { cerrar(); var b = $('#algoCasa') || $('.algo-botones button'); if (b) b.click(); });
     }, 13200);

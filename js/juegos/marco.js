@@ -9,6 +9,8 @@
 
   var NIVEL_DE = { facil: 1, media: 2, dificil: 3 };
   var DIF_DE = ['', 'facil', 'media', 'dificil'];
+  // las 5 estrellas cuestan: cada nivel tiene su tope (con 3 ya funciona todo en la ciudad)
+  var TOPE = [0, 3, 4, 5];
 
   /* ---------- Mascota: «Melo», un pajarito ---------- */
   function mascotaSVG(est) {
@@ -175,12 +177,14 @@
 
     /* Resultado: o = {aprobado, estrellas, mensaje, onOtraVez} (guarda el resultado) */
     M.resultado = function (o) {
+      var tope = TOPE[nivel] || 5, topado = o.aprobado && o.estrellas >= tope && tope < 5; o.estrellas = Math.min(o.estrellas, tope);
       ctx.registrar({ aprobado: o.aprobado, estrellas: o.estrellas });
       if (o.aprobado) { C.sonidoOk(cfg); M.mascota('feliz', o.mensaje || '¡Muy bien!', 0); M.estrellitas(); }
       else { C.sonidoError(cfg); M.mascota('triste', o.mensaje || '¡Inténtalo otra vez!', 0); }
       var cuerpo = C.el('div', { class: 'resultado' }, [
         C.el('h2', { text: o.aprobado ? '🎉 ¡Muy bien!' : '💪 ¡Casi!' }),
         C.el('p', { class: 'estrellas-grandes', 'aria-label': o.estrellas + ' de 5 estrellas', text: C.estrellas(o.estrellas) }),
+        topado ? C.el('p', { class: 'tope-nivel', text: 'Ganaste todo lo de este nivel. Sube al nivel ' + (nivel + 1) + ' para llegar a ' + TOPE[nivel + 1] + ' ★' }) : null,
         C.el('div', { class: 'acciones' }, [
           C.el('button', { type: 'button', id: 'btnOtraVez', class: 'accion-icono', 'aria-label': 'Jugar otra vez', on: { click: function () { M.ocultarBurbuja(); o.onOtraVez(); } } },
             [C.el('span', { class: 'redondo azul', text: '↺' }), C.el('span', { text: 'Otra vez' })]),

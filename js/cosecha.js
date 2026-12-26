@@ -199,7 +199,7 @@
   }
   function guardarPlantas() { H().plantas = plantas.map(function (p) { return { x: Math.round(p.x), y: Math.round(p.y), tipo: p.tipo, t: Math.round(p.t) }; }); Almacen.guardar(); }
   /* Qué tan fácil nace una semilla: con la Tierra bien cuidada (50 o más) casi todas; a media, muchas; descuidada, pocas menos. */
-  function pNacer() { var t = window.Salud ? Salud.tierra() : 50; return window.__pNacer !== undefined ? window.__pNacer : (t >= 50 ? 0.95 : (t >= 25 ? 0.8 : 0.6)); }
+  function pNacer() { var t = window.Salud ? Salud.tierra() : 50; return window.__pNacer !== undefined ? window.__pNacer : (t >= 50 ? 0.95 : (t >= 25 ? 0.8 : 0.35)); }
   function brotar(f) {
     if (Math.random() > pNacer()) { fx.humo(f.x, f.y, 0, -8, 6, 1); fx.particula(f.x, f.y, 0, -14, '#b08a5a', 0.8, 2); return; }   // no nació: la tierra está cansada
     var p = { x: Math.max(16, Math.min(1326, f.x)), y: f.y, tipo: f.tipo, t: 0, e: '' }; plantas.push(p); pintaPlanta(p); p.el.classList.add('nace');

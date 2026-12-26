@@ -9,7 +9,7 @@
     desierto: ['🏜️ El mundo está destruido', 'Aquí no hay ciudad: solo se puede regar la plantita o volver a empezar.'],
     robots: ['🔧 Los robots reparan la ciudad', 'Espera a que terminen o haz que fallen.'], construye: ['☢️ Construyen la planta nuclear', 'Hay que frenarla antes de otra cosa.'], bombas: ['💣 Hay bombas en los edificios', 'Primero hay que resolver las bombas.'],
     estalla: ['💥 Acaba de explotar una bomba', 'Espera un momento.'], bomba: ['💣 La vagoneta lleva una bomba', 'Primero hay que resolver la bomba.'], corrupcion: ['🔮 El cristal está corrupto', 'Primero hay que calmarlo o dejar que se rompa.'], cae: ['💔 El cristal se está rompiendo', 'Espera un momento.'],
-    plazas: ['⬜ Todavía no hay ciudad', 'Primero lleva 3 pedazos de cristal a la torre.'], final: ['🌅 La historia llegó a un final bueno', 'Los cristales ya se rompieron: la torre no puede volver a corromperse.'], ciudad: ['🏙️ La ciudad está tranquila', '']
+    plazas: ['⬜ Todavía no hay ciudad', 'Primero lleva 3 pedazos de cristal a la torre.'], final: ['🌅 La historia llegó a un final bueno', 'El gran cristal ya se rompió: la torre no puede volver a corromperse.'], ciudad: ['🏙️ La ciudad está tranquila', '']
   };
   function estado() {
     var h = H(), f = fase(); if (window.Mundo && Mundo.muerto()) return 'desierto'; if (f === 'construye' || f === 'bombas' || f === 'robots') return f; if (f === 'salvado') return 'robots';

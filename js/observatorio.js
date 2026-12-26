@@ -52,7 +52,7 @@
     fx.onda(SITIO.x, SITIO.y, 900, 2, '#fff6c0', 6); fx.estallido(SITIO.x, SITIO.y - 80, '#ffe680', Rend.n(90));
     if (window.Torre) { Torre.esperanza(); Torre.actualizar(); }   // el cristal azul se rompe y llueve plata sobre el cielo
     setTimeout(function () {
-      fx.aviso({ icono: '🔭', titulo: '¡Final del equilibrio!', texto: 'Se rompieron todos los cristales y no se apagó ni una luz. La luz era tuya: la pusiste al aprender y cuidar. ' + (window.Hojas ? Hojas.cierre() : '') });
+      fx.aviso({ icono: '🔭', titulo: '¡Final del equilibrio!', texto: 'El gran cristal se rompió y no se apagó ni una luz. Los de los edificios quedan de recuerdo. La luz era tuya: la pusiste al aprender y cuidar. ' + (window.Hojas ? Hojas.cierre() : '') });
     }, 13500);
   }
   window.Observatorio = {

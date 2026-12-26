@@ -3,7 +3,7 @@
    - Si el Éter (fe ciega: mucha tradición y poco estudio) queda alto, el cristal se CORROMPE: rojo, torbellino, rayos y meteoros.
      Se detiene recogiendo alertas o estudiando; si se acaba el tiempo, el cristal cae y se rompe.
    - Al caer, los edificios con cristal propio o con estrellas siguen encendidos: la torre no era la que los sostenía.
-   - En los finales buenos todos los cristales se rompen… y no se apaga ninguna luz (torre de la Esperanza).
+   - En los finales buenos se rompe el de la torre y no se apaga ninguna luz (torre de la Esperanza). Los de los edificios quedan de recuerdo.
    Medidas en píxeles de la imagen de fondo (1344 x 756). */
 (function () {
   'use strict';
@@ -151,7 +151,7 @@
     setTimeout(function () {
       cristal.style.opacity = '0';
       fx.destello('#ffffff', 1100); fx.temblor(1400); Sonidos.efecto('pulso', cfg()); Sonidos.efecto('melodia', cfg());
-      fx.onda(CRISTAL_X, CRISTAL_Y + 20, 520, 1.4, '#e8f4ff', 2); if (window.Carros) Carros.romperCristales();   // también se rompen los de los edificios… y ninguna luz se apaga
+      fx.onda(CRISTAL_X, CRISTAL_Y + 20, 520, 1.4, '#e8f4ff', 2); if (window.Carros) Carros.aquietarCristales();   // solo se rompe el de la torre: los de los edificios quedan de recuerdo
       efectoImg('cristal-azul-rompe.webp', CRISTAL_X, CRISTAL_Y + 30, 600, 3600, true, 0.5, 1.25);
       // fragmentos diminutos que se esparcen por todo el cielo y titilan como estrellas
       var n = window.Rend ? Rend.n(46) : 46, W = cap.clientWidth || AN, Hh = cap.clientHeight || AL;

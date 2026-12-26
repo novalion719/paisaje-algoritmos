@@ -114,3 +114,4 @@ select { font: inherit; padding: 4px 6px; border-radius: 8px; }
   .libro-vista, .libro-vista * { visibility: visible; }
   .libro-vista { position: absolute; left: 0; top: 0; width: 100%; }
 }
+.tope-nivel { margin: .2em 0 .5em; padding: .4em .9em; border-radius: 12px; background: #fff3c4; color: #5a3b00; font-weight: 700; }

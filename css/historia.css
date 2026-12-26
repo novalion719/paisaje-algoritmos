@@ -567,3 +567,4 @@ body:has(#tutPasos) #saludBarra, body:has(#tutPasos) #textoProgreso, body:has(#t
 #panelEsc button[data-g]:disabled { opacity: .34; cursor: not-allowed; background: #1a2140; }
 .pe-estado { margin-top: .45rem; padding: .4rem .5rem; border-radius: 8px; background: #101a44; font-size: .78rem; line-height: 1.3; } .pe-estado b, .pe-estado span { display: block; } .pe-estado span { opacity: .85; margin-top: .15rem; } .pe-calma { width: 100%; margin-top: .35rem; padding: .4rem; border: 2px solid #7dffb0; border-radius: 9px; background: #0e4a34; color: #fff; font: inherit; font-weight: 700; font-size: .78rem; cursor: pointer; } .pe-calma[hidden] { display: none; }
 .fl-ov .lado.p > :first-child { stroke: #7dffb0 !important; stroke-dasharray: none !important; }
+.cristales-quietos .cristal-edif { filter: saturate(.55) brightness(.9) drop-shadow(0 0 4px rgba(160, 220, 255, .6)); }

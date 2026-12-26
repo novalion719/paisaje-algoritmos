@@ -269,13 +269,9 @@
 
   /* ---------- cristales sobre los edificios ---------- */
   var cristales = {};
-  // en los finales buenos los cristales se rompen y ya no vuelven a verse
-  var idos = null, rompiendo = false;
-  function sinCristales() { return idos === true; }
-  function romperCristales() {
-    if (rompiendo) return; rompiendo = true; setTimeout(function () { rompiendo = false; idos = true; if (car) refrescarSprite(); }, 4400);
-    Object.keys(cristales).forEach(function (id, k) { setTimeout(function () { var el = cristales[id]; if (!el) return; delete cristales[id]; var e = EDIF[id], y = e.cy - e.w * 0.75; el.classList.add('se-rompe'); fx.estallido(e.cx, y, '#e8f4ff', 34); fx.onda(e.cx, y, 120, 1, '#e8f4ff', 2); Sonidos.efecto('chispa', cfg()); setTimeout(function () { el.remove(); }, 900); }, 500 + k * 480); });
-  }
+  // tras un final bueno los edificios conservan su cristal como recuerdo, pero ya no hace nada: brilla menos
+  function sinCristales() { return false; }
+  function aquietarCristales() { ciudad.classList.add('cristales-quietos'); if (car) refrescarSprite(); Object.keys(cristales).forEach(function (id) { var e = EDIF[id]; fx.onda(e.cx, e.cy - e.w * 0.75, 90, 1.2, '#e8f4ff', 2); }); }
   function mostrarCristal(id, animado) {
     if (cristales[id]) return;
     var e = EDIF[id], el = document.createElement('div');
@@ -465,6 +461,7 @@
     if (v.roto) { if (a.reaparece && reloj >= a.reaparece) aparecer(v); return; }
     if (v.tipo === 'coche' && v.id !== 'frutas' && !a.loco && !a.programa) {
       if (v.vidaFin && !window.__sinVida && reloj > v.vidaFin && !esUnion(v.n) && !proximoCruce(v) && !cercaDeCruce(v, 70) && !red.soloAuto[v.n] && (v.op === undefined || v.op === 1)) { varar(v); return; }   // nunca fuera del alcance de quien juega
+      if (v.vidaFin && H().corrupcion) v.vidaFin -= dt;   // con el cristal corrupto los carros se desgastan el doble de rápido
       if (v.proxVisita === undefined) v.proxVisita = reloj + 15 + Math.random() * 40;
       if (reloj > v.proxVisita && !a.salir) visitar(v);
     }
@@ -846,7 +843,7 @@
   }
   function nodoInicial(d) { return d.ang !== undefined ? red.anillo[d.ang] : nodoCerca(d.x, d.y); }
   function montar() {
-    var h = H(), esp = !!(window.Torre && Torre.esperanzada && Torre.esperanzada()); limpiar(); if (!esp) idos = false; else if (idos === null) idos = true;
+    var h = H(), esp = !!(window.Torre && Torre.esperanzada && Torre.esperanzada()); limpiar(); ciudad.classList.toggle('cristales-quietos', esp);
     var pos = h.pos || {};
     if (h.objetos !== false) {
       OBSTACULOS.forEach(crearObstaculo);
@@ -902,7 +899,7 @@
     actualizar: function () {
       if (!ciudad) return;
       var h = H();
-      if (!car || (!car.roto && (h.objetos === false) !== (car.el.style.display === 'none') || (!rompiendo && Object.keys(cristales).length !== (sinCristales() ? 0 : h.energizados.length)) || (h.bomba === 'no' && car.spr.indexOf('carrito') !== 0))) montar();
+      if (!car || (!car.roto && (h.objetos === false) !== (car.el.style.display === 'none') || (Object.keys(cristales).length !== (sinCristales() ? 0 : h.energizados.length)) || (h.bomba === 'no' && car.spr.indexOf('carrito') !== 0))) montar();
       else refrescarSprite();
       if (sinConsejo && h.energizados.length === 0 && !taller().dentro.length && h.objetos !== false && !(window.Mina && Mina.enInicio()) && !ciudad.classList.contains('plazas') && window.Salud && Salud.estrellas() > 0) { sinConsejo = false; setTimeout(function () { fx.melo('Los carros grises están averiados y tapan las calles. Arrástralos hasta el Taller de Ética.'); }, 1200); }
       despertar();
@@ -916,7 +913,7 @@
     // ¿quien juega está llevando la vagoneta justo a la torre?
     enviar: enviar,
     apuntaTorre: function () { if (car && car.haciaTorre) return true; var q = ctl === car && car && car.puntero; return !!q && (Math.hypot((q.x - CENTRO.x) / RX, (q.y - CENTRO.y) / RY) < 1 || (Math.abs(q.x - CENTRO.x) < 70 && q.y > 100 && q.y < CENTRO.y)); }, arrastraBomba: function () { return !!car && ctl === car && conBomba(); },
-    remolcar: remolcar, frenteCar: frenteCar, camino: camino, quitarCristal: quitarCristal, romperCristales: romperCristales,
+    remolcar: remolcar, frenteCar: frenteCar, camino: camino, quitarCristal: quitarCristal, aquietarCristales: aquietarCristales,
     brillo: function (f) { if (car && !car.roto) { var s = f > 0.02 ? 'brightness(' + (1 + f * 1.1).toFixed(2) + ') drop-shadow(0 0 ' + (f * 9).toFixed(1) + 'px #ff3b2a)' : ''; if (car.flt !== s) { car.flt = s; car.el.style.filter = s; } } },
     llamarReparto: llamarReparto, expirarEntregas: expirar, descontrol: descontrol, calmar: calmar, golpear: golpear, puntoAlAzar: puntoAlAzar, estallarBomba: estallarBomba, cosechaFiesta: cosechaFiesta,
     posCar: function () { return car && !car.roto && car.el.style.display !== 'none' ? { x: car.x, y: car.y } : null; }, EDIF: function () { return EDIF; },
