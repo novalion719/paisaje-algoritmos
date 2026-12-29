@@ -51,6 +51,8 @@
 
   /* ---------- meteoros ---------- */
   function elegirBlanco() {
+    // si nadie cuida el Cielo (o el cristal está corrupto), algunos vienen hacia un edificio
+    var C0 = window.Salud ? Salud.cielo() : 50, E0 = window.Carros ? Carros.EDIF() : null; if (E0 && Math.random() < (lluviaOn ? 0.35 : (C0 < 40 ? 0.45 : 0.15))) { var ids = Object.keys(E0).filter(function (id) { return Almacen.niveles(id) > 0 && (H().destruidos || []).indexOf(id) < 0; }); if (ids.length) { var e0 = E0[ids[Math.floor(Math.random() * ids.length)]]; return [e0.cx + (Math.random() - 0.5) * 30, e0.cy + e0.w * 0.1]; } }
     for (var i = 0; i < 60; i++) {
       var x = 70 + Math.random() * 1200, y = 230 + Math.random() * 470;
       if (x < 310 && y > 630) continue; if (x > 1190 && y > 600) continue;                                           // botones y Melo
@@ -103,7 +105,15 @@
     fx.bola(x, y - 6, 80, 0.9, '#ffb347'); fx.onda(x, y, 170, 0.8, '#ffd27a', 4); fx.destello('#ffd9a0', 260); fx.temblor(450);
     fx.estallido(x, y - 6, '#ffcf70', 40); Sonidos.efecto('explosion', cfg());
     for (var i = 0; i < 16; i++) escombros.push({ x: x, y: y, z: 4, vx: (Math.random() - 0.5) * 300, vy: (Math.random() - 0.5) * 130, vz: 160 + Math.random() * 280, r: 1.6 + Math.random() * 2.6, edad: 0, rebotes: 0 });
-    crearAgujero(x, y, true);
+    golpe(x, y);
+  }
+  // donde cae hace daño: un nivel del edificio, los carros y las plantas de alrededor. En un edificio no queda agujero
+  var avisoGolpe = false;
+  function golpe(x, y) {
+    var E = window.Carros ? Carros.EDIF() : {}, id = Object.keys(E).filter(function (k) { return Math.hypot(E[k].cx - x, (E[k].cy + E[k].w * 0.1 - y) * 1.2) < E[k].w * 0.5; })[0];
+    if (window.Carros) Carros.golpear(x, y, 46, 70); if (window.Cosecha && Cosecha.dañarEn) Cosecha.dañarEn(x, y, 34); if (window.Obreros && Obreros.golpear) Obreros.golpear(x, y, 40);
+    if (!id) { crearAgujero(x, y, true); return; }
+    if (window.Energia && Energia.perder(id, 1, '☄️') && !avisoGolpe) { avisoGolpe = true; fx.melo('Un meteoro golpeó ' + Energia.CAMPOS[id] + ' y le quitó un nivel. Con el Cielo bien cuidado caen menos.'); }
   }
   function crearAgujero(x, y, nuevo) {
     var el = document.createElement('div'); el.className = 'agujero' + (nuevo ? ' nace' : ''); el.style.left = pct(x, AN); el.style.top = pct(y, AL);
@@ -140,7 +150,7 @@
     // lluvia de meteoros: uno cada 8-15 s mientras haya corrupción; cada agujero se va desvaneciendo con el tiempo (máx. 11 a la vez)
     if (lluviaOn && anim !== false) { tLl -= dt; if (tLl <= 0) { lanzar(); tLl = 8 + Math.random() * 7; } }
     for (var ai = agujeros.length - 1; ai >= 0; ai--) {
-      var ag = agujeros[ai]; ag.edad = (ag.edad === undefined ? 0 : ag.edad) + dt;
+      var ag = agujeros[ai]; ag.edad = (ag.edad === undefined ? 0 : ag.edad) + dt; ag.tD = (ag.tD || 0) - dt; if (ag.tD <= 0) { ag.tD = 0.5; if (window.Carros) Carros.golpear(ag.x, ag.y, 30, 9); }
       if (!sana && ag.edad > 75) { var op = 1 - (ag.edad - 75) / 28; if (op <= 0) { ag.el.remove(); agujeros.splice(ai, 1); var hh = H(); hh.agujeros = agujeros.map(function (q) { return [Math.round(q.x), Math.round(q.y)]; }); Almacen.guardar(); } else ag.el.style.opacity = op.toFixed(3); }
     }
     cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, cv.width, cv.height);
@@ -231,6 +241,9 @@
       despertar();
     },
     lluvia: function (on) { if (on && !lluviaOn) { tLl = 3; despertar(); } lluviaOn = !!on; }, objetos: objetos, lanzar: lanzar, arido: arido, sanar: sanar, progreso: progreso, vaciar: vaciar,
+    // el agujero más cercano (para el carro que los tapa) y taparlo
+    cercano: function (x, y) { return agujeros.slice().sort(function (a, b) { return Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y); })[0]; },
+    tapar: function (g) { var i = agujeros.indexOf(g); if (i < 0) return; agujeros.splice(i, 1); g.el.classList.add('tapado'); setTimeout(function () { g.el.remove(); }, 900); H().agujeros = agujeros.map(function (q) { return [Math.round(q.x), Math.round(q.y)]; }); Almacen.guardar(); },
     cuantos: function () { return agujeros.length + avisos.length; }
   };
 })();

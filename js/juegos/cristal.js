@@ -55,7 +55,7 @@ function torre(n,j,ini){const [K,rep]=CR[n],T=3**K,D=new Int16Array(T).fill(-1),
 
 
 window.JUEGOS.robots={pantallaCompleta:true,iniciar:(cont,ctx)=>Z.montar(cont,ctx,{id:'cristal',clase:'z-cristal',titulo:'El cristal del altar',meta:'Reconstruye el cristal en el altar, ponte una meta y juzga tus propios pasos.',consejo:'La pieza más ancha va abajo. Mueve primero las que le estorban.',logro:'Reconstruiste el cristal y supiste mirar tu propio camino.',jugar:torre,
- rondas:{1:[1,2,3],2:[4,5],3:[[6,8],[7,9],[9,10]]},
+
  historia:[['cristal','Durante siglos, este cristal descansó en su altar. Muchos venían a pedirle.'],['ini_cielo','Una noche se partió. Nadie supo volver a armarlo.'],['historia','Rehazlo para estudiarlo, no para pedirle milagros.']],
  ayuda:[['assets/puzles/sala','Toca o arrastra: se mueve la pieza de arriba. La más ancha siempre va debajo.'],['mapa','Ponte una meta de pasos. Si una pieza se agrieta tres veces, pierdes los últimos.'],['espejo','Al final verás tu camino y dirás qué paso no hacía falta.']]})};
 })();

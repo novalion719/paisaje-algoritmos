@@ -46,7 +46,7 @@
       ojos + pico + extra + '</svg>';
   }
 
-  /* op: {nivel, alCambiarNivel(n), ayuda:{lineas:[...]}, izquierda:nodo, textoAyuda:fn, iconosFx:[...], sinNiveles:bool} */
+  /* op: {nivel, alCambiarNivel(n), ayuda:{lineas:[...]}, izquierda:nodo, textoAyuda:fn, iconosFx:[...], quince:bool (los 6 edificios: 15 niveles, 3 por estrella)} */
   function crear(cont, ctx, op) {
     op = op || {};
     var cfg = ctx.config;
@@ -198,19 +198,64 @@
     };
 
     /* ----- Niveles ----- */
+    /* Los 6 edificios (op.quince) tienen 15 niveles: cada 3 superados dan una estrella. El juego solo dice M.resuelto() o M.fallado().
+       Se puede volver a un nivel ya superado para practicar; no se puede adelantar el siguiente. */
+    var id = ctx.info && ctx.info.id, quince = !!op.quince, FIN = quince ? Almacen.NIVELES : 3;
+    function tope() { return quince ? Almacen.siguiente(id) : 3; }
     M.nivel = function () { return nivel; };
     M.ponerNivel = function (n) {
-      nivel = Math.max(1, Math.min(3, n));
-      nivelNum.textContent = nivel;
-      btnMenos.disabled = nivel <= 1; btnMas.disabled = nivel >= 3;
+      nivel = Math.max(1, Math.min(tope(), n));
+      nivelNum.textContent = quince ? 'Nivel ' + nivel : nivel; nivelNum.setAttribute('aria-label', 'Nivel ' + nivel + ' de ' + FIN);
+      btnMenos.disabled = nivel <= 1; btnMas.disabled = nivel >= tope(); if (quince) { pintaAvance(); pintaDespensa(); }
     };
-    M.ponerNivel(nivel);
+    var avanceEl = quince ? C.el('div', { class: 'pj-avance', role: 'img' }) : null; if (avanceEl) raiz.querySelector('.pj-nivel').insertAdjacentElement('afterend', avanceEl);
+    // despensa: comida que le queda al edificio
+    var despensaEl = quince ? C.el('div', { class: 'pj-despensa', role: 'img' }) : null; if (despensaEl) avanceEl.insertAdjacentElement('afterend', despensaEl);
+    function pintaDespensa() { if (!despensaEl || !window.Energia) return; var n = Energia.comida(id), ver = Almacen.niveles(id) >= 3 && Almacen.niveles(id) < FIN; despensaEl.hidden = !ver; despensaEl.textContent = '🍎 ' + n; despensaEl.classList.toggle('vacia', !n); despensaEl.setAttribute('aria-label', 'Comida en la despensa: ' + n); }
+    // tres marcas: cuánto falta para la próxima estrella
+    function marcas(a) { var h = ''; for (var k = 0; k < 3; k++) h += '<i class="' + (k < a ? 'si' : '') + '"></i>'; return h; }
+    function pintaAvance() { var a = Almacen.estado.actividades[id], lleno = a.estrellas >= 5; avanceEl.innerHTML = lleno ? '<b>★ 5</b>' : '<b>★ ' + a.estrellas + '</b>' + marcas(a.avance | 0) + '<b class="prox">★ ' + (a.estrellas + 1) + '</b>'; avanceEl.setAttribute('aria-label', lleno ? 'Este edificio ya tiene sus 5 estrellas' : 'Tienes ' + a.estrellas + ' estrellas. Llevas ' + (a.avance | 0) + ' de 3 niveles para la siguiente'); }
+    M.ponerNivel(quince ? tope() : nivel);
     function cambiarNivel(n) {
-      M.ponerNivel(n); cfg.dificultad = DIF_DE[nivel]; Almacen.guardar();
+      M.ponerNivel(n); if (!quince) { cfg.dificultad = DIF_DE[nivel]; Almacen.guardar(); } pistasUsadas = 0; M.pintaPistas();
       if (op.alCambiarNivel) op.alCambiarNivel(nivel);
     }
     btnMenos.addEventListener('click', function () { if (nivel > 1) cambiarNivel(nivel - 1); });
-    btnMas.addEventListener('click', function () { if (nivel < 3) cambiarNivel(nivel + 1); });
+    btnMas.addEventListener('click', function () { if (nivel < tope()) cambiarNivel(nivel + 1); });
+
+    /* ----- Pistas -----
+       En los niveles 1 a 3 son libres (se está aprendiendo). Después hay 1 por nivel; una más si Lenguaje tiene 2★ (lo escrito ayuda a todos) y otra con el don de la zona. */
+    var pistasUsadas = 0;
+    function libres() { return 1 + (Almacen.estado.actividades.libro.estrellas >= 2 ? 1 : 0) + (window.Luces && Luces.perdona && Luces.perdona(id) ? 1 : 0); }
+    M.pistas = function () { if (!quince || nivel <= 3) return Infinity; return Math.max(0, libres() - pistasUsadas); };
+    // gasta una pista; false si no quedan
+    M.pedirPista = function () {
+      if (M.pistas() <= 0) { C.sonidoError(cfg); M.mascota('normal', 'Ya usaste la pista de este nivel. Mira con calma: puedes hacerlo.', 5200); return false; }
+      if (quince && nivel > 3) pistasUsadas++; M.pintaPistas(); return true;
+    };
+    M.pintaPistas = function () { var n = M.pistas(), b = raiz.querySelector('#pi'); if (b) { b.textContent = '💡 Pista' + (n === Infinity ? '' : ' (' + n + ')'); b.classList.toggle('sin-pistas', n <= 0); } return n; };
+
+    /* ----- Nivel superado / no superado -----
+       o = { mensaje, extra (HTML opcional que se muestra debajo) } */
+    M.resuelto = function (o) {
+      o = o || {}; var E = window.Energia, sigue = nivel === Almacen.siguiente(id) && Almacen.niveles(id) < FIN, pago = !sigue || !E || !E.pide(id, nivel) || E.gastar(id);
+      var r = pago ? Almacen.superar(id, nivel) : { cuenta: false, estrella: false }, a = Almacen.estado.actividades[id], n = nivel, ultimo = n >= FIN; C.sonidoOk(cfg); M.estrellitas(); pintaAvance();
+      var cuerpo = C.el('div', { class: 'resultado' + (r.estrella ? ' gana-estrella' : '') }), t = r.estrella ? '¡Ganaste una estrella!' : 'Nivel ' + n + ' superado';
+      cuerpo.innerHTML = '<h2>' + t + '</h2>' + (r.estrella ? '<p class="estrellas-grandes" aria-label="' + a.estrellas + ' de 5 estrellas">' + C.estrellas(a.estrellas) + '</p>' : '<p class="marcas" aria-hidden="true">' + (r.cuenta ? marcas(a.avance | 0) : '') + '</p>') + (o.mensaje ? '<p class="lema">' + o.mensaje + '</p>' : '') + (o.extra || '') +
+        '<p class="falta">' + (r.estrella ? (a.estrellas >= 5 ? 'Completaste los 15 niveles de este edificio.' : 'Los niveles ' + (a.estrellas * 3 + 1) + ' a ' + (a.estrellas * 3 + 3) + ' te esperan para la siguiente.') : (!pago ? 'Lo lograste, pero la despensa está vacía: sin comida 🍎 el nivel no cuenta. Siembra, cosecha y vuelve.' : r.cuenta ? 'Te ' + (3 - a.avance === 1 ? 'falta 1 nivel' : 'faltan ' + (3 - a.avance) + ' niveles') + ' para tu próxima estrella.' : 'Este nivel ya lo tenías: fue práctica.')) + '</p>';
+      var pie = C.el('div', { class: 'acciones' }); cuerpo.appendChild(pie);
+      if (r.estrella) { pie.appendChild(C.el('button', { type: 'button', id: 'btnVolver', class: 'btn-grande', text: 'Volver a la ciudad', on: { click: function () { M.salir(); } } })); M.mascota('feliz', a.estrellas >= 5 ? '¡Lo lograste todo aquí!' : '¡Una estrella más para la ciudad!', 0); }
+      else { pie.appendChild(C.el('button', { type: 'button', id: 'btnSiguiente', class: 'btn-grande', text: ultimo && !r.cuenta ? 'Jugar otra vez' : 'Siguiente nivel ➜', on: { click: function () { M.cerrarCapa(); M.ocultarBurbuja(); cambiarNivel(r.cuenta || nivel < tope() ? nivel + 1 : nivel); } } })); pie.appendChild(C.el('button', { type: 'button', id: 'btnVolver', class: 'btn-claro', text: 'Volver a la ciudad', on: { click: function () { M.salir(); } } })); }
+      pintaDespensa(); var hambre = !r.estrella && E && Almacen.niveles(id) < FIN && E.pide(id, Almacen.siguiente(id)) && !E.comida(id);
+      if (hambre) { cuerpo.querySelector('.falta').insertAdjacentHTML('beforeend', pago ? '<br>La despensa quedó vacía: el siguiente nivel necesita comida 🍎.' : ''); var bs = cuerpo.querySelector('#btnSiguiente'), bv = cuerpo.querySelector('#btnVolver'); if (bs && bv) { bs.textContent = 'Practicar'; bs.className = 'btn-claro'; bv.className = 'btn-grande'; pie.insertBefore(bv, bs); } }
+      M.abrirCapa(cuerpo); var f = cuerpo.querySelector('button'); if (f) f.focus(); ctx.hablar(t + '. ' + String(o.mensaje || '').replace(/<[^>]+>/g, '')); return r;
+    };
+    M.fallado = function (o) {
+      o = o || {}; C.sonidoError(cfg); Almacen.registrar(id, { aprobado: false, estrellas: 0 }); M.mascota('triste', '', 0);
+      var cuerpo = C.el('div', { class: 'resultado' }); cuerpo.innerHTML = '<h2>Casi</h2>' + (o.mensaje ? '<p class="lema">' + o.mensaje + '</p>' : '') + (o.extra || '') + '<p class="falta">No pierdes nada de lo que ya tenías.</p>'; var pie = C.el('div', { class: 'acciones' }); cuerpo.appendChild(pie);
+      pie.appendChild(C.el('button', { type: 'button', id: 'btnOtraVez', class: 'btn-grande', text: 'Intentar otra vez', on: { click: function () { M.cerrarCapa(); M.ocultarBurbuja(); cambiarNivel(nivel); } } })); pie.appendChild(C.el('button', { type: 'button', id: 'btnVolver', class: 'btn-claro', text: 'Volver a la ciudad', on: { click: function () { M.salir(); } } }));
+      M.abrirCapa(cuerpo); cuerpo.querySelector('button').focus(); ctx.hablar('Casi. ' + String(o.mensaje || '').replace(/<[^>]+>/g, ''));
+    };
 
     /* ----- Botones fijos ----- */
     M.salir = function () { M.destruir(); ctx.salir(); };

@@ -194,23 +194,37 @@
   }
   function etapa(p) { return p.t < T_BROTE ? 'brote' : (p.t < T_MADURA ? 'crece' : (p.t < T_PODRIDA ? 'madura' : 'podrida')); }
   function pintaPlanta(p) {
-    var e = etapa(p); if (!p.el) { p.el = document.createElement('span'); p.el.className = 'planta'; p.el.style.left = pct(p.x, AN); p.el.style.top = pct(p.y, AL); capa.appendChild(p.el); }
+    var e = etapa(p); if (!p.el) { p.el = document.createElement('span'); p.el.className = 'planta'; p.el.style.left = pct(p.x, AN); p.el.style.top = pct(p.y, AL); capa.appendChild(p.el); p.el.addEventListener('pointerdown', function (ev) { if (etapa(p) !== 'madura' || p.tomada) return; ev.stopPropagation(); ev.preventDefault(); recoger(p); }); }
     if (p.e !== e) { p.e = e; p.el.dataset.etapa = e; p.el.textContent = e === 'brote' ? '🌱' : (e === 'crece' ? '🌿' : (e === 'madura' ? EMOJI[p.tipo] : '🥀')); }
   }
   function guardarPlantas() { H().plantas = plantas.map(function (p) { return { x: Math.round(p.x), y: Math.round(p.y), tipo: p.tipo, t: Math.round(p.t) }; }); Almacen.guardar(); }
   /* Qué tan fácil nace una semilla: con la Tierra bien cuidada (50 o más) casi todas; a media, muchas; descuidada, pocas menos. */
-  function pNacer() { var t = window.Salud ? Salud.tierra() : 50; return window.__pNacer !== undefined ? window.__pNacer : Math.min(0.97, (t >= 50 ? 0.95 : (t >= 25 ? 0.8 : 0.35)) + (window.Luces && Luces.hay('agua') ? 0.25 : 0)); }
+  function pNacer() { var t = window.Salud ? Salud.tierra() : 50; return window.__pNacer !== undefined ? window.__pNacer : Math.min(0.97, (t >= 50 ? 0.95 : (t >= 25 || !hecho() ? 0.8 : 0.35)) + (window.Luces && Luces.hay('agua') ? 0.25 : 0)); }
   function brotar(f) {
     if (Math.random() > pNacer()) { fx.humo(f.x, f.y, 0, -8, 6, 1); fx.particula(f.x, f.y, 0, -14, '#b08a5a', 0.8, 2); return; }   // no nació: la tierra está cansada
     var p = { x: Math.max(16, Math.min(1326, f.x)), y: f.y, tipo: f.tipo, t: 0, e: '' }; plantas.push(p); pintaPlanta(p); p.el.classList.add('nace');
     fx.estallido(f.x, f.y, '#9dff8a', 8); Sonidos.efecto('planta', cfg()); guardarPlantas();
     if (s.caja) s.caja.plantadas++;
-    if (!hecho() && vivas() >= 6) fx.completar('siembra', '¡El campo ya tiene muchas plantas! Los robots las cosecharán cuando maduren. Siembra de vez en cuando para mantener la tierra viva.');
+    if (!hecho() && vivas() >= 6) fx.completar('siembra', '¡El campo ya tiene muchas plantas! Cuando maduren, tócalas para cosechar comida. Siembra de vez en cuando para mantener la tierra viva.');
     if (window.Salud) Salud.actualizar();
   }
   // las plantas crecen con el tiempo de juego (solo cuando se ve la ciudad)
+  /* Lo que hace crecer el campo: Biología (cada estrella, +10 %) y el Cielo (limpio llueve bien; descuidado, la ceniza tapa la luz). */
+  function E(id) { return Almacen.estado.actividades[id].estrellas; }
+  function ritmo() { var c = window.Salud ? Salud.clima() : 'nubes'; return (1 + 0.1 * E('arbol')) * (c === 'ceniza' ? 0.6 : (c === 'lluvia' ? 1.4 : 1)); }
+  // con 4 estrellas de Biología cada planta da más
+  function fruta() { return E('arbol') >= 4 ? 3 : 2; }
+  /* El dron sembrador de Ingeniería: con 3★ siembra despacio, con 4★ más seguido y con 5★ casi no hace falta llevar la caja. */
+  var tSiembra = 12, dronS = null;
+  function sembrador(dt) {
+    var n = E('robot'), h = H(); if (n < 3 || (h.destruidos || []).indexOf('robot') >= 0 || (h.apoc && h.apoc.fase)) { if (dronS) { dronS.remove(); dronS = null; } return; }
+    if (!dronS) { dronS = document.createElement('span'); dronS.className = 'ser-dron dron-sembrador'; dronS.setAttribute('aria-hidden', 'true'); dronS.innerHTML = '<i class="dron-luz"></i><b></b><em>🌱</em>'; (document.querySelector('#seresCapa') || capa).appendChild(dronS); mueveDron(1180, 250); }
+    tSiembra -= dt; if (tSiembra > 0 || vivas() >= CAP - 1) return; tSiembra = [0, 0, 0, 40, 24, 13][n] / (window.Salud ? Salud.destreza() : 1); var C = CAMPOS[0], xs = C.map(function (p) { return p[0]; }), ys = C.map(function (p) { return p[1]; }), x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys), x, y, k = 0;
+    do { x = x0 + Math.random() * (x1 - x0); y = y0 + Math.random() * (y1 - y0); } while (!(enCampo(x, y) && lugarLibre(x, y)) && ++k < 80); if (k >= 80) return; mueveDron(x, y); setTimeout(function () { brotar({ x: x, y: y, tipo: CULT[Math.floor(Math.random() * CULT.length)] }); }, 2600);
+  }
+  function mueveDron(x, y) { dronS.style.left = pct(x, AN); dronS.style.top = pct(y - 34, AL); }
   function crecer(dt) {
-    var cambio = false;
+    var cambio = false; sembrador(dt); dt *= ritmo(); if (!H().primera) dt *= 3;   // la primera cosecha llega pronto, para aprender la cadena
     plantas = plantas.filter(function (p) {
       p.t += dt * (p.t < T_MADURA ? (H().combos && H().combos.festival ? 2 : 1) * (window.Cristal ? Cristal.factor('planta') * Cristal.impulso() : 1) : (window.Luces && Luces.hay('agua') ? 0.55 : 1)); if (p.t > T_QUITA) { if (p.el) p.el.remove(); cambio = true; return false; }
       var antes = p.e; pintaPlanta(p); if (antes !== p.e) cambio = true; return true;
@@ -218,13 +232,15 @@
     s.tGuarda = (s.tGuarda || 0) + dt; if (cambio || s.tGuarda > 8) { s.tGuarda = 0; guardarPlantas(); if (window.Salud) Salud.actualizar(); }
     if (!s.caja && !esperaCaja && vivas() < CAP - 3) programarCaja(2500);
   }
-  // la primera caja llega cuando ya se conoce Ingeniería (o si la ciudad la necesita): así no aparece todo a la vez
-  function aTiempo() { var a = Almacen.estado.actividades, h = H(); return a.robot.estrellas > 0 || Almacen.hechas() >= 2 || (h.apoc && h.apoc.fase) || Almacen.estado.retos.siembra || window.__sinMina; }
+  // mientras se juega una actividad el campo sigue creciendo, pero nada se pudre
+  function mientrasJuega(dt) { plantas.forEach(function (p) { if (p.t < T_MADURA + 5) { p.t += dt * ritmo() * (H().primera ? 1 : 3) * (H().combos && H().combos.festival ? 2 : 1); pintaPlanta(p); } }); }
+  // la primera caja llega cuando un edificio gana su primera estrella: ahí hace falta la comida
+  function aTiempo() { var h = H(); return Almacen.hechas() >= 1 || (h.apoc && h.apoc.fase) || Almacen.estado.retos.siembra || window.__sinMina; }
   function programarCaja(ms) { if (s.caja || esperaCaja || !aTiempo()) return; esperaCaja = setTimeout(function () { esperaCaja = null; if (!s.caja && vivas() < CAP - 2) nuevaCaja(false); }, ms); }
   function vaciaCaja() {
     var c = s.caja; c.vacia = true; suelta();
     if (c.plantadas >= 3 && window.Apoc) Apoc.ayudar('siembra');
-    if (c.plantadas >= 3) fx.melo('¡Sembrado! Las plantas tardan en crecer; los robots las cosecharán cuando estén maduras.');
+    if (c.plantadas >= 3) fx.melo('¡Sembrado! Cuando las plantas den fruto, tócalas: la comida irá al edificio que más la necesita.');
     else {
       s.derrames++;
       if (s.derrames === 1 || s.derrames % 3 === 0) fx.melo(c.plantadas ? 'Cayeron pocas semillas en el campo. Más tarde llega otra caja: sacúdela sobre el cultivo.' : '¡Las semillas cayeron fuera del campo! Llegará otra caja: llévala despacio hasta el cultivo del invernadero.');
@@ -237,6 +253,12 @@
     plantas.forEach(function (p) { var e = etapa(p); if (p.reservada || !(e === 'madura' || (incluirPodridas && e === 'podrida'))) return; var d = Math.hypot(p.x - x, p.y - y) - (e === 'madura' ? 400 : 0); if (d < md) { md = d; mejor = p; } });
     if (mejor) mejor.reservada = true; return mejor;
   }
+  // cosechar a mano: la fruta vuela al edificio que menos comida tiene (o al granero)
+  function recoger(p) {
+    p.tomada = true; var tipo = p.tipo, x = p.x, y = p.y; if (!cosechar(p)) return; H().primera = true; Sonidos.efecto('planta', cfg()); fx.estallido(x, y, '#9dff8a', 12); var id = window.Energia && Energia.falta(), e = id && window.Carros ? Carros.EDIF()[id] : null, z = Zonas.get('obrerosCaja'), X = e ? e.cx : z.x, Y = e ? e.cy : z.y;
+    volarFruta(EMOJI[tipo], x, y, X, Y, function () { if (id) Energia.dar(id, fruta(), ''); else if (window.Energia) Energia.guardar(fruta()); });
+  }
+  function volarFruta(em, x0, y0, x1, y1, f) { if (cfg().animaciones === false) { f(); return; } var e = document.createElement('span'); e.className = 'fruta-vuela'; e.textContent = em; document.querySelector('#torreCapa').appendChild(e); var a = performance.now(), my = Math.min(y0, y1) - 110; (function q(n) { var k = Math.min(1, (n - a) / 1100), u = 1 - k; e.style.left = pct(u * u * x0 + 2 * u * k * (x0 + x1) / 2 + k * k * x1, AN); e.style.top = pct(u * u * y0 + 2 * u * k * my + k * k * y1, AL); if (k < 1) requestAnimationFrame(q); else { e.remove(); f(); } })(a); }
   function cosechar(p) {
     var i = plantas.indexOf(p); if (i < 0) return null; var e = etapa(p);
     plantas.splice(i, 1); if (p.el) { p.el.classList.add('cosechada'); var el = p.el; setTimeout(function () { el.remove(); }, 500); }
@@ -315,13 +337,14 @@
       cx = cv.getContext('2d'); crear(); medir();
       if (window.ResizeObserver) new ResizeObserver(medir).observe(cv); else window.addEventListener('resize', medir);
       document.addEventListener('pointermove', mueve); document.addEventListener('pointerup', suelta); document.addEventListener('pointercancel', suelta);
-      setInterval(function () { var pa = $('#pantalla-algoritmos'); if (pa && !pa.hidden && !(window.Mundo && Mundo.muerto())) crecer(1); }, 1000);
+      setInterval(function () { var pa = $('#pantalla-algoritmos'); if (pa && !pa.hidden && !(window.Mundo && Mundo.muerto())) crecer(1); else if (pa && pa.hidden && Ciudad.creada() && !(window.Mundo && Mundo.muerto())) mientrasJuega(1); }, 1000);
       window.__cosecha = { plantar: function (x, y, t, tipo) { var p = { x: x, y: y, tipo: tipo || 'tomate', t: t || 0, e: '' }; plantas.push(p); pintaPlanta(p); return p; }, s: s, ZONA: ZONA, CAMPO: CAMPO, HOME: HOME, HW: HWg, HD: HDg * Q, enZona: enZona, enCampo: enCampo, Q: Q, plantas: function () { return plantas; }, crecer: crecer, etapa: etapa, CAP: CAP, T: { brote: T_BROTE, madura: T_MADURA, podrida: T_PODRIDA } };
     },
     dañarEn: function (x, y, r) { var hubo = false; plantas.forEach(function (p) { if (Math.hypot(p.x - x, (p.y - y) * 1.3) < r && p.t < T_PODRIDA) { p.t = T_PODRIDA; hubo = true; pintaPlanta(p); } }); if (hubo) guardarPlantas(); },
+    regar: function () { crecer(25); plantas.forEach(function (p) { if (etapa(p) !== 'podrida') fx.particula(p.x, p.y - 20, 0, 30, '#8fd8ff', 0.8, 2); }); fx.melo('El carro verde regó el campo: las plantas crecieron.'); Sonidos.efecto('semilla', cfg()); },
     acelerar: function (dt) { crecer(dt); },   // las aves polinizan: las plantas crecen un poco más rápido
     dañar: function (n) { var v = plantas.filter(function (p) { return etapa(p) !== 'podrida'; }); for (var i = 0; i < n && v.length; i++) { var p = v.splice(Math.floor(Math.random() * v.length), 1)[0]; p.t = T_PODRIDA + 1; pintaPlanta(p); } guardarPlantas(); if (window.Salud) Salud.actualizar(); },
-    plantas: function () { return plantas; }, vivas: vivas, capacidad: CAP, maduraCerca: maduraCerca, cosechar: cosechar, enCampo: enCampo, CAMPO: CAMPO,
+    plantas: function () { return plantas; }, vivas: vivas, capacidad: CAP, maduraCerca: maduraCerca, cosechar: cosechar, get FRUTA() { return fruta(); }, ritmo: ritmo, maduras: function () { return plantas.filter(function (p) { return etapa(p) === 'madura'; }).length; }, enCampo: enCampo, CAMPO: CAMPO,
     // refleja el estado guardado
     estado: function () {
       if (!ciudad) return;

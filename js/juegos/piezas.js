@@ -1,9 +1,7 @@
 /* Piezas comunes de los juegos de piedra: El mural (Cultura), El cristal del altar (Ética),
    Luz para el huerto (Biología) y Lluvia de palabras (Lenguaje).
-   Cada partida tiene varias rondas; la dificultad crece dentro del nivel. Las estrellas salen de todas las rondas:
-     nota = estrellas ganadas / estrellas posibles (3 por ronda) → 1: 5★ · 0,8: 4★ · 0,6: 3★ · 0,4: 2★ · menos: 1★
-   El tope de cada nivel (3, 4 y 5★) lo pone marco.js. Se aprueba con 2★ o más.
-   Al aprobar el nivel 3 sube la maestría y las rondas siguientes son más difíciles. */
+   En los 6 edificios hay 15 niveles y op.jugar(n, j, ini) recibe el nivel (1 a 15): superar 3 da una estrella (marco.js lo cuenta).
+   Las misiones (op.mision) no dan estrellas: tienen 2 o 3 rondas, op.rondas[dificultad] = [números de nivel]. */
 (function () {
   'use strict';
   const NS = 'http://www.w3.org/2000/svg', RUTA = 'assets/ciudad/', ESC = 'assets/historia/';
@@ -59,9 +57,9 @@
   Z.montar = function (cont, contexto, op) {
     ctx = contexto; Z.ctx = ctx;
     // la primera vez se empieza siempre por lo más fácil
-    if (!mem().vistos[op.id]) ctx.config.dificultad = 'facil';
+    const mis = !!op.mision; if (mis && !mem().vistos[op.id]) ctx.config.dificultad = 'facil';
     let nivel = Marco.NIVEL_DE[ctx.config.dificultad] || 2, R = [], i = 0, notas = [], j = null;
-    M = Marco.crear(cont, ctx, { nivel, iconosFx: ['✦', '✧', '⟡'], alCambiarNivel: n => { nivel = n; empezar(); }, ayuda: { lineas: op.ayuda.map(a => a[1]) }, textoAyuda: () => op.consejo });
+    M = Marco.crear(cont, ctx, { nivel, quince: !mis, iconosFx: ['✦', '✧', '⟡'], alCambiarNivel: n => { nivel = n; empezar(); }, ayuda: { lineas: op.ayuda.map(a => a[1]) }, textoAyuda: () => op.consejo });
     Z.M = M; M.raiz.classList.add('pj-roca'); if (op.mision) M.raiz.classList.add('pj-mision'); M.vidas(0, 0);
     raiz = document.createElement('div'); raiz.className = 'pzr ' + op.clase; raiz.innerHTML = '<div class="juego-z"></div><div class="av" role="status" aria-live="polite"></div>'; M.centro.append(raiz);
     const des = M.destruir; M.destruir = () => { Z.vida++; callar(); des(); };
@@ -69,18 +67,21 @@
     const pasos = L => `<div class="pasos">${L.map(p => `<div><img src="${/\//.test(p[0]) ? p[0] : ESC + p[0]}.webp" alt=""><span>${p[1]}</span></div>`).join('')}</div>`;
     const ayuda = alFin => { if ($('.cineP') || $('.ayu')) return; const v = vent(`<h2>${op.titulo}</h2><p>${op.meta}</p>${pasos(op.ayuda)}<button class="oro" id="ju">${alFin ? 'Comenzar' : 'Seguir jugando'}</button>`, !alFin); v.classList.add('ayu'); ctx.hablar(op.meta + ' ' + op.ayuda.map(a => a[1]).join('. ')); $('#ju', v).onclick = () => { cristal(520); v.remove(); if (alFin) alFin(); }; $('#ju', v).focus(); };
     const historia = alFin => { const v = vent(`<h2>${op.titulo}</h2>${pasos(op.historia)}<button class="oro" id="ju">Continuar</button>`); ctx.hablar(op.historia.map(a => a[1]).join(' ')); $('#ju', v).onclick = () => { son(300, .2); v.remove(); alFin(); }; $('#ju', v).focus(); };
-    const ronda = ini => { Z.vida++; $$('.vent,.cinePP').forEach(x => x.remove()); const v = $('.juego-z'), q = v.cloneNode(false); v.replaceWith(q); j = q; di(''); M.cuenta((i + 1) + ' / ' + R.length); M.consigna(op.titulo); window.__textoJuego = op.titulo + '. ' + op.meta; op.jugar(R[i], j, ini); };
+    const ronda = ini => { Z.vida++; $$('.vent,.cinePP').forEach(x => x.remove()); const v = $('.juego-z'), q = v.cloneNode(false); v.replaceWith(q); j = q; di(''); M.cuenta(mis ? (i + 1) + ' / ' + R.length : 'Nivel ' + R[0] + ' de 15'); M.consigna(op.titulo); window.__textoJuego = op.titulo + '. ' + op.meta; op.jugar(R[i], j, ini); if (!mis) M.pintaPistas(); };
     // siguiente ronda o cierre de la partida
     Z.sigue = e => { notas.push(e); i++; if (i < R.length) ronda(); else cerrar(); };
+    Z.pista = () => mis || M.pedirPista();   // antes de mostrar una pista: if (!Z.pista()) return;
+    Z.esMision = () => mis; Z.resuelto = (mensaje, extra) => { $$('.vent').forEach(x => x.remove()); Z.vida++; M.resuelto({ mensaje, extra }); };
+    Z.fallado = mensaje => { $$('.vent').forEach(x => x.remove()); Z.vida++; M.fallado({ mensaje }); };
     Z.repite = ini => ronda(ini);
     Z.estado = () => ({ id: op.id, ronda: i, rondas: R.slice(), notas: notas.slice(), nivel, mision: !!op.mision });
     const cumplida = () => { Z.vida++; const q = window.Luces ? Luces.cumplir(op.id) : { efecto: '' }; const v = vent(`<h2>Misión cumplida</h2><img class="foto9" alt="" src="${ESC + op.historia[2][0]}.webp"><p class="lema">${op.logro}</p><p><b>Qué cambia en la ciudad:</b> ${q.efecto}</p><button class="oro" id="ver">Ver la ciudad</button> <button class="sec" id="otra">Jugar otra vez</button>`); fiesta(); $('#ver', v).onclick = () => M.salir(); $('#otra', v).onclick = () => empezar(); $('#ver', v).focus(); };
-    const cerrar = () => { if (op.mision) { cumplida(); return; } Z.vida++; const f = notas.reduce((a, b) => a + b, 0) / (3 * R.length), e = f > .99 ? 5 : f > .79 ? 4 : f > .59 ? 3 : f > .39 ? 2 : 1, ok = e > 1; if (ok && nivel === 3) { const m = mem(); m.maestria[op.id] = Math.min(2, (m.maestria[op.id] || 0) + 1); } $$('.vent').forEach(x => x.remove()); M.resultado({ aprobado: ok, estrellas: e, mensaje: ok ? op.logro : 'Vuelve a intentarlo sin tantas pistas: puedes hacerlo.', onOtraVez: () => { M.cerrarCapa(); empezar(); } }); };
-    const empezar = () => { const T = op.rondas[nivel], m = mem(); R = nivel === 3 ? T[Math.min(T.length - 1, m.maestria[op.id] || 0)] : T; i = 0; notas = []; M.cerrarCapa(); const va = () => { if (op.portada) { Z.vida++; M.consigna(op.titulo); M.cuenta('1 / ' + R.length); $$('.vent,.cinePP').forEach(x => x.remove()); op.portada(() => ronda()); } else ronda(); }; if (!m.vistos[op.id]) { m.vistos[op.id] = 1; Almacen.guardar(); ronda(); historia(() => ayuda(() => { if (op.portada) va(); })); } else va(); };
+    const cerrar = () => cumplida();   // solo las misiones cierran por rondas
+    const empezar = () => { const m = mem(); if (mis) { const T = op.rondas[nivel]; R = nivel === 3 ? T[Math.min(T.length - 1, m.maestria[op.id] || 0)] : T; } else { nivel = M.nivel(); R = [nivel]; } i = 0; notas = []; M.cerrarCapa(); const va = () => { if (op.portada) { Z.vida++; M.consigna(op.titulo); M.cuenta(mis ? '1 / ' + R.length : 'Nivel ' + R[0] + ' de 15'); $$('.vent,.cinePP').forEach(x => x.remove()); op.portada(() => ronda()); } else ronda(); }; if (!m.vistos[op.id]) { m.vistos[op.id] = 1; Almacen.guardar(); ronda(); historia(() => ayuda(() => { if (op.portada) va(); })); } else va(); };
     empezar(); return M;
   };
   // fin de ronda
-  const fin = (est, lema, extra = '') => { fiesta(); di('', 'si'); const yo = Z.vida; setTimeout(() => { if (yo !== Z.vida) return; const s = Z.estado(), u = s.ronda + 1 >= s.rondas.length; vent(`<h2>Lo lograste</h2>${estrellas(est)}<p class="lema">${lema}</p>${extra}<button class="oro" id="sig">${u ? (Z.estado().mision ? 'Terminar' : 'Ver resultado') : 'Siguiente ronda ➜'}</button>`); $('#sig').onclick = () => Z.sigue(est); $('#sig').focus(); }, 2000); };
+  const fin = (est, lema, extra = '') => { fiesta(); di('', 'si'); const yo = Z.vida; setTimeout(() => { if (yo !== Z.vida) return; if (!Z.esMision()) { Z.resuelto(lema, extra); return; } const s = Z.estado(), u = s.ronda + 1 >= s.rondas.length; vent(`<h2>Lo lograste</h2>${estrellas(est)}<p class="lema">${lema}</p>${extra}<button class="oro" id="sig">${u ? (Z.estado().mision ? 'Terminar' : 'Ver resultado') : 'Siguiente ronda ➜'}</button>`); $('#sig').onclick = () => Z.sigue(est); $('#sig').focus(); }, 2000); };
 
   /* ---------- cine: la historia contada de principio a fin ----------
      toma = {img, txt, tit}: una imagen con su texto y su voz. Avanza sola, con un toque o con las teclas. */

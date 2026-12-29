@@ -20,7 +20,7 @@
   var ADORNOS = ['🌳', '🌷', '🌲', '🌼', '🌳', '🌸', '🌳', '🌻', '🌲', '🌷'];
   var vort = [], porFeCorr = false, feAltaT = 0, vivaT = 0, esperanzaOn = false, calma = false, frenesi = 0, bannerS = -1, vuelos = [], clav = [], clavT = 0, frenT = 0, tregua = 0;
   // tiempo máximo (s) para reparar la corrupción antes de que el cristal caiga solo: más largo si la ciudad está bien cuidada
-  function total() { return 90 + (window.Salud ? Salud.estrellas() : 0); }
+  function total() { return Math.round((90 + (window.Salud ? Salud.estrellas() : 0)) * (window.Luces && Luces.hay('reloj') ? 1.3 : 1)); }
   function viva() { var h = H(); return h.observatorio >= 4 || !!h.finales.bueno; }   // torre de la Esperanza: sin cristal (ni azul ni corrupto)
 
   function $(s) { return document.querySelector(s); }
@@ -43,7 +43,7 @@
     fx.destello('#ff2a3a', 700); fx.temblor(900); Sonidos.efecto('explosion', cfg());
     for (var i = 0; i < 7; i++) setTimeout(function () { fx.rayo(CRISTAL_X, CRISTAL_Y, CRISTAL_X + (Math.random() - 0.5) * 460, CRISTAL_Y + 60 + Math.random() * 300, '#ff3a3a'); }, i * 110);
     estado();
-    setTimeout(function () { fx.melo(porFeCorr ? '¡El cristal no aguantó más! Toca 5 alertas o juega para calmarlo.' : '¡La energía se corrompió! Cuida la tierra: recoge las alertas antes de que sea tarde.'); }, 900);
+    setTimeout(function () { fx.melo(porFeCorr ? '¡El cristal no aguantó más! Toca 5 alertas o juega para calmarlo.' : 'El cristal se corrompió: está quitando niveles a los edificios. Sigue su latido, toca las alertas o estudia.'); }, 900);
   }
   function iniciarMeteoros() { metTotal = Math.max(0, Math.min(7 + Math.floor(Math.random() * 5), 11 - (window.Meteoros ? Meteoros.cuantos() : 0))); metT = 3; metIniciado = true; }
   function detener() {
@@ -83,7 +83,7 @@
   }
   /* ESQUIRLAS: al romperse, el cristal lanza esquirlas por el aire (con un rastro de humo negro y rojo). Caen del cielo en la calle y
      en el terreno y se QUEDAN CLAVADAS un rato: lo que las toca pierde vida (los carros considerablemente), las plantas se pudren y los
-     edificios cercanos pierden energía. Con el tiempo se apagan y su daño se va con ellas. */
+     edificios cercanos pueden perder un nivel. Con el tiempo se apagan y su daño se va con ellas. */
   var estPerd = 0;
   function esquirlas() {
     estPerd = 0;
@@ -107,8 +107,7 @@
     if (window.Obreros && Obreros.golpear) Obreros.golpear(x, y, r);
     if (impacto) {
       if (window.Cosecha && Cosecha.dañarEn) Cosecha.dañarEn(x, y, r + 10);
-      if (window.Carros && estPerd < 3) { var E2 = Carros.EDIF(), A2 = Almacen.estado.actividades; Object.keys(E2).forEach(function (id) { if (estPerd < 3 && A2[id].estrellas > 0 && Math.hypot(E2[id].cx - x, (E2[id].cy - y) * 1.3) < E2[id].w * 0.6 && Math.random() < 0.6) { estPerd++; A2[id].estrellas--; Almacen.guardar(); var fl = document.createElement('span'); fl.className = 'mas-uno'; fl.textContent = '−1 ⭐'; fl.style.left = pct(E2[id].cx, AN); fl.style.top = pct(E2[id].cy - E2[id].w * 0.35, AL); capa.appendChild(fl); setTimeout(function () { fl.remove(); }, 1500); if (window.Ciudad) Ciudad.actualizar(); } }); }   // una esquirla sobre un edificio puede costarle una estrella (3 como mucho)
-      if (window.Carros && window.Energia) { var E = Carros.EDIF(); Object.keys(E).forEach(function (id) { if (Math.hypot(E[id].cx - x, (E[id].cy - y) * 1.3) < E[id].w * 0.55) Energia.dano(id, 22); }); }
+      if (window.Carros && estPerd < 3) { var E2 = Carros.EDIF(), A2 = Almacen.estado.actividades; Object.keys(E2).forEach(function (id) { if (estPerd < 3 && A2[id].estrellas > 0 && Math.hypot(E2[id].cx - x, (E2[id].cy - y) * 1.3) < E2[id].w * 0.6 && Math.random() < 0.6) { estPerd++; Energia.perder(id, 1); var fl = document.createElement('span'); fl.className = 'mas-uno'; fl.textContent = '−1 nivel'; fl.style.left = pct(E2[id].cx, AN); fl.style.top = pct(E2[id].cy - E2[id].w * 0.35, AL); capa.appendChild(fl); setTimeout(function () { fl.remove(); }, 1500); if (window.Ciudad) Ciudad.actualizar(); } }); }   // una esquirla sobre un edificio puede costarle un nivel (3 como mucho)
     }
   }
   function actualizaEsquirlas(dt) {

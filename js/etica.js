@@ -2,7 +2,7 @@
    A) Llamado por la bomba de la vagoneta: sale del taller, va por las calles hasta el carro, lo remolca al prado de arriba y la desarma allí.
       Si lo logra, sus conocimientos mejoran la ciudad; si falla, la bomba lo destruye a él y a lo que tenga cerca.
    B) Cuando los robots corruptos sueltan bombas: va de una en una, en orden al azar. Cada desarme gasta su capacidad, que se recarga despacio.
-   C) Mientras no hay bombas ayuda en la ciudad: 1.º levanta edificios destruidos, 2.º arregla carros parados y 3.º lleva energía a los más débiles.
+   C) Mientras no hay bombas ayuda en la ciudad: 1.º levanta edificios destruidos, 2.º arregla carros parados y 3.º recupera niveles perdidos.
    Todo gasta su energía (0-100). En el taller la recupera poco a poco: rápido si las estadísticas de la ciudad son altas, lento si son bajas.
    h.etica: null = no existe · 'listo' = construido. */
 (function () {
@@ -56,7 +56,7 @@
     var E = Carros.EDIF(), h = H(), roto = (h.destruidos || [])[0], carro = Carros.varado();
     if (roto && cap >= 40) { var q = E[roto]; tarea(q.cx + 14, q.cy + q.w * 0.2 + 14, 9, 40, function () { var k = h.destruidos.indexOf(roto); if (k >= 0) { h.destruidos.splice(k, 1); Almacen.guardar(); fx.estallido(q.cx, q.cy - 20, '#9dff8a', 40); Sonidos.efecto('planta', cfg()); if (window.Ciudad) Ciudad.actualizar(); fx.melo('El robot de Ética levantó un edificio.'); } }); return; }
     if (carro && cap >= 25) { tarea(carro.x + 16, carro.y + 12, 5, 25, function () { Carros.repararAqui(carro.id); }); return; }
-    if (cap >= 60 && window.Energia) { var bajo = Object.keys(E).filter(function (id) { var v = Energia.valor(id); return v !== undefined && v < 45 && (h.destruidos || []).indexOf(id) < 0; }).sort(function (x, y) { return Energia.valor(x) - Energia.valor(y); })[0]; if (bajo) { var z = E[bajo]; tarea(z.cx + 14, z.cy + z.w * 0.2 + 14, 4, 20, function () { Energia.recargar(bajo, 25); fx.onda(z.cx, z.cy, 90, 0.8, '#7dffb0', 3); }); } }
+    if (cap >= 60 && Almacen.golpeados().length) { var bajo = Almacen.golpeados()[0], z = E[bajo]; tarea(z.cx + 14, z.cy + z.w * 0.2 + 14, 4, 20, function () { if (Almacen.recuperar(bajo, 1)) { if (window.Energia) { Energia.pintar(); Energia.brillo(bajo); } if (window.Ciudad) Ciudad.actualizar(); fx.onda(z.cx, z.cy, 90, 0.8, '#7dffb0', 3); fx.melo('El robot de Ética recuperó un nivel de ' + (window.Energia ? Energia.CAMPOS[bajo] : 'un edificio') + '.'); } }); }
   }
   function tarea(x, y, seg, gasto, f) { andar(x, y, function () { if (hayBomba()) { volver(); return; } trabajar(window.__obraSeg ? 1 : seg, x - 14, y - 12, function () { cap = Math.max(0, cap - gasto); f(); volver(); }); }); }
   function destruir() { if (!R) return; fx.bola(R.x, R.y - 10, 40, 0.9, '#ffb347'); fx.estallido(R.x, R.y - 12, '#9fe8ff', 40); H().etica = null; Almacen.guardar(); quitar(); obra = null; }

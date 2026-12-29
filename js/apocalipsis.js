@@ -97,7 +97,7 @@
   function reparado(r) {
     var h = H(), id = r.id, e = Carros.EDIF()[id], i = h.destruidos.indexOf(id); r.cuota -= i >= 0 ? 2 : 1;
     if (i >= 0) { h.destruidos.splice(i, 1); Almacen.guardar(); fx.estallido(e.cx, e.cy - 20, '#9dff8a', 40); Sonidos.efecto('planta', cfg()); if (window.Ciudad) Ciudad.actualizar(); fx.melo('¡Un robot levantó un edificio! Le faltan sus estrellas: vuelve a jugar su actividad.'); }
-    else if (window.Energia) Energia.recargar(id, 12);
+    else if (Almacen.recuperar(id, 1) && window.Energia) { Energia.pintar(); Energia.brillo(id); }
     buscarTrabajo(r);
   }
   function recuperar(r) { r.est = 'x'; r.el.classList.remove('falla'); r.cam = null; fx.estallido(r.x, r.y - 14, '#7ff5ff', 20); r.cuota = Math.max(r.cuota, 2); buscarTrabajo(r); }
@@ -240,7 +240,7 @@
         else if (mal && mal + due === robs.length) { tick += dt; if (tick > 14) { tick = 0; var cu = robs.filter(function (r) { return r.est === 'falla'; })[0]; recuperar(cu); } }   // si el resto ya terminó, los demás lo ayudan a volver en sí
       }
     } else if (fase === 'construye') {
-      var h = H(); p = Math.min(1, p + dt / T_CONSTRUCCION); h.apoc.p = p;
+      var h = H(); p = Math.min(1, p + dt / (T_CONSTRUCCION * (window.Luces && Luces.hay('reloj') ? 1.3 : 1))); h.apoc.p = p;
       etapaPlanta(p); barra.innerHTML = '⚠️ Planta nuclear: <b>' + Math.round(p * 100) + '%</b> · Frénala: ' + '🎮'.repeat(Math.min(3, hechas.juego)) + '<s>' + '🎮'.repeat(Math.max(0, 3 - hechas.juego)) + '</s> + ' + (hechas.otra ? '🌱' : '<s>🌱</s> o <s>🍎</s>');
       if (p >= 1) { Almacen.guardar(); empezarFase('bombas'); }
       tick += dt; if (tick > 3) { tick = 0; Almacen.guardar(); }

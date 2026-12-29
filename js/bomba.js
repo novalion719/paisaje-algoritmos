@@ -122,7 +122,7 @@
     var h = H(); if (h.bomba !== 'cargada' || sujeta) return; h.eleccion = 'calavera'; h.bomba = 'descontrolada'; Almacen.guardar();
     fx.melo('¡La bomba empezó a parpadear y el carro se escapó! Haz clic en él y llévalo al prado de arriba, lejos de los edificios: explotará en cualquier momento.');
     if (window.Carros) { Carros.actualizar(); Carros.descontrol(true); }
-    iniciarCuenta(TIEMPO_BOMBA * (corta > 0 ? corta : 1));
+    iniciarCuenta(TIEMPO_BOMBA * (corta > 0 ? corta : 1) * (window.Luces && Luces.hay('reloj') ? 1.3 : 1));
   }
 
   /* ---------- la cuenta atrás de la bomba descontrolada ---------- */
@@ -154,7 +154,7 @@
   }
   // cada cuánto parpadea y pita: cuanto menos tiempo queda, más rápido (sin mostrar el número)
   function periodo() { return activo ? Math.max(0.16, Math.min(1.5, 0.12 + reloj / 48)) : Math.max(0.7, 1.7 - espera / 100); }
-  /* La vagoneta late según el tiempo que le queda. Tocarla irradia: mientras se arrastra, la ciudad pierde energía y estrellas, y la mecha corre más. */
+  /* La vagoneta late según el tiempo que le queda. Tocarla irradia: mientras se arrastra, la ciudad pierde niveles, y la mecha corre más. */
   var sujeta = false, faseL = 0, tRad = 0, tEst = 3, aviso3 = false;
   function latido() {
     var b = H().bomba, con = b === 'cargada' || b === 'descontrolada', pa = $('#pantalla-algoritmos'), ver = pa && !pa.hidden, toca = con && ver && !sujeta && window.Carros && Carros.arrastraBomba();
@@ -164,10 +164,10 @@
   }
   function radiar(dt) {
     var ids = Object.keys(Carros.EDIF()), p = Carros.posCar(), a = Almacen.estado.actividades; if (!p) return;
-    if (!aviso3) { aviso3 = true; fx.melo('☢️ ¡La bomba irradia! Mientras la muevas pesa mucho, la ciudad pierde energía y estrellas, y la mecha corre más rápido.'); }
+    if (!aviso3) { aviso3 = true; fx.melo('☢️ ¡La bomba irradia! Mientras la muevas, la ciudad pierde niveles y la mecha corre más rápido. Muévela lo justo.'); }
     if (activo) reloj -= dt * 1.4; else espera += dt * 3;
-    tRad -= dt; if (tRad <= 0) { tRad = 0.8; var id = ids[rnd(ids.length)]; if (window.Energia) Energia.dano(id, 4); fx.onda(p.x, p.y, 70, 0.8, '#9dff6a', 2); }
-    tEst -= dt; if (tEst <= 0) { tEst = 4.5; var con = ids.filter(function (i) { return a[i].estrellas > 0; }); if (con.length) { var q = con[rnd(con.length)], e = Carros.EDIF()[q]; a[q].estrellas--; Almacen.guardar(); flota('☢️ −1 ⭐', e.cx, e.cy - e.w * 0.3); Sonidos.efecto('error', cfg()); if (window.Ciudad) Ciudad.actualizar(); if (window.Salud) Salud.actualizar(); } }
+    tRad -= dt; if (tRad <= 0) { tRad = 0.8; var id = ids[rnd(ids.length)]; fx.onda(p.x, p.y, 70, 0.8, '#9dff6a', 2); }
+    tEst -= dt; if (tEst <= 0) { tEst = 4.5; var con = ids.filter(function (i) { return a[i].estrellas > 0; }); if (con.length) { var q = con[rnd(con.length)], e = Carros.EDIF()[q]; Energia.perder(q, 1, '☢️'); Sonidos.efecto('error', cfg()); if (window.Ciudad) Ciudad.actualizar(); if (window.Salud) Salud.actualizar(); } }
   }
   function flota(t, x, y) { var f = crear('span', 'mas-uno', t); f.style.left = pct(x, AN); f.style.top = pct(y, AL); $('#torreCapa').appendChild(f); setTimeout(function () { f.remove(); }, 1500); }
 
@@ -180,11 +180,11 @@
     Object.keys(E).forEach(function (id) {
       var e = E[id]; if (h.destruidos.indexOf(id) >= 0) return; var d = Math.max(0, Math.hypot(e.cx - x, (e.cy + e.w * 0.15 - y) * 1.3) - e.w * 0.35) / k;
       if (d > RADIOS[3]) return; var n = d <= RADIOS[0] ? 5 : (d <= RADIOS[1] ? 3 : (d <= RADIOS[2] ? 2 : 1)), antes = a[id].estrellas;
-      a[id].estrellas = Math.max(0, antes - n); if (n === 5) { h.destruidos.push(id); r.destruidos.push(id); } else r.tocados.push(id);
+      Almacen.perder(id, n * 3); if (window.Energia) Energia.pintar(); if (n === 5) { h.destruidos.push(id); r.destruidos.push(id); } else r.tocados.push(id);
       var cr = a[id].estrellas === 0 && Carros.quitarCristal(id);
       setTimeout(function () { flota(n === 5 ? '💥' : (antes ? '−' + Math.min(n, antes) + ' ⭐' : '') + (cr ? ' 💎✖' : ''), e.cx, e.cy - e.w * 0.35); }, 700);
     });
-    if (Math.hypot(672 - x, (430 - y) * 1.3) < 190 * k && window.Energia) Object.keys(E).forEach(function (id) { Energia.dano(id, 40); });   // le pegó a la torre: toda la ciudad pierde energía
+    if (Math.hypot(672 - x, (430 - y) * 1.3) < 190 * k && window.Energia) Object.keys(E).forEach(function (id) { Almacen.perder(id, 1); });   // le pegó a la torre: toda la ciudad pierde un nivel
     Almacen.guardar(); if (window.Ciudad) Ciudad.actualizar(); if (window.Salud) Salud.actualizar(); return r;
   }
   /* ---------- robot de Ética (se desbloquea con 5★ en Ética) ---------- */
@@ -208,9 +208,9 @@
   // la desarmó: no explota y lo que aprendió mejora la ciudad
   function desactivadoPorRobot() {
     if (muerta) return; sujetarBomba(); sujeta = false; var h = H(); h.bomba = 'descartada'; h.mejoras = Math.min(60, (h.mejoras || 0) + 12);
-    if (window.Carros) { Carros.calmar(); Carros.actualizar(); } Object.keys(Carros.EDIF()).forEach(function (id) { if (window.Energia) Energia.recargar(id, 40); }); if (window.Salud) Salud.subeCielo(8); Almacen.guardar();
+    if (window.Carros) { Carros.calmar(); Carros.actualizar(); } Object.keys(Carros.EDIF()).forEach(function (id) { if (window.Energia) Energia.dar(id, 2, '🤖'); }); if (window.Salud) Salud.subeCielo(8); Almacen.guardar();
     var p = Carros.posCar() || Carros.pad(); fx.onda(p.x, p.y, 260, 1.4, '#7dffb0', 5); fx.estallido(p.x, p.y - 14, '#7dffb0', 60); fx.destello('#bfffd0', 700); Sonidos.efecto('final', cfg()); if (window.Ciudad) Ciudad.actualizar();
-    setTimeout(function () { fx.aviso({ icono: '<img class="foto-etica" alt="" src="assets/ciudad/robot-etica-accion.webp">', titulo: '¡Bomba desarmada!', texto: 'El robot de Ética lo logró gracias a lo que estudiaste. Sus conocimientos mejoraron la ciudad: +40 % de energía en todos los edificios, más Estudio y más Cielo.' }); }, 900);
+    setTimeout(function () { fx.aviso({ icono: '<img class="foto-etica" alt="" src="assets/ciudad/robot-etica-accion.webp">', titulo: '¡Bomba desarmada!', texto: 'El robot de Ética lo logró gracias a lo que estudiaste. Sus conocimientos mejoraron la ciudad: comida 🍎 para cada edificio, más Estudio y más Cielo.' }); }, 900);
   }
   function explotar() {
     if (muerta || (H().bomba !== 'cargada' && H().bomba !== 'descontrolada')) return; muerta = true; sujeta = false; activo = false; if (cuenta) cuenta.hidden = true; if (btnD) btnD.hidden = true; haloPrado(false);
@@ -218,7 +218,7 @@
     Carros.estallarBomba(function (x, y) {
       h.bomba = 'explotada'; h.finales.malo = true; h.objetos = true;
       if (window.Salud) Salud.masFallos(3); var tb = window.Mina && Mina.tipo(), dano = danoRadial(x, y, tb ? Mina.TIPOS[tb].radio / RADIO : 1), tocados = dano.destruidos, cerca = dano.tocados; h.errores = 0; if (window.Ancestral) Ancestral.crater(x, y, tocados.concat(cerca)); if (window.Cristal) Cristal.explosionCerca(x, y);
-      if (tb === 'antimateria' && window.Energia) Object.keys(Carros.EDIF()).forEach(function (id) { Energia.dano(id, 35); });
+      if (tb === 'antimateria' && window.Energia) Object.keys(Carros.EDIF()).forEach(function (id) { Energia.perder(id, 2); });
       if (tb === 'gravitatoria') Carros.golpear(x, y, 520, 9999);
       if (tb === 'mutagena' && window.Cosecha) Cosecha.dañar(99);
       if (tb) { h.mapaBomba = { t: tb, v: 1 }; ponerMapa(); }

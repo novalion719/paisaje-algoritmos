@@ -10,7 +10,7 @@
   var AN = 1344, AL = 756, MAX = 3, SEG = 1.9, IDS = ['piano', 'receta', 'robot', 'arbol', 'robots', 'libro'];
   var TIPOS = {
     atomica: { nombre: 'Bomba atómica', color: '#9dff6a', radio: 190, efecto: 'Arrasa todo lo que tenga cerca.' },
-    antimateria: { nombre: 'Bomba de antimateria', color: '#d07aff', radio: 140, efecto: 'Le roba energía a todos los edificios de la ciudad.' },
+    antimateria: { nombre: 'Bomba de antimateria', color: '#d07aff', radio: 140, efecto: 'Le quita dos niveles a cada edificio de la ciudad.' },
     gravitatoria: { nombre: 'Colapso gravitatorio', color: '#7a8cff', radio: 160, efecto: 'Atrapa y avería los carros de media ciudad.' },
     mutagena: { nombre: 'Bomba biomutágena', color: '#5affc0', radio: 130, efecto: 'Pudre todas las plantas del campo.' }
   };
@@ -111,7 +111,7 @@
     var nuevo = h.energizados.indexOf(id) < 0;
     if (libre()) { if (nuevo) Carros.energizar(id); return nuevo; }
     if (m.carga <= 0) { if (nuevo && !m.agotada && !luz()) dice('La vagoneta está vacía. Saca más cristal en la mina.'); return false; }
-    if (nuevo) { m.carga--; var roto = h.destruidos.indexOf(id); if (roto >= 0) { h.destruidos.splice(roto, 1); if (window.Ciudad) Ciudad.actualizar(); fx.melo('El cristal nuevo levantó el edificio otra vez. Ahora vuelve a ganar sus estrellas.'); } Almacen.guardar(); Carros.energizar(id); if (window.Energia) Energia.llenar(id); }
+    if (nuevo) { m.carga--; var roto = h.destruidos.indexOf(id); if (roto >= 0) { h.destruidos.splice(roto, 1); if (window.Ciudad) Ciudad.actualizar(); fx.melo('El cristal nuevo levantó el edificio otra vez. Ahora vuelve a ganar sus estrellas.'); } Almacen.guardar(); Carros.energizar(id); if (window.Energia) Energia.dar(id, 6, '💎'); }
     else return false;
     Carros.actualizar(); pintar(); return true;
   }

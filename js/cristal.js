@@ -1,6 +1,6 @@
 /* El gran cristal de la torre.
    - Azul (el del comienzo): une la ciudad con el Cielo (ganas más puntos), pero las plantas crecen más lento.
-   - Transparente (el último): los edificios casi no gastan energía, pero la Tierra y el Cielo suben más despacio.
+   - Transparente (el último): cada ayudante lleva más comida, pero la Tierra y el Cielo suben más despacio.
    - Sin cristal todo queda estable. Hubo un tercero, el verde de los fundadores: solo existe en la historia.
    SECRETO del azul: cada cierto tiempo (al azar) toma una luz tenue: ya tiene una estrellita. Al tocarlo la suelta para el edificio que menos
    tiene y se agrieta un poco. Se carga más rápido con superstición (Éter alto) y poco estudio. Tres veces aguanta; la cuarta lo corrompe.
@@ -33,7 +33,7 @@
     if (espera > 0) { tiembla(); insiste++; fx.particula(P.cx + (Math.random() - 0.5) * 50, P.cy + 20, 0, -20, '#bfe9ff', 0.7, 1.6); if (insiste === 3) fx.melo(h.grietas >= 2 ? 'El cristal tiembla… Parece cansado.' : 'El cristal brilla despacio. Quizá más tarde…'); return; }
     if (h.grietas >= MAX) { insiste = 0; fx.temblor(900); fx.melo('Insististe demasiado… ¡El cristal no aguantó!'); Torre.corromper(false); pintar(); return; }
     if (!c.length) { if (window.Luces) Luces.marcar('estrellita'); tiembla(); fx.melo('El cristal no tiene nada que darte: ya lo lograste todo.'); return; }
-    insiste = 0; espera = carga(); h.grietas++; if (window.Luces) Luces.marcar('estrellita'); var id = c[0], e = Torre.puntos().top[id]; volar(P.cx, P.cy + 20, e[0], e[1] + 40, function () { Almacen.estado.actividades[id].estrellas = Math.min(5, est(id) + 1); Almacen.guardar(); fx.estallido(e[0], e[1] + 40, '#ffe680', 30); Sonidos.efecto('estrella', cfg()); if (window.Ciudad) Ciudad.actualizar(); if (window.Energia) Energia.pintar(); if (window.Salud) Salud.actualizar(); });
+    insiste = 0; espera = carga(); h.grietas++; h.descuido = Math.min(15, (h.descuido || 0) + 8); if (window.Luces) Luces.marcar('estrellita'); var id = c[0], e = Torre.puntos().top[id]; volar(P.cx, P.cy + 20, e[0], e[1] + 40, function () { Almacen.regalar(id, 3); fx.estallido(e[0], e[1] + 40, '#ffe680', 30); Sonidos.efecto('estrella', cfg()); if (window.Ciudad) Ciudad.actualizar(); if (window.Energia) Energia.pintar(); if (window.Salud) Salud.actualizar(); });
     Almacen.guardar(); Sonidos.efecto('moneda', cfg()); setTimeout(function () { Sonidos.efecto('barrera', cfg()); tiembla(); fx.temblor(150 + h.grietas * 150); fx.estallido(P.cx, P.cy + 20, '#ffffff', 14); pintar(); }, 700);
     setTimeout(function () { fx.melo(h.grietas === 1 ? '¡Un secreto! El cristal soltó una estrellita… ¡crac! ¿Oíste eso?' : (h.grietas === 2 ? 'Otra estrellita… y otra grieta. El cristal se está poniendo rojo.' : 'La tercera estrellita. El cristal casi no aguanta: si insistes, se romperá.')); }, 1100);
   }
@@ -46,7 +46,7 @@
   }
   function pasoIris(dt) {
     var P = Torre.puntos(), anim = cfg().animaciones !== false, antes = Math.ceil(iris); iris = Math.max(0, iris - dt); var loco = irisFin && iris < 9, s = Math.ceil(iris);
-    if (s !== antes) { IDS.forEach(function (id) { if ((H().destruidos || []).indexOf(id) < 0 && window.Energia && Energia.valor(id) < 100) Energia.recargar(id, 3); }); aviso.textContent = loco ? '🌈 ¡El cristal se desestabiliza!' : '🌈 Todo va ' + VECES + ' veces más rápido · ' + s + ' s'; }
+    if (s !== antes) { if (s % 4 === 0 && window.Energia) { var qf = Energia.falta(); if (qf) Energia.dar(qf, 1, '🌈'); } aviso.textContent = loco ? '🌈 ¡El cristal se desestabiliza!' : '🌈 Todo va ' + VECES + ' veces más rápido · ' + s + ' s'; }
     irisP -= dt; if (irisP <= 0 && anim) {
       irisP = loco ? 0.45 : 0.6; var c = COLORES[Math.floor(Math.random() * 7)], t = P.top[IDS[Math.floor(Math.random() * 6)]]; fx.estallido(t[0], t[1] + 30, c, 6); fx.particula(P.cx, P.cy + 20, (t[0] - P.cx) / 1.6, (t[1] - P.cy) / 1.6, c, 1.6, 3);
       if (loco) { var a = Math.random() * 6.283, x = P.cx + Math.cos(a) * 60, y = P.cy + 24 + Math.sin(a) * 46; fx.bola(x, y, 26 + (9 - iris) * 5, 0.7, c); fx.estallido(x, y, c, 12); fx.onda(P.cx, P.cy + 24, 90 + (9 - iris) * 26, 0.9, c, 3); tiembla(); if (s % 3 === 0) Sonidos.efecto('chispa', cfg()); }
@@ -75,9 +75,12 @@
   function paso(dt) {
     var h = H(), v = hay(), cor = v && !!h.corrupcion; if (espera > 0 && !cor && iris <= 0) espera -= dt * ritmo(); if (iris > 0) { if (v && tipo() === 'blanco') pasoIris(dt); else { iris = 0; irisFin = false; } } var irisOn = iris > 0; capaIris.hidden = !irisOn; aviso.hidden = !irisOn; t += dt; if (t % CICLO < dt) usado = false;
     aro.hidden = !cor || !!$('.ret-aviso, .bomba-ov'); if (!aro.hidden) { var s = escala(); aro.style.scale = s.toFixed(3); aro.classList.toggle('justo', s > 0.82 && s < 1.4); }
-    var listo = v && !cor && !irisOn && espera <= 0 && !(h.apoc && h.apoc.fase) && (tipo() === 'blanco' || IDS.some(function (id) { return est(id) < 5; })); brillo.classList.toggle('on', !!listo); brillo.classList.toggle('iris', tipo() === 'blanco');
+    var listo = v && !cor && !irisOn && espera <= 0 && !(h.apoc && h.apoc.fase) && (tipo() === 'blanco' || IDS.some(function (id) { return est(id) < 5; })); brillo.classList.toggle('on', !!listo); if (!!listo !== cargado) { cargado = !!listo; var cc = $('#ciudad'); if (cc) cc.classList.toggle('cristal-listo', cargado); if (cargado) avisaCarga(); } brillo.classList.toggle('iris', tipo() === 'blanco');
     var g = v ? (cor ? 3 : Math.min(MAX, h.grietas || 0)) : 0; if (svg.dataset.g !== String(g)) svg.dataset.g = g; zona.hidden = !v; var c = $('.tcristal'); if (c) { c.dataset.g = cor || tipo() === 'blanco' ? 0 : g; c.classList.toggle('iris', irisOn); c.classList.toggle('blanco', tipo() === 'blanco'); } svg.classList.toggle('blanco', tipo() === 'blanco');
   }
+  // cuando se carga se nota: late, suena y una estrella asoma sobre él
+  var cargado = false;
+  function avisaCarga() { var P = Torre.puntos(), v = Almacen.estado.vistas; if (cfg().animaciones !== false) { fx.onda(P.cx, P.cy + 24, 150, 1.4, '#ffe680', 4); fx.estallido(P.cx, P.cy + 10, '#fff2b0', 26); } Sonidos.efecto('campana', cfg()); if (!v.cristalCargado && tipo() === 'azul') { v.cristalCargado = true; Almacen.guardar(); fx.melo('El cristal late más fuerte. Algo quiere salir de él.'); } }
   function pintar() { paso(0); }
   window.Cristal = {
     tipo: tipo, clic: clic, pintar: pintar, espera: function (v) { if (v !== undefined) espera = v; return espera; }, escala: escala,
@@ -90,11 +93,11 @@
     explosionCerca: function (x, y) { var h = H(), z = Zonas.get('mina'); if (h.blanco || Math.hypot(z.x - x, (z.y - y) * 1.3) > 210) return false; h.blanco = 'mina'; Almacen.guardar(); setTimeout(function () { fx.aviso({ icono: '<img class="mina-bomba" alt="" src="assets/ciudad/cristal-grande-blanco.webp">', titulo: 'La explosión abrió la mina', texto: 'En el fondo apareció un cristal enorme y transparente. Lleva la vagoneta si quieres sacarlo.' }); Mina.pintar(); }, 7600); return true; },
     // el transparente llega a la torre
     poner: function () { var h = H(), P = Torre.puntos(); h.blanco = 'torre'; h.cristal = 'blanco'; h.grietas = 0; h.torreRota = false; h.corrupcion = null; Mina.M().torre = 3; espera = carga() * 0.6; Almacen.guardar(); fx.destello('#ffffff', 1000); fx.temblor(600); fx.onda(P.cx, 430, 700, 1.8, '#ffffff', 5); Sonidos.efecto('pulso', cfg()); Torre.actualizar(); if (window.Ciudad) Ciudad.actualizar(); Carros.actualizar(); pintar();
-      setTimeout(function () { fx.aviso({ icono: '<img class="mina-bomba" alt="" src="assets/ciudad/cristal-grande-blanco.webp">', titulo: 'El cristal transparente', texto: 'Los edificios casi no gastan energía, pero las plantas y el cielo van más despacio. Es el último que queda… y parece guardar un secreto.' }); }, 1300); },
+      setTimeout(function () { fx.aviso({ icono: '<img class="mina-bomba" alt="" src="assets/ciudad/cristal-grande-blanco.webp">', titulo: 'El cristal transparente', texto: 'Ahora cada ayudante lleva más comida, pero las plantas y el cielo van más despacio. Es el último que queda… y parece guardar un secreto.' }); }, 1300); },
     iniciar: function () {
       fx = Retos.fx; var c = $('#torreCapa'), P = Torre.puntos(), l = (P.cx / 1344 * 100) + '%', y = ((P.cy + 24) / 756 * 100) + '%'; [1, 2].forEach(function () { var i = new Image(); i.src = 'assets/ciudad/cristal-grande-blanco.webp'; });
       svg = document.createElement('div'); svg.id = 'grietas'; svg.setAttribute('aria-hidden', 'true'); svg.style.left = l; svg.style.top = y; svg.innerHTML = '<svg viewBox="0 0 60 100"><path class="g1" d="M30 8 L24 26 L35 38 L22 54"/><path class="g2" d="M44 34 L33 46 L42 60 L30 78"/><path class="g3" d="M14 40 L26 50 L16 64 L28 72 L22 92"/></svg>'; c.appendChild(svg);
-      brillo = document.createElement('div'); brillo.id = 'brilloCristal'; brillo.setAttribute('aria-hidden', 'true'); brillo.style.left = l; brillo.style.top = y; c.appendChild(brillo); espera = carga() * 0.7;
+      brillo = document.createElement('div'); brillo.id = 'brilloCristal'; brillo.setAttribute('aria-hidden', 'true'); brillo.innerHTML = '<i></i><i></i><b>★</b>'; brillo.style.left = l; brillo.style.top = y; c.appendChild(brillo); espera = carga() * 0.7;
       capaIris = document.createElement('div'); capaIris.id = 'irisCapa'; capaIris.hidden = true; capaIris.setAttribute('aria-hidden', 'true'); $('#ciudad').appendChild(capaIris); aviso = document.createElement('div'); aviso.id = 'irisAviso'; aviso.hidden = true; aviso.setAttribute('role', 'status'); document.body.appendChild(aviso);
       aro = document.createElement('div'); aro.id = 'latido'; aro.hidden = true; aro.setAttribute('aria-hidden', 'true'); aro.style.left = l; aro.style.top = y; c.appendChild(aro);
       zona = document.createElement('button'); zona.type = 'button'; zona.id = 'toqueCristal'; zona.setAttribute('aria-label', 'El cristal de la torre'); zona.style.left = l; zona.style.top = y; zona.addEventListener('click', clic); c.appendChild(zona);

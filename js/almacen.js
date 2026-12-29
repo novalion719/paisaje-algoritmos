@@ -34,7 +34,7 @@
   function porDefecto() {
     var acts = {};
     IDS_TODAS.forEach(function (id) {
-      acts[id] = { hecha: false, estrellas: 0, intentos: 0 };
+      acts[id] = { hecha: false, estrellas: 0, avance: 0, max: 0, intentos: 0 };   // avance: niveles ya superados de la próxima estrella (0-2) · max: lo más alto que llegó (en niveles)
     });
     return {
       actividades: acts,
@@ -60,11 +60,12 @@
 
   // Juegos de piedra (piezas.js): ayudas ya vistas, maestría, murales leídos y páginas del libro
   function limpiarPiedra(q) {
-    var o = { vistos: {}, maestria: {}, murales: [], libro: [] };
+    var cr = {}; if (q.cristal && typeof q.cristal === 'object') Object.keys(q.cristal).forEach(function (k) { if (+k >= 1 && +k <= 15) cr[+k] = Math.max(1, Math.min(3, q.cristal[k] | 0)); });
+    var o = { vistos: {}, maestria: {}, murales: [], libro: [], cristal: cr };
     if (q.vistos && typeof q.vistos === 'object') Object.keys(q.vistos).forEach(function (k) { if (q.vistos[k]) o.vistos[k] = 1; });
     if (q.maestria && typeof q.maestria === 'object') Object.keys(q.maestria).forEach(function (k) { o.maestria[k] = Math.max(0, Math.min(2, q.maestria[k] | 0)); });
     if (Array.isArray(q.murales)) o.murales = q.murales.filter(function (n, i, l) { return typeof n === 'number' && n >= 0 && n < 6 && l.indexOf(n) === i; });
-    if (Array.isArray(q.libro)) o.libro = q.libro.filter(function (g) { return g && typeof g.r === 'number' && typeof g.p === 'number' && Array.isArray(g.e) && g.e.length; }).slice(-22).map(function (g) { return { r: g.r, p: g.p, e: g.e.slice(0, 12).map(String), t: String(g.t || '').slice(0, 44), m: String(g.m || '').slice(0, 80) }; });
+    if (Array.isArray(q.libro)) o.libro = q.libro.filter(function (g) { return g && typeof g.r === 'number' && typeof g.p === 'number' && Array.isArray(g.e) && g.e.length; }).slice(-60).map(function (g) { return { r: g.r, p: g.p, e: g.e.slice(0, 12).map(String), t: String(g.t || '').slice(0, 44), m: String(g.m || '').slice(0, 80) }; });
     return o;
   }
 
@@ -86,7 +87,7 @@
       if (p && p.config) { Object.assign(base.config, p.config); }
       if (p && p.actividades) {
         IDS_TODAS.forEach(function (id) {
-          if (p.actividades[id]) Object.assign(base.actividades[id], p.actividades[id]);
+          if (p.actividades[id]) { Object.assign(base.actividades[id], p.actividades[id]); var q = base.actividades[id]; q.avance = q.estrellas >= MAX_ESTRELLAS ? 0 : Math.max(0, Math.min(2, q.avance | 0)); q.max = Math.max(q.max | 0, q.estrellas * 3 + q.avance); }
         });
       }
       base.avisoMostrado = !!(p && p.avisoMostrado);
@@ -123,6 +124,7 @@
         hb.sellada = !!h.sellada; if (h.luces && typeof h.luces === 'object') hb.luces = { m: Object.assign({}, h.luces.m), s: Object.assign({}, h.luces.s), notas: h.luces.notas | 0, faroles: h.luces.faroles | 0, aves: h.luces.aves | 0 }; if (h.luces && h.luces.r) hb.luces.r = Object.assign({}, h.luces.r);
         if (h.mapaBomba && typeof h.mapaBomba.v === 'number' && typeof h.mapaBomba.t === 'string') hb.mapaBomba = { t: h.mapaBomba.t, v: Math.max(0, Math.min(1, h.mapaBomba.v)) };
         if (h.energia && typeof h.energia === 'object') { hb.energia = {}; Object.keys(h.energia).forEach(function (k) { if (IDS_TODAS.indexOf(k) >= 0 && typeof h.energia[k] === 'number') hb.energia[k] = Math.max(0, Math.min(100, h.energia[k])); }); }
+        if (h.comida && typeof h.comida === 'object') { hb.comida = {}; Object.keys(h.comida).forEach(function (k) { if (IDS_TODAS.indexOf(k) >= 0) hb.comida[k] = Math.max(0, Math.min(8, h.comida[k] | 0)); }); } hb.granero = Math.max(0, Math.min(24, h.granero | 0)); hb.primera = !!h.primera;
         ['cieloVal', 'observatorio', 'fallos', 'mejoras'].forEach(function (k) { if (typeof h[k] === 'number') hb[k] = h[k]; });
         if (h.pruebas && typeof h.pruebas === 'object') ['rojo', 'azul', 'amarillo'].forEach(function (k) { var v = h.pruebas[k]; hb.pruebas[k] = v === true ? 3 : Math.max(0, Math.min(3, v | 0)); });
         hb.errores = Math.max(0, h.errores | 0); if (h.etica === 'listo') hb.etica = 'listo'; if (Array.isArray(h.cartel) && h.cartel.length === 2) hb.cartel = h.cartel.slice();
@@ -163,6 +165,25 @@
     a.estrellas = Math.max(a.estrellas, est);   // solo cuenta si supera lo que el edificio tiene ahora
     guardar();
   }
+
+  /* 15 niveles por edificio: cada 3 dan una estrella. Lo que tiene un edificio, en niveles = 3 × estrellas + avance. */
+  var NIVELES = 15;
+  function niveles(id) { var a = estado.actividades[id]; return a.estrellas >= MAX_ESTRELLAS ? NIVELES : a.estrellas * 3 + (a.avance | 0); }
+  function siguiente(id) { return Math.min(NIVELES, niveles(id) + 1); }
+  function poner(id, n) { var a = estado.actividades[id]; n = Math.max(0, Math.min(NIVELES, n)); a.estrellas = Math.floor(n / 3); a.avance = n % 3; a.max = Math.max(a.max | 0, n); a.hecha = a.hecha || a.estrellas > 0; guardar(); return n; }
+  // se superó un nivel. Solo cuenta si era el siguiente; volver a uno anterior es practicar. Devuelve {cuenta, estrella, estrellas, avance}
+  function superar(id, n) {
+    var a = estado.actividades[id]; if (!a) return { cuenta: false, estrella: false, estrellas: 0, avance: 0 }; var antes = a.estrellas, cuenta = n === siguiente(id) && niveles(id) < NIVELES;
+    if (cuenta) { poner(id, n); if (a.estrellas > antes) window.Almacen.registrar(id, { aprobado: true, estrellas: a.estrellas, gano: true }); }
+    alSuperar.forEach(function (f) { try { f(id, n, cuenta); } catch (e) { console.error(e); } }); return { cuenta: cuenta, estrella: a.estrellas > antes, estrellas: a.estrellas, avance: a.avance | 0 };
+  }
+  var alSuperar = [];
+  // un golpe (meteoro, esquirla, cristal corrupto…) quita niveles; se recuperan jugando o con ayuda. Devuelve cuántos quitó
+  function perder(id, k) { var n = niveles(id); return n - poner(id, n - k); }
+  function regalar(id, k) { return poner(id, niveles(id) + k); }
+  // edificios que tienen menos de lo que llegaron a tener, el más golpeado primero
+  function golpeados() { return IDS_TODAS.filter(function (id) { return (estado.actividades[id].max | 0) > niveles(id) && (estado.historia.destruidos || []).indexOf(id) < 0; }).sort(function (a, b) { return (estado.actividades[b].max - niveles(b)) - (estado.actividades[a].max - niveles(a)); }); }
+  function recuperar(id, k) { var a = estado.actividades[id], n = niveles(id); return poner(id, Math.min(Math.max(a.max | 0, n), n + k)) - n; }
 
   // Solo para el modo evaluador: fija un estado de progreso de demostración.
   function retosHechos() {
@@ -210,7 +231,7 @@
   // Las misiones, los retos y el resto de estrellas se ganan otra vez: cada final pide su propio camino.
   function otraHistoria() {
     var est = {}, s = window.Luces ? Luces.secretos() : {}, pi = estado.piedra, vi = estado.vistas; IDS_TODAS.forEach(function (id) { est[id] = Math.min(2, estado.actividades[id].estrellas); }); reiniciarProgreso();
-    IDS_TODAS.forEach(function (id) { estado.actividades[id].estrellas = est[id]; estado.actividades[id].hecha = est[id] > 0; }); if (pi) estado.piedra = pi; estado.vistas = vi || {}; estado.avisoMostrado = true; estado.historia.otra = true; estado.historia.luces = { m: {}, s: s, r: {} }; guardar();
+    IDS_TODAS.forEach(function (id) { estado.actividades[id].estrellas = est[id]; estado.actividades[id].max = est[id] * 3; estado.actividades[id].hecha = est[id] > 0; }); if (pi) estado.piedra = pi; estado.vistas = vi || {}; estado.avisoMostrado = true; estado.historia.otra = true; estado.historia.luces = { m: {}, s: s, r: {} }; guardar();
   }
   // tras el apocalipsis: todo vuelve a empezar, pero queda el letrero de "sobreviviente"
   function reiniciarSobreviviente() { var cfg = estado.config, fv = estado.finalesVistos || {}, pi = estado.piedra; estado = porDefecto(); estado.config = cfg; if (pi) estado.piedra = pi; estado.sobreviviente = true; estado.finalesVistos = fv; guardar(); }
@@ -218,7 +239,7 @@
   function finalVisto(id) { estado.finalesVistos = estado.finalesVistos || {}; if (!estado.finalesVistos[id]) { estado.finalesVistos[id] = true; guardar(); return true; } return false; }
 
   window.Almacen = {
-    otraHistoria: otraHistoria,
+    otraHistoria: otraHistoria, NIVELES: NIVELES, niveles: niveles, siguiente: siguiente, superar: superar, perder: perder, recuperar: recuperar, regalar: regalar, golpeados: golpeados, alSuperar: function (f) { alSuperar.push(f); },
     get estado() { return estado; },
     IDS_OBLIGATORIAS: IDS_OBLIGATORIAS,
     IDS_TODAS: IDS_TODAS,

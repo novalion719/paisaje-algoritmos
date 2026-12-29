@@ -33,7 +33,7 @@ function mural(n,j){const [N,F,mez]=TAM[n],cu=momento(),[im,lema]=IMA[cu],url=`a
  if(!siempre)di('Este mural ya no tiene números: guíate por el dibujo.');else if(n>1)di('Las losas de la misma fila o columna del hueco se pueden empujar.')}
 
 window.JUEGOS.receta={pantallaCompleta:true,iniciar:(cont,ctx)=>Z.montar(cont,ctx,{id:'mural',clase:'z-mural',titulo:'El mural de los fundadores',meta:'Arma la imagen y descubre qué cuenta.',consejo:'Las losas de la misma fila o columna del hueco se pueden empujar.',logro:'Ahora sabes qué pasó, y por qué.',jugar:mural,
- rondas:{1:[1,3,4],2:[5,6],3:[[7,8],[8,9],[10,11]]},
+
  historia:[['muro','Los fundadores no escribían para presumir. Tallaban lo que les había pasado.'],['ini_ceniza','Después vino la caída. El viento y los años desordenaron las piedras.'],['historia','Quien arma el mural puede leerlo. Quien lo lee, entiende por qué ocurrió.']],
  ayuda:[['assets/ciudad/lore-1','Mira la imagen completa: así debe quedar.'],['assets/ciudad/fondo-ciudad','Toca una losa: empuja toda la fila hacia el hueco.'],['assets/ciudad/lore-2','Al final, léelo: por qué pasó y qué ocurrió después.']]})};
 })();

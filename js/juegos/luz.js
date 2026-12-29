@@ -67,7 +67,7 @@ function luz(n,j){const [A,B,T,PR,LE,DI,GA,DE,RC,SO,plan,CJ]=LU[n],k=(x,y)=>y*A+
 
 
 window.JUEGOS.arbol={pantallaCompleta:true,iniciar:(cont,ctx)=>{trae();return Z.montar(cont,ctx,{id:'luz',clase:'z-luz',titulo:'Luz para el huerto',meta:'Lleva la luz de la luna a cada planta que la necesita.',consejo:'Imagina el camino de la luz antes de encender la luna. Si una planta no despertó, mira qué luz recibió.',logro:'El huerto despertó. Supiste qué necesitaba cada planta.',jugar:luz,
- rondas:{1:[1,2,3],2:[4,5,6],3:[[7,8,9],[9,10,11],[10,11,12]]},
+
  historia:[['ini_ceniza','Aquí el sol no sale. Sin luz, nada crecía.'],['espejo','Los fundadores pulieron cristales para guiar la luz de la luna.'],['luna','Así cultivaron de noche. Haz que el huerto despierte.']],
  ayuda:[['espejo','Toca un cristal para girarlo. Más adelante los pondrás tú.'],['luna','Desde el tercer huerto la luna empieza apagada: imagina el camino y luego enciéndela.'],['flor','SI la luz es la suya, ENTONCES despierta. Si fallas, mira qué luz recibió.']]})}};
 })();
