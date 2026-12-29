@@ -32,7 +32,7 @@
     h.grietas = h.grietas || 0; var P = Torre.puntos(), c = IDS.filter(function (id) { return est(id) < 5 && (h.destruidos || []).indexOf(id) < 0; }).sort(function (a, b) { return est(a) - est(b); });
     if (espera > 0) { tiembla(); insiste++; fx.particula(P.cx + (Math.random() - 0.5) * 50, P.cy + 20, 0, -20, '#bfe9ff', 0.7, 1.6); if (insiste === 3) fx.melo(h.grietas >= 2 ? 'El cristal tiembla… Parece cansado.' : 'El cristal brilla despacio. Quizá más tarde…'); return; }
     if (h.grietas >= MAX) { insiste = 0; fx.temblor(900); fx.melo('Insististe demasiado… ¡El cristal no aguantó!'); Torre.corromper(false); pintar(); return; }
-    if (!c.length) { tiembla(); fx.melo('El cristal no tiene nada que darte: ya lo lograste todo.'); return; }
+    if (!c.length) { if (window.Luces) Luces.marcar('estrellita'); tiembla(); fx.melo('El cristal no tiene nada que darte: ya lo lograste todo.'); return; }
     insiste = 0; espera = carga(); h.grietas++; if (window.Luces) Luces.marcar('estrellita'); var id = c[0], e = Torre.puntos().top[id]; volar(P.cx, P.cy + 20, e[0], e[1] + 40, function () { Almacen.estado.actividades[id].estrellas = Math.min(5, est(id) + 1); Almacen.guardar(); fx.estallido(e[0], e[1] + 40, '#ffe680', 30); Sonidos.efecto('estrella', cfg()); if (window.Ciudad) Ciudad.actualizar(); if (window.Energia) Energia.pintar(); if (window.Salud) Salud.actualizar(); });
     Almacen.guardar(); Sonidos.efecto('moneda', cfg()); setTimeout(function () { Sonidos.efecto('barrera', cfg()); tiembla(); fx.temblor(150 + h.grietas * 150); fx.estallido(P.cx, P.cy + 20, '#ffffff', 14); pintar(); }, 700);
     setTimeout(function () { fx.melo(h.grietas === 1 ? '¡Un secreto! El cristal soltó una estrellita… ¡crac! ¿Oíste eso?' : (h.grietas === 2 ? 'Otra estrellita… y otra grieta. El cristal se está poniendo rojo.' : 'La tercera estrellita. El cristal casi no aguanta: si insistes, se romperá.')); }, 1100);
@@ -41,7 +41,7 @@
   function clicBlanco() {
     var h = H(), P = Torre.puntos(), n = h.grietas = h.grietas || 0; if (iris > 0) { tiembla(); return; }
     if (espera > 0) { tiembla(); fx.particula(P.cx + (Math.random() - 0.5) * 50, P.cy + 20, 0, -20, COLORES[Math.floor(Math.random() * 7)], 0.8, 1.8); if (++insiste === 3) fx.melo('El cristal está juntando luz. Cuando brille despacio, tócalo.'); return; }
-    insiste = 0; irisFin = n >= MAX; iris = irisS = DURA[Math.min(n, 3)]; if (!irisFin) h.grietas++; Almacen.guardar(); Sonidos.efecto('melodia', cfg()); COLORES.forEach(function (c, i) { setTimeout(function () { fx.onda(P.cx, P.cy + 40, 260 + i * 110, 1.8, c, 4); }, i * 130); });
+    insiste = 0; irisFin = n >= MAX; iris = irisS = DURA[Math.min(n, 3)]; if (window.Luces) Luces.marcar('estrellita'); if (!irisFin) h.grietas++; Almacen.guardar(); Sonidos.efecto('melodia', cfg()); COLORES.forEach(function (c, i) { setTimeout(function () { fx.onda(P.cx, P.cy + 40, 260 + i * 110, 1.8, c, 4); }, i * 130); });
     fx.melo(irisFin ? '¡Otra vez! Pero el cristal tiembla mucho…' : (n === 0 ? '¡La ciudad se llenó de colores! Todo va 3 veces más rápido.' : '¡Más colores! Esta vez dura ' + irisS + ' segundos.')); pintar();
   }
   function pasoIris(dt) {

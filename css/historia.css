@@ -389,7 +389,7 @@
 .rob-obj.etica { z-index: 9; width: 4.6%; filter: drop-shadow(0 0 9px rgba(110, 255, 190, .9)); }
 
 /* lo decorativo nunca debe comerse los clics del mapa */
-#retosCapa > .halo-destino, #retosCapa > .mas-uno { pointer-events: none; }
+#retosCapa > .halo-destino, #retosCapa > .halo-prado, #retosCapa > .mas-uno { pointer-events: none; }
 #carrosCapa > .taller-cont, #carrosCapa > .rob-obj, #carrosCapa > .fruta-sube, #carrosCapa > .crater-fijo, #carrosCapa > .bomba-cuenta, #carrosCapa > .glitch-burbuja, #carrosCapa > .planta-nuclear, #carrosCapa > .car-obj { pointer-events: none; }
 #torreCapa > .mas-uno, #torreCapa > .fruta-sube, #torreCapa > .premio-planta { pointer-events: none; }
 #burbujaAlgo { pointer-events: none; }
