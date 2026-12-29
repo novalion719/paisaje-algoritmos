@@ -25,9 +25,12 @@
     estudio: function () { return acota(prom(ESTUDIO) * 20 + Math.min(15, (H().mejoras || 0) * 0.25)); },   // + lo que arreglan los robots del taller
     tradicion: function () { return acota(prom(TRADICION) * 20); },
     fallos: function () { return H().fallos || 0; },
-    // fe ciega: 20 + 15 × (estrellas de tradición − estrellas de estudio) + 4 × fallos recientes
+    // fe ciega: 20 + 15 × (estrellas de tradición − las dos mejores de estudio) + 4 × fallos recientes
+    // (dos mejores y no el promedio de las cuatro: empezar por las tres obligatorias no es abandonar el estudio)
+    mejorEstudio: function () { var v = ESTUDIO.map(est).sort(function (a, b) { return b - a; }); return (v[0] + v[1]) / 2; },
     // + el descuido de la Tierra y el Cielo (−15 a +15), que cambia despacio: ver cuidado()
-    fe: function () { return acota(20 + 15 * (prom(TRADICION) - prom(ESTUDIO)) + 4 * S.fallos() + Math.round(H().descuido || 0)); },
+    // las tres primeras estrellas de Artes y Cultura son el comienzo, no un abandono: solas no pasan de 50. Seguir subiéndolas sin estudiar, sí
+    fe: function () { var t = prom(TRADICION), b = 20 + 15 * (t - S.mejorEstudio()); return acota((t <= 3 ? Math.min(50, b) : b) + 4 * S.fallos() + Math.round(H().descuido || 0)); },
     // cada segundo: olvidar el Cielo pesa un poco más que olvidar la Tierra (así perdieron su ciudad los fundadores). Empieza tras 3 actividades
     cuidado: function (dt) { var h = H(); if (Almacen.hechas() < 3) return; var T = S.tierra(), C = S.cielo(), d = (T < 25 ? 0.04 : (T >= 50 ? -0.06 : 0)) + (C < 40 ? 0.07 : (C >= 60 ? -0.06 : 0)); h.descuido = Math.max(-15, Math.min(15, (h.descuido || 0) + d * dt)); },
     masFallos: function (n) { var h = H(); h.fallos = Math.min(10, (h.fallos || 0) + n); Almacen.guardar(); S.actualizar(); },
@@ -94,23 +97,26 @@
       if (h.blanco === 'carro') return '💎 La vagoneta lleva el gran cristal transparente. Llévalo a la torre, o déjalo en el prado de arriba para estudiarlo.';
       if (h.corrupcion === 'critica') return '🔮 ¡El cristal va a caer! Toca las alertas o juega para calmarlo.';
       if (h.corrupcion === 'curso') return '🔮 El cristal se corrompe: calma su latido, toca las alertas o estudia.';
-      if (window.Mina && Mina.enInicio()) return Mina.carga() + Mina.M().torre >= 3 ? '🔷 Arrastra la vagoneta por el camino de luz hasta la torre.' : (Mina.carroAqui() ? '⛏️ Haz clic en la mina: faltan ' + (3 - Mina.carga() - Mina.M().torre) + ' cristales.' : '⛏️ Lleva la vagoneta a la mina.');
+      if (window.Mina && Mina.enInicio()) return Mina.carga() + Mina.M().torre >= 3 ? '🔷 Arrastra la vagoneta por el camino de luz hasta la torre.' : (Mina.carroAqui() ? (3 - Mina.carga() - Mina.M().torre === 1 ? '⛏️ Haz clic en la mina: falta 1 cristal.' : '⛏️ Haz clic en la mina: faltan ' + (3 - Mina.carga() - Mina.M().torre) + ' cristales.') : '⛏️ Lleva la vagoneta a la mina.');
       if (S.estrellas() < 1 && h.bomba === 'no') return '🏙️ Entra al edificio que quieras, juega y gana tu primera estrella.';
       if (h.bomba === 'cargada') return est('robots') >= 3 ? '💣 Lleva la bomba al Taller de Ética para desarmarla (9 pruebas, máximo 3 errores), o déjala en el prado de arriba. Cuidado: irradia mientras la mueves.' + (S.desactivadorListo() ? ' O llama al robot de Ética.' : '') : '💣 Deja la bomba en el prado de arriba. Con 3★ en Ética los robots podrán desarmarla (llevas ' + est('robots') + ').';
-      if (window.Energia) { var bajo = ['piano', 'receta', 'robot', 'arbol', 'robots', 'libro'].filter(function (i) { var v = Energia.valor(i); return v !== undefined && v < 30; })[0]; if (bajo) return '⚡ SI un edificio tiene poca luz, ENTONCES juega allí: ' + ({ piano: 'Artes', receta: 'Cultura', robot: 'Ingeniería', arbol: 'Biología', robots: 'Ética', libro: 'Lenguaje' })[bajo] + '.'; }
-      if (window.__carros && Object.keys(__carros.vehiculos()).some(function (k) { var v = __carros.vehiculos()[k]; return v.varOff && !v.reparado; })) return '🚗 Un carro se averió y está parado en la calle: arrástralo hasta el Taller de Ética.';
-      if (h.objetos !== false && tl.rep.length < 5 && est('robots') < 3) return '🤖 Los robots del Taller de Ética son chatarra: gana estrellas en «El cristal del altar» para encenderlos (' + est('robots') + ' de 3).';
-      if (h.objetos !== false && tl.rep.length < 5) return '🚗 Lleva los carros grises al Taller de Ética para que los reparen (' + tl.rep.length + ' de 5).';
-      if (h.torreRota && window.Torre && !Torre.hayCristal() && !viva && S.estrellas() < 30) return '🕯️ La torre no tiene cristal. Juega en los edificios apagados y mira qué pasa…';
-      if (h.energizados.length < 6 && h.bomba === 'no' && !viva) return S.estrellas() < 6 ? '⭐ Entra a un edificio y gana estrellas: son las que sostienen la ciudad. (Llevarles cristales es opcional.)' : (window.Mina && Mina.M().agotada ? '📖 La mina quedó vacía: sostén los edificios jugando sus actividades.' : '💎 Opcional: saca cristales de la mina y llévalos a los edificios (faltan ' + (6 - h.energizados.length) + ').');
+      var NOM = { piano: 'Artes', receta: 'Cultura', robot: 'Ingeniería', arbol: 'Biología', robots: 'Ética', libro: 'Lenguaje' };
+      // 1. lo necesario  2. lo que está en riesgo  3. cuidar la ciudad  4. misiones y luces  5. el camino al equilibrio
+      var falta = Almacen.IDS_OBLIGATORIAS.filter(function (i) { return !e.actividades[i].hecha; });
+      if (falta.length && !viva) return '📗 Juega en los edificios de letrero verde. ' + (falta.length === 1 ? 'Solo falta ' : 'Faltan ') + falta.map(function (i) { return NOM[i]; }).join(' y ').replace(/^(.*) y (.*) y /, '$1, $2 y ').replace(' y I', ' e I') + '.';
+      if (S.fe() >= 45 && !viva) return '📖 El Éter sube: juega Biología, Ingeniería, Ética o Lenguaje' + (S.cielo() < 40 ? ', y cuida el Cielo.' : (S.tierra() < 25 ? ', y cuida la Tierra.' : '.'));
+      if (window.Energia) { var bajo = Object.keys(NOM).filter(function (i) { var v = Energia.valor(i); return v !== undefined && v < 30; })[0]; if (bajo) return '⚡ SI un edificio tiene poca luz, ENTONCES juega allí: ' + NOM[bajo] + '.'; }
+      if (h.torreRota && window.Torre && !Torre.hayCristal() && !viva && S.estrellas() < 30) return '🕯️ La torre no tiene cristal. Lo que sigue encendido lo encendiste tú: enciende más zonas.';
       if (h.semilla) return '🌱 La semilla espera un campo cuidado: sube la Tierra a 50 (llevas ' + S.tierra() + ').';
       if (h.nunca && window.Ancestral) return Ancestral.objetivo();
-      if (S.tierra() < 25) return '🌱 Siembra: lleva la caja de semillas al campo del invernadero.';
-      if (S.fe() >= 45) return '📖 El Éter sube: juega Biología, Ingeniería, Ética o Lenguaje' + (S.cielo() < 40 ? ', y cuida el Cielo.' : (S.tierra() < 25 ? ', y cuida la Tierra.' : '.'));
-      if (S.cielo() < 40) return '🌌 Mira el cielo: desvía los meteoros y recoge estrellas fugaces.';
-      if (S.estrellas() < 30) return '⭐ Consigue 5 estrellas en cada edificio (llevas ' + S.estrellas() + ' de 30).';
+      if (est('robots') > 0 && window.__carros && Object.keys(__carros.vehiculos()).some(function (k) { var v = __carros.vehiculos()[k]; return v.varOff && !v.reparado && tl.rep.length >= 5; })) return '🚗 Un carro se averió y está parado en la calle: arrástralo hasta el Taller de Ética.';
+      if (S.cielo() < 40 && !viva) return '🌌 Mira el cielo: toca los meteoros antes de que caigan.';
+      if (S.tierra() < 25 && !viva) return '🌱 Siembra: lleva la caja de semillas al campo del invernadero y sacúdela.';
+      var mi = window.Luces && !viva ? Luces.pendiente() : null; if (mi) return '🧭 Misión en ' + mi.zona + ': ' + mi.que.toLowerCase() + '. Toca la imagen redonda que brilla en el mapa.';
+      if (h.objetos !== false && tl.rep.length < 5 && est('robots') > 0 && !viva) return est('robots') < 3 ? '🤖 Cada estrella de Ética enciende un robot del taller (' + est('robots') + ' de 3). Ellos reparan los carros.' : '🚗 Lleva los carros grises al Taller de Ética para que los reparen (' + tl.rep.length + ' de 5).';
+      if (S.estrellas() < 30) return '⭐ Sube de nivel en los edificios: con 5 estrellas tienen luz propia (llevas ' + S.estrellas() + ' de 30).';
       if (!h.pagina && window.Hojas) return Hojas.cuantas() < 5 ? '📜 Busca las hojas perdidas de los fundadores (llevas ' + Hojas.cuantas() + ' de 5).' : '🧩 ¡Tienes las 5 hojas! Arma el rompecabezas.';
-      if (h.observatorio < 4 && !S.equilibrio()) return '🔭 Para el Observatorio falta' + (S.tierra() < 70 ? ' Tierra (' + S.tierra() + ' de 70: siembra más)' : '') + (S.tierra() < 70 && S.cielo() < 80 ? ' y' : '') + (S.cielo() < 80 ? ' Cielo (' + S.cielo() + ' de 80: haz clic en los meteoros)' : '') + '.';
+      if (h.observatorio < 4 && !S.equilibrio()) return '🔭 Para el Observatorio falta' + (S.tierra() < 70 ? ' Tierra (' + S.tierra() + ' de 70: siembra más)' : '') + (S.tierra() < 70 && S.cielo() < 80 ? ' y' : '') + (S.cielo() < 80 ? ' Cielo (' + S.cielo() + ' de 80: toca los meteoros)' : '') + '.';
       if (h.observatorio < 4 && S.equilibrio()) return '🔭 ¡Equilibrio! El Observatorio se está construyendo.';
       if (viva && !h.patrimonio && !h.fragmento && !(h.retos2 || {}).excavado) return '🔎 Algo brilla en el fondo de la mina. Lleva la vagoneta y explora.';
       if (h.observatorio >= 4) return '✨ La ciudad está en equilibrio. Juega con los eventos o descubre los demás finales.';

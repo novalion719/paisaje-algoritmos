@@ -60,17 +60,20 @@
     if (window.Ciudad) Ciudad.actualizar(); if (window.Salud) Salud.actualizar(); pintar();
     return true;
   }
+  // se ve quién recibe energía: el edificio brilla un momento y su barra late
+  function brillo(id) { var f = document.querySelector('#escena .ficha[data-id="' + id + '"]'); if (!f || cfg().animaciones === false) return; f.classList.remove('recibe'); void f.offsetWidth; f.classList.add('recibe'); clearTimeout(f.__rec); f.__rec = setTimeout(function () { f.classList.remove('recibe'); }, 1300); }
   function recargar(id, v) { var m = mapa(); if (m[id] === undefined) return; m[id] = acota(m[id] + v); Almacen.guardar(); pintar(); }
 
   var E = window.Energia = {
     valor: function (id) { return mapa()[id]; },
-    gastar: gastar, recargar: recargar, pintar: pintar,
+    gastar: gastar, recargar: recargar, pintar: pintar, brillo: brillo,
     // la torre perdió su cristal: se apagan los que no tienen cristal propio ni estrellas. Devuelve cuántos siguen encendidos
-    sinTorre: function () { var m = mapa(), n = 0; IDS.forEach(function (id) { if (m[id] === undefined || !vivo(id)) return; if (propia(id)) m[id] = 100; else if (!conCristal(id)) m[id] = Math.min(m[id], est(id) * 12); if (m[id] > 0) n++; }); Almacen.guardar(); pintar(); return n; },
+    sinTorre: function () { var m = mapa(), n = 0; if (window.Luces && Luces.hay('anillos')) return IDS.filter(function (id) { return vivo(id) && est(id) > 0; }).length;   // con los anillos unidos, los edificios no dependían del cristal
+      IDS.forEach(function (id) { if (m[id] === undefined || !vivo(id)) return; if (propia(id)) m[id] = 100; else if (!conCristal(id)) m[id] = Math.min(m[id], est(id) * 12); if (m[id] > 0) n++; }); Almacen.guardar(); pintar(); return n; },
     propia: propia,
     llenar: function (id) { mapa()[id] = 100; Almacen.guardar(); pintar(); },
     // un carro sano visitó el edificio: lo recarga un poco
-    visita: function (id, cant) { var m = mapa(); if (m[id] === undefined) return; window.__nVisitas = (window.__nVisitas || 0) + 1; cant = cant || 8; m[id] = acota(m[id] + cant); Almacen.guardar(); pintar(); var p = puntos(); if (p && cfg().animaciones !== false) { fx = fx || (window.Retos && Retos.fx); var t = p.top[id]; if (fx && t) { fx.estallido(t[0], t[1] + 60, '#7ff5ff', window.Rend ? Rend.n(12) : 12); flota(t[0], t[1] + 30, '+' + cant + ' ⚡'); } } },
+    visita: function (id, cant, quien) { brillo(id); var m = mapa(); if (m[id] === undefined) return; window.__nVisitas = (window.__nVisitas || 0) + 1; cant = cant || 8; m[id] = acota(m[id] + cant); Almacen.guardar(); pintar(); var p = puntos(); if (p && cfg().animaciones !== false) { fx = fx || (window.Retos && Retos.fx); var t = p.top[id]; if (fx && t) { fx.estallido(t[0], t[1] + 60, '#7ff5ff', window.Rend ? Rend.n(12) : 12); flota(t[0], t[1] + 30, (quien ? quien + ' ' : '') + '+' + cant + ' ⚡'); } } },
     dano: function (id, n) { var m = mapa(), v = m[id]; if (v === undefined) return; m[id] = acota(v - (v > 70 ? n * 0.4 : n)); Almacen.guardar(); pintar(); },
     // un segundo de juego con la ciudad a la vista
     tick: function (dt) {
@@ -79,7 +82,7 @@
       if (h.apoc && h.apoc.fase) return;
       // la energía existe para un edificio cuando está energizado o el cristal ya sostiene la ciudad
       IDS.forEach(function (id) { if (m[id] === undefined && (act || h.energizados.indexOf(id) >= 0)) m[id] = h.energizados.indexOf(id) >= 0 || h.energizados.length >= 6 || !(window.Mina && Mina.encendida()) ? 100 : 65; });   // la torre reparte 65 %; con su propio cristal un edificio llega a 100
-      var na = window.Seres ? Seres.nivel('piano') : 0, armonia = (1 - (na === 2 ? 0.35 : (na === 1 ? 0.2 : 0))) * ((h.cajasTorre || 0) >= 12 ? 0.7 : 1) * (window.Cristal ? Cristal.factor('energia') : 1);   // notas de Artes: la energía baja más lento
+      var na = window.Seres ? Seres.nivel('piano') : 0, armonia = (1 - (na === 2 ? 0.35 : (na === 1 ? 0.2 : 0))) * ((h.cajasTorre || 0) >= 12 ? 0.7 : 1) * (window.Luces && Luces.hay('reloj') ? 0.8 : 1) * (window.Cristal ? Cristal.factor('energia') : 1);   // notas de Artes: la energía baja más lento
       IDS.forEach(function (id) { if (m[id] === undefined || !vivo(id)) return; 
         if (propia(id)) { m[id] = Math.min(100, m[id] + 0.6 * dt); return; }
         var v = Math.max(0, m[id] - BAJA * dt * (1 - FRENO * est(id)) * armonia); if (conCristal(id) && v < PISO) v = Math.min(PISO, m[id] + 0.5 * dt); m[id] = v; });

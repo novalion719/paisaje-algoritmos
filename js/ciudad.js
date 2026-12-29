@@ -90,9 +90,9 @@
       'ret-siembra': est.retos.siembra, 'ret-cielo-hecho': est.retos.cielo };
     Object.keys(clases).forEach(function (k) { ciudad.classList.toggle(k, !!clases[k]); });
     var conLuz = Almacen.IDS_TODAS.filter(function (id) { return est.actividades[id].estrellas > 0; }), viva = clases.amanecer;
-    var zonas = [[672, 395, conLuz.length >= 3 ? 390 : 175, conLuz.length >= 3 ? 230 : 110]].concat(conLuz.map(function (id) { return SITIOS[id].luz; }));
+    var zonas = [[672, 395, conLuz.length >= 3 ? 230 : 175, conLuz.length >= 3 ? 150 : 110]].map(mancha).concat(window.Luces ? Luces.mascara() : conLuz.map(function (id) { return mancha(SITIOS[id].luz); }));   // cada zona alumbra según sus luces (js/luces.js)
     var luz = $('#ciuLuz');
-    var mascara = viva ? 'none' : zonas.map(mancha).join(',');
+    var mascara = viva ? 'none' : zonas.join(',');
     luz.style.maskImage = mascara; luz.style.webkitMaskImage = mascara;
     // de 0 a 30 estrellas la noche se va aclarando, pero nunca amanece sola
     var suma = Almacen.IDS_TODAS.reduce(function (s, id) { return s + est.actividades[id].estrellas; }, 0); ciudad.style.setProperty('--noche', (0.56 - 0.24 * suma / 30).toFixed(3));

@@ -244,6 +244,7 @@
   /* ---------- arrastrar: el carro sigue la calle hacia el puntero ---------- */
   function empezar(e, v) {
     if (ctl || v.fijo || v.roto) return;
+    if (v.auto && !v.loco) { e.preventDefault(); llamar(v); return; }
     if (v.loco) { v.loco = false; v.auto = null; v.camino = []; v.sig = v.sig; v.hit.style.pointerEvents = ''; fx.melo('¡Tienes el control! Llévalo por la calle a un lugar vacío, lejos de los edificios.'); }
     e.preventDefault(); ctl = v; ctl.toque = [e.clientX, e.clientY]; v.haciaTorre = false; v.camino = []; v.puntero = null; ctl.movido = false; v.ritmo = 0; v.el.classList.add('lleva'); v.hit.classList.add('lleva');
     try { v.hit.setPointerCapture(e.pointerId); } catch (er) {}
@@ -442,7 +443,7 @@
     var a = v.auto, nodo = a.desde !== null && a.desde !== undefined ? a.desde : (SALIDAS.length ? SALIDAS[Math.floor(Math.random() * SALIDAS.length)] : red.ramas.robots.fin);
     if (hayAlguien(red.n[nodo].x, red.n[nodo].y, 70, v)) { a.reaparece = reloj + 1; return; }
     v.n = nodo; v.sig = null; v.rec = 0; v.roto = false; v.taller = false; a.vel = VA * 0.6; a.atasco = 0; a.reaparece = 0; a.desde = null;
-    v.el.style.display = ''; v.el.classList.remove('entra', 'tfade'); v.hit.style.display = ''; v.hit.style.pointerEvents = 'none';
+    v.el.style.display = ''; v.el.classList.remove('entra', 'tfade'); v.hit.style.display = ''; v.hit.style.pointerEvents = (v.reparado || v.id === 'dorado') && v.id !== 'frutas' ? 'auto' : 'none'; v.hit.classList.toggle('llamable', v.hit.style.pointerEvents === 'auto');
     capa.appendChild(v.el); nuevaRuta(v);
     if (a.ruta.length) { var p = red.n[v.n], b = red.n[a.ruta[0]]; v.ang = Math.atan2(-(b.y - p.y) / ELEV, b.x - p.x) * 180 / Math.PI; v.lx = v.ly = 0; }
     v.ante = undefined; v.x = red.n[nodo].x; v.y = red.n[nodo].y; posV(v, 0); desvanecer(v);
@@ -539,11 +540,15 @@
     v.proxVisita = reloj + 40 + Math.random() * 40; if (carroF) return;   // mientras pasa el carro de frutas nadie le ocupa las calles sin salida
     if (!ids.length || !red.ramas[ids[0]]) return;
     ids.sort(function (p, q) { return Energia.valor(p) - Energia.valor(q); });
-    var id = ids[Math.random() < 0.6 ? 0 : Math.floor(Math.random() * ids.length)];
-    var dn = v.sig !== null ? v.sig : v.n; if (!rutaHacia(v, red.ramas[id].fin, dn, v.sig !== null ? v.n : v.ante)) { v.proxVisita = reloj + 5; return; }   // tendría que darse la vuelta en plena calle: espera
+    var llamado = !!v.llamado, id = ids[llamado || Math.random() < 0.6 ? 0 : Math.floor(Math.random() * ids.length)];
+    var dn = v.sig !== null ? v.sig : v.n; if (!rutaHacia(v, red.ramas[id].fin, dn, v.sig !== null ? v.n : v.ante)) { v.proxVisita = reloj + (llamado ? 1 : 5); return; }   // tendría que darse la vuelta en plena calle: espera
+    v.llamado = false; if (llamado) fx.melo('🚗 Va a ' + CORTO[id] + ', que es quien más lo necesita. Le llevará el doble de energía.');
     visitaHasta[id] = reloj + 60;
-    a.programa = [{ n: red.ramas[id].fin, accion: function () { visitaHasta[id] = reloj + 6; if (window.Energia) Energia.visita(id, v.id === 'dorado' ? 20 : undefined); } }]; a.salir = false; nuevaRuta(v);
+    a.programa = [{ n: red.ramas[id].fin, accion: function () { visitaHasta[id] = reloj + 6; var k = (window.Luces && Luces.hay('puentes') ? 2 : 1) * (llamado ? 2 : 1); if (window.Energia) Energia.visita(id, (v.id === 'dorado' ? 20 : 8) * k, '🚗'); } }]; a.salir = false; nuevaRuta(v);
   }
+  var CORTO = { piano: 'Artes', receta: 'Cultura', robot: 'Ingeniería', arbol: 'Biología', robots: 'Ética', libro: 'Lenguaje' };
+  // tocar un carro que circula lo manda al edificio con menos energía
+  function llamar(v) { if (!v.reparado && v.id !== 'dorado') return; var hayPor = Object.keys(EDIF).some(function (id) { var e = window.Energia ? Energia.valor(id) : undefined; return e !== undefined && e < 92; }); fx.estallido(v.x, v.y - 10, '#ffe680', 10); Sonidos.efecto('chispa', cfg()); if (!hayPor) { fx.melo('Todos los edificios tienen energía. ¡Buen trabajo!'); return; } if (v.llamado) return; v.llamado = true; v.proxVisita = 0; }
   function liberar(v) {   // reparado en un ciclo posterior: vuelve a circular
     if (window.Eventos) Eventos.suerte(0.4);
     v.reparado = true; v.fijo = false; v.dentro = false; v.roto = true; if (v.hit) v.hit.style.display = 'none';
@@ -909,7 +914,7 @@
       var h = H();
       if (!car || (!car.roto && (h.objetos === false) !== (car.el.style.display === 'none') || (Object.keys(cristales).length !== (sinCristales() ? 0 : h.energizados.length)) || (h.bomba === 'no' && car.spr.indexOf('carrito') !== 0))) montar();
       else refrescarSprite();
-      if (sinConsejo && h.energizados.length === 0 && !taller().dentro.length && h.objetos !== false && !(window.Mina && Mina.enInicio()) && !ciudad.classList.contains('plazas') && window.Salud && Salud.estrellas() > 0) { sinConsejo = false; setTimeout(function () { fx.melo('Los carros grises están averiados y tapan las calles. Arrástralos hasta el Taller de Ética.'); }, 1200); }
+      if (sinConsejo && h.energizados.length === 0 && !taller().dentro.length && h.objetos !== false && !(window.Mina && Mina.enInicio()) && !ciudad.classList.contains('plazas') && Almacen.estado.actividades.robots.estrellas > 0) { sinConsejo = false; setTimeout(function () { fx.melo('Los carros grises están averiados y tapan las calles. Arrástralos hasta el Taller de Ética.'); }, 1200); }
       despertar();
     },
     // deja listo un escenario para el panel de pruebas

@@ -1,7 +1,7 @@
 /* Actividad 1: El piano memoria (Recordar x Musical, obligatoria).
    Usa el marco común de pantalla completa (marco.js).
    Niveles: 1 = 4 notas, 2 = 6 notas, 3 = 8 notas (también cambian con la dificultad de Ajustes).
-   Umbral: llegar a la meta de notas y acertar al menos 1 de las 2 preguntas finales.
+   Umbral: llegar a la meta de notas.
    Estrellas: 3 sin errores, 2 con un error, 1 con dos. */
 (function () {
   'use strict';
@@ -26,6 +26,7 @@
   };
   var NEGRAS_DESPUES_DE = { 0: 1, 1: 1, 3: 1, 4: 1, 5: 1 }; // entre Do-Re, Re-Mi, Fa-Sol, Sol-La, La-Si
 
+  // preguntas guardadas para otros desafíos (hoy no se usan)
   var BANCO = [
     { q: '¿Qué es un algoritmo?', o: ['Una lista de pasos en orden para lograr algo', 'Un instrumento que suena', 'Un color del arcoíris'], e: 'Un algoritmo son pasos en orden.' },
     { q: 'Repetiste las notas en el mismo orden. ¿Por qué importa el orden?', o: ['Si cambias el orden, la melodía cambia', 'No importa el orden', 'Solo importa la primera nota'], e: 'En un algoritmo el orden de los pasos importa.' },
@@ -230,23 +231,20 @@
         }
       }
 
-      /* ----- Final: preguntas y resultado ----- */
+      /* ----- Final ----- */
       function fin(llego) {
         estado.fin = true; habilitar(false);
-        if (!llego) { resultado(false, 0, 0); return; }
-        M.mascota('normal', '¡Lo lograste! Ahora dos preguntas.', 2500);
-        M.preguntas(BANCO, 2, function (aciertos) { resultado(true, aciertos, estado.errores); });
+        resultado(llego, llego ? estado.errores : 0);
       }
-      function resultado(llego, aciertos, errores) {
-        var aprobado = llego && aciertos >= 1;
-        // 5 sin errores ni fallos en las preguntas; cada error de nota o pregunta fallada resta una
-        var estrellas = !llego ? 0 : (aprobado ? Math.max(1, 5 - errores - (2 - aciertos)) : 1);
+      function resultado(aprobado, errores) {
+        // 5 sin errores; cada nota equivocada resta una
+        var estrellas = aprobado ? Math.max(1, 5 - errores) : 0;
         M.resultado({
           aprobado: aprobado, estrellas: estrellas, onOtraVez: reiniciar,
           mensaje: aprobado ? '¡Seguiste pasos en orden: eso es un algoritmo!'
-            : (llego ? 'Repasa qué es un algoritmo e inténtalo otra vez.' : 'No pasa nada. ¡Inténtalo otra vez!')
+            : 'No pasa nada. ¡Inténtalo otra vez!'
         });
-        window.__test.piano.resultado = { aprobado: aprobado, estrellas: estrellas, aciertos: aciertos, errores: errores };
+        window.__test.piano.resultado = { aprobado: aprobado, estrellas: estrellas, errores: errores };
       }
 
       /* ----- Controles propios ----- */

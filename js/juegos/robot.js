@@ -2,7 +2,7 @@
    Marco de pantalla completa. El niño arma una lista de órdenes y DESPUÉS pulsa ▶:
    el robot las ejecuta todas en orden. 3 mapas con dificultad creciente
    (secuencia, repetir, hasta la roca). Niveles: tablero 5x5, 6x6 o 7x7.
-   Umbral: completar los 3 mapas y acertar al menos 1 de las 2 preguntas finales.
+   Umbral: completar los 3 mapas.
    Estrellas según el total de ejecuciones: 3 ejecuciones = 5; cada una de más resta una (mínimo 1). */
 (function () {
   'use strict';
@@ -18,6 +18,7 @@
     2: '✖ ¡Nuevo! Toca ×1 para que una flecha se repita varias veces.',
     3: '⏭ ¡Nuevo! En ×1 puedes elegir «hasta la roca».'
   };
+  // preguntas guardadas para otros desafíos (hoy no se usan)
   var BANCO = [
     { q: 'El robot sigue tus órdenes en orden. ¿Qué pasa si cambias el orden?', o: ['El robot puede llegar a otro lugar o chocar', 'Siempre llega al mismo lugar', 'El robot se apaga'], e: 'En un algoritmo el orden cambia el resultado.' },
     { q: '¿Para qué sirve repetir una flecha (×3)?', o: ['Para hacer lo mismo varias veces con menos bloques', 'Para borrar el programa', 'Para que el robot duerma'], e: 'Repetir ahorra pasos escritos.' },
@@ -83,15 +84,8 @@
         // 5 si cada mapa sale a la primera (3 ejecuciones); cada ejecución de más resta una
         var estrellas = Math.max(1, 5 - Math.max(0, total - 3));
         C.limpiar(M.centro);
-        M.consigna('❓ Dos preguntas'); M.mascota('normal', '¡Completaste los 3 mapas! Ahora dos preguntas.', 2500);
-        M.preguntas(BANCO, 2, function (aciertos) {
-          var aprobado = aciertos >= 1;
-          M.resultado({
-            aprobado: aprobado, estrellas: aprobado ? estrellas : 1, onOtraVez: empezar,
-            mensaje: aprobado ? '¡Escribiste órdenes en orden y el robot las siguió: eso es aplicar un algoritmo!' : 'Repasa cómo funciona un programa e inténtalo otra vez.'
-          });
-          window.__test.robot.resultado = { aprobado: aprobado, estrellas: aprobado ? estrellas : 1, total: total };
-        });
+        M.resultado({ aprobado: true, estrellas: estrellas, onOtraVez: empezar, mensaje: '¡Escribiste órdenes en orden y el robot las siguió: eso es aplicar un algoritmo!' });
+        window.__test.robot.resultado = { aprobado: true, estrellas: estrellas, total: total };
       }
 
       empezar();

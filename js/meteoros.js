@@ -67,7 +67,7 @@
   /* Un meteoro baja despacio desde el cielo, bien visible. Se puede desviar con un clic sobre el propio meteoro (+10 Cielo) y se deshace
      en un fuego artificial suave. Los drones de Ingeniería desvían algunos solos. Con el Observatorio terminado, su láser los destruye.
      Si nadie lo detiene cae y deja un agujero (−15 Cielo). No hay marca en el suelo. */
-  function caidaSeg() { return window.__avisoSeg !== undefined ? window.__avisoSeg : 3.7 + Math.random() * 0.8; }
+  function caidaSeg() { return window.__avisoSeg !== undefined ? window.__avisoSeg : (3.7 + Math.random() * 0.8) * (window.Luces && Luces.hay('cielo') ? 1.5 : 1); }
   function lanzar() {
     if (window.Mundo && Mundo.muerto()) return false;
     if (agujeros.length + meteoros.length >= 11) return false;
@@ -85,8 +85,8 @@
   function desviar(m, jugador) {
     if (m.muerto) return; m.muerto = true; if (m.hit) { m.hit.remove(); m.hit = null; }
     fuegoArtificial(m.x, m.y);
-    var f = document.createElement('span'); f.className = 'mas-uno'; f.textContent = m.escudo ? '🛡️' : (jugador ? '+10 🌌' : '🛸 +5 🌌'); f.style.left = pct(m.x, AN); f.style.top = pct(m.y - 18, AL); capa.appendChild(f); setTimeout(function () { f.remove(); }, 1300);
-    if (window.Salud) Salud.subeCielo(jugador ? 10 : 5);
+    var f = document.createElement('span'); f.className = 'mas-uno'; f.textContent = m.escudo ? '🛡️' : (jugador ? (window.Luces && Luces.hay('cielo') ? '+15 🌌' : '+10 🌌') : '🛸 +5 🌌'); f.style.left = pct(m.x, AN); f.style.top = pct(m.y - 18, AL); capa.appendChild(f); setTimeout(function () { f.remove(); }, 1300);
+    if (window.Salud) Salud.subeCielo(jugador ? (window.Luces && Luces.hay('cielo') ? 15 : 10) : 5);
   }
   // punta del telescopio del Observatorio (de donde sale el láser)
   function origenLaser() { var z = window.Observatorio ? Observatorio.sitio() : { x: 672, y: 232, w: 210 }; return [z.x + 0.18 * z.w, z.y - 0.67 * z.w]; }
@@ -217,7 +217,7 @@
       if (window.ResizeObserver) new ResizeObserver(medir).observe(cv); else window.addEventListener('resize', medir);
       // de vez en cuando cae un meteoro suelto aunque no haya corrupción: así el Cielo se puede cuidar siempre
       var tSuelto = 50; setInterval(function () {
-        var pa = $('#pantalla-algoritmos'), h = H(); if (!pa || pa.hidden || !window.Mina || !Mina.encendida() || h.observatorio >= 4 || h.corrupcion || (h.apoc && h.apoc.fase) || cfg().animaciones === false || document.querySelector('.ret-aviso, .bomba-ov')) return;
+        var pa = $('#pantalla-algoritmos'), h = H(); if (!pa || pa.hidden || !window.Mina || !Mina.encendida() || Almacen.hechas() < 2 || h.observatorio >= 4 || h.corrupcion || (h.apoc && h.apoc.fase) || cfg().animaciones === false || document.querySelector('.ret-aviso, .bomba-ov')) return;
         if (--tSuelto <= 0) { tSuelto = 55 + Math.random() * 50; lanzar(); }
       }, 1000);
       var tAmb = 25; setInterval(function () { var pa = $('#pantalla-algoritmos'); if (!pa || pa.hidden || !H() || H().observatorio < 4 || cfg().animaciones === false) return; if (--tAmb <= 0) { tAmb = 45 + Math.random() * 45; lanzar(); } }, 1000);

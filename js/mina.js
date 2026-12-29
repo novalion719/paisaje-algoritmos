@@ -42,8 +42,14 @@
   function carroAqui() { var p = window.Carros && Carros.posCar(), b = window.Carros && Carros.bahiaMina(); return !!(p && b && Math.hypot(p.x - b.x, p.y - b.y) < (Zonas.get('minaCarga').r || 34)); }
 
   /* ---------- sacar cristal ---------- */
+  // la mina sellada se puede volver a abrir: es una decisión, no un candado
+  function romperSello() {
+    if (document.querySelector('.bomba-ov')) return; var ov = document.createElement('div'); ov.className = 'bomba-ov'; ov.innerHTML = '<div class="bomba-caja pagina"><h2>La mina está sellada</h2><img class="lore-img" alt="Una mano abierta tallada en la roca" src="assets/historia/simbolo.webp"><p>Cerrarla fue decisión tuya. Mientras siga así, nada despertará ahí abajo.</p><div class="bomba-pie"><button type="button" class="bomba-sec" data-x="abrir">Romper el sello</button><button type="button" class="bomba-prim" data-x="no">Dejarla cerrada</button></div></div>'; document.body.appendChild(ov);
+    ov.querySelector('[data-x=no]').addEventListener('click', function () { ov.remove(); }); ov.querySelector('[data-x=abrir]').addEventListener('click', function () { ov.remove(); H().sellada = false; Almacen.guardar(); fx.temblor(700); Sonidos.efecto('barrera', cfg()); pintar(); fx.melo('Rompiste el sello. La mina quedó abierta.'); }); ov.querySelector('[data-x=no]').focus();
+  }
   function extraer() {
     var m = M(), h = H(); if (ocupada) return false;
+    if (h.sellada) { romperSello(); return false; }
     if (explorar()) { if (!carroAqui()) { dice('Trae la vagoneta: algo brilla en el fondo de la mina.'); return false; } Retos2.excavar(); return false; }
     if (luz()) { dice('La ciudad ya no necesita cristal: ahora la mueve lo que aprendiste.'); return false; }
     if (m.agotada && !grande() && faltan() <= 0) { dice('La mina quedó vacía por ahora.'); return false; }
@@ -112,9 +118,11 @@
 
   function pintar() {
     if (!el) return; var m = M(), h = H(), hay = explorar() || (!m.agotada || grande() || faltan() > 0) && !luz() && !libre() && h.blanco !== 'carro' && h.bomba !== 'cargada' && h.bomba !== 'descontrolada';
+    el.classList.toggle('sellada', !!h.sellada);
     el.classList.toggle('agotada', !!m.agotada && !grande() && faltan() <= 0 && !explorar()); el.classList.toggle('activa', hay && carroAqui() && (m.carga < MAX || constante()));
     badge.hidden = !(hay && carroAqui() && (m.carga < MAX || constante() || explorar()) && !(!Ciudad.creada() && m.carga + m.torre >= nec())); badge.textContent = explorar() ? '🔎 Explorar el fondo' : grande() ? '⛏️ Sacar el gran cristal' : m.torre < nec() && !Ciudad.creada() ? '⛏️ Sacar cristal ' + (m.carga + m.torre) + '/3' : (constante() ? '⛏️ Seguir cavando' : '⛏️ Sacar cristal (quedan ' + faltan() + ')');
-    el.setAttribute('aria-label', m.agotada ? 'Mina del Éter, vacía' : 'Mina del Éter: haz clic para sacar cristal');
+    if (h.sellada && !luz()) { badge.hidden = false; badge.textContent = '✋ Mina sellada'; }
+    el.setAttribute('aria-label', h.sellada ? 'Mina sellada' : m.agotada ? 'Mina del Éter, vacía' : 'Mina del Éter: haz clic para sacar cristal');
   }
   window.Mina = {
     TIPOS: TIPOS, extraer: extraer, despertar: despertar, enAnillo: enAnillo, enEdificio: enEdificio, pintar: pintar,

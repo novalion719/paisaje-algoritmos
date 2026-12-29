@@ -199,7 +199,7 @@
   }
   function guardarPlantas() { H().plantas = plantas.map(function (p) { return { x: Math.round(p.x), y: Math.round(p.y), tipo: p.tipo, t: Math.round(p.t) }; }); Almacen.guardar(); }
   /* Qué tan fácil nace una semilla: con la Tierra bien cuidada (50 o más) casi todas; a media, muchas; descuidada, pocas menos. */
-  function pNacer() { var t = window.Salud ? Salud.tierra() : 50; return window.__pNacer !== undefined ? window.__pNacer : (t >= 50 ? 0.95 : (t >= 25 ? 0.8 : 0.35)); }
+  function pNacer() { var t = window.Salud ? Salud.tierra() : 50; return window.__pNacer !== undefined ? window.__pNacer : Math.min(0.97, (t >= 50 ? 0.95 : (t >= 25 ? 0.8 : 0.35)) + (window.Luces && Luces.hay('agua') ? 0.25 : 0)); }
   function brotar(f) {
     if (Math.random() > pNacer()) { fx.humo(f.x, f.y, 0, -8, 6, 1); fx.particula(f.x, f.y, 0, -14, '#b08a5a', 0.8, 2); return; }   // no nació: la tierra está cansada
     var p = { x: Math.max(16, Math.min(1326, f.x)), y: f.y, tipo: f.tipo, t: 0, e: '' }; plantas.push(p); pintaPlanta(p); p.el.classList.add('nace');
@@ -212,13 +212,15 @@
   function crecer(dt) {
     var cambio = false;
     plantas = plantas.filter(function (p) {
-      p.t += dt * (p.t < T_MADURA ? (H().combos && H().combos.festival ? 2 : 1) * (window.Cristal ? Cristal.factor('planta') * Cristal.impulso() : 1) : 1); if (p.t > T_QUITA) { if (p.el) p.el.remove(); cambio = true; return false; }
+      p.t += dt * (p.t < T_MADURA ? (H().combos && H().combos.festival ? 2 : 1) * (window.Cristal ? Cristal.factor('planta') * Cristal.impulso() : 1) : (window.Luces && Luces.hay('agua') ? 0.55 : 1)); if (p.t > T_QUITA) { if (p.el) p.el.remove(); cambio = true; return false; }
       var antes = p.e; pintaPlanta(p); if (antes !== p.e) cambio = true; return true;
     });
     s.tGuarda = (s.tGuarda || 0) + dt; if (cambio || s.tGuarda > 8) { s.tGuarda = 0; guardarPlantas(); if (window.Salud) Salud.actualizar(); }
     if (!s.caja && !esperaCaja && vivas() < CAP - 3) programarCaja(2500);
   }
-  function programarCaja(ms) { if (s.caja || esperaCaja) return; esperaCaja = setTimeout(function () { esperaCaja = null; if (!s.caja && vivas() < CAP - 2) nuevaCaja(false); }, ms); }
+  // la primera caja llega cuando ya se conoce Ingeniería (o si la ciudad la necesita): así no aparece todo a la vez
+  function aTiempo() { var a = Almacen.estado.actividades, h = H(); return a.robot.estrellas > 0 || Almacen.hechas() >= 2 || (h.apoc && h.apoc.fase) || Almacen.estado.retos.siembra || window.__sinMina; }
+  function programarCaja(ms) { if (s.caja || esperaCaja || !aTiempo()) return; esperaCaja = setTimeout(function () { esperaCaja = null; if (!s.caja && vivas() < CAP - 2) nuevaCaja(false); }, ms); }
   function vaciaCaja() {
     var c = s.caja; c.vacia = true; suelta();
     if (c.plantadas >= 3 && window.Apoc) Apoc.ayudar('siembra');

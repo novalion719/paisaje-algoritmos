@@ -120,6 +120,7 @@
         ['blanco', 'ancestral', 'hojas', 'patrimonio', 'fragmento'].forEach(function (k) { if (h[k] && typeof h[k] === 'object' || typeof h[k] === 'string') hb[k] = h[k]; }); if (h.retos2 && typeof h.retos2 === 'object') hb.retos2 = h.retos2; hb.lore = h.lore | 0;
         ['grietas', 'escudo', 'tMapa', 'descuido'].forEach(function (k) { if (typeof h[k] === 'number') hb[k] = h[k]; }); hb.pagina = !!h.pagina; hb.semilla = !!h.semilla;
         if (h.nunca && Array.isArray(h.nunca.dan)) hb.nunca = h.nunca;
+        hb.sellada = !!h.sellada; if (h.luces && typeof h.luces === 'object') hb.luces = { m: Object.assign({}, h.luces.m), s: Object.assign({}, h.luces.s), notas: h.luces.notas | 0, faroles: h.luces.faroles | 0 };
         if (h.mapaBomba && typeof h.mapaBomba.v === 'number' && typeof h.mapaBomba.t === 'string') hb.mapaBomba = { t: h.mapaBomba.t, v: Math.max(0, Math.min(1, h.mapaBomba.v)) };
         if (h.energia && typeof h.energia === 'object') { hb.energia = {}; Object.keys(h.energia).forEach(function (k) { if (IDS_TODAS.indexOf(k) >= 0 && typeof h.energia[k] === 'number') hb.energia[k] = Math.max(0, Math.min(100, h.energia[k])); }); }
         ['cieloVal', 'observatorio', 'fallos', 'mejoras'].forEach(function (k) { if (typeof h[k] === 'number') hb[k] = h[k]; });

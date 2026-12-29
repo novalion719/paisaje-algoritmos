@@ -176,9 +176,9 @@
   function seQuedoSinCristal() {
     var h = H(); if (viva()) { h.torreRota = false; h.corrupcion = null; Almacen.guardar(); enFinal = false; estado(); return; } Almacen.finalVisto('fe'); if (window.Apoc) Apoc.finales(); h.torreRota = true; h.corrupcion = null; Almacen.guardar(); var enc = window.Energia ? Energia.sinTorre() : 0;
     var ultimo = H().cristal === 'blanco'; if (window.Mina && !Mina.libre()) Mina.apagarTorre(); if (window.Cristal) Cristal.romper(); enFinal = false; marchito = 0.6; if (window.Meteoros) Meteoros.sanar(45000);
-    fx.aviso({ icono: '💔', titulo: 'La torre perdió su energía', texto: 'El cristal se rompió y sus esquirlas dañaron la ciudad. ' + (enc ? 'Pero ' + enc + (enc === 1 ? ' edificio sigue encendido' : ' edificios siguen encendidos') + ': los que tienen cristal o estrellas.' : 'Juega en los edificios y mira qué los enciende.') });
-    if (window.Retos2) Retos2.sinCristal(ultimo);
+    function sigue() { fx.aviso({ icono: '💔', titulo: 'Se apagó la luz del cristal', texto: window.Luces ? Luces.textoCaida() : 'El cristal se rompió y sus esquirlas dañaron la ciudad.' }); if (window.Retos2) Retos2.sinCristal(ultimo); }
     if (window.Ciudad) Ciudad.actualizar(); if (window.Carros) Carros.actualizar(); estado();
+    if (window.Luces) Luces.revelar(sigue); else sigue();
   }
   /* ---------- alertas (monedas) ---------- */
   function puntoMoneda() {

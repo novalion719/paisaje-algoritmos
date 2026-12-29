@@ -31,7 +31,7 @@
   // El juego secreto se abre desde el núcleo; no es una actividad ni puntúa
   var SECRETO = { id: 'invasores', titulo: 'Invasores de cristal', icono: '👾', tipo: 'voluntaria', bloom: '', inteligencia: 'Juego secreto' };
   var CORTOS = { piano: 'Artes', receta: 'Cultura', robot: 'Ingeniería', arbol: 'Biología', robots: 'Ética', libro: 'Lenguaje' };
-  function porId(id) { return id === SECRETO.id ? SECRETO : ACTIVIDADES.filter(function (a) { return a.id === id; })[0]; }
+  function porId(id) { return id === SECRETO.id ? SECRETO : (window.Luces && Luces.info(id)) || ACTIVIDADES.filter(function (a) { return a.id === id; })[0]; }
   function cfg() { return Almacen.estado.config; }
 
   var pantallaActual = 'inicio';
@@ -373,6 +373,7 @@
     Flujo.preparar();
     Ciudad.iniciar({ abrir: abrirActividad, melo: meloAlgo });
     Retos.iniciar({ melo: meloAlgo });
+    Luces.iniciar({ abrir: abrirActividad });
     Cosecha.iniciar();
     Meteoros.iniciar();
     Obreros.iniciar(); Carros.iniciar({ melo: meloAlgo }); Etica.iniciar(); Bomba.iniciar(); Apoc.preparar(); Mina.iniciar(); Observatorio.iniciar(); Salud.iniciar(); Energia.iniciar(); Seres.iniciar(); Editor.iniciar(); Eventos.iniciar();

@@ -151,6 +151,7 @@
         SON[id](salida, ahora + 0.02, !!largo);
       } catch (e) { /* sin audio: la ciudad sigue funcionando */ }
     },
+    nota: function (f) { var c = window.Almacen && Almacen.estado.config; if (!c || !c.sonido || !contexto()) return; try { tono(maestro, ac.currentTime + 0.01, f * 2, 1.1, 'triangle', 0.22); tono(maestro, ac.currentTime + 0.01, f * 4, 0.6, 'sine', 0.06); } catch (e) { /* sin audio */ } },
     parar: function () { if (ac && actual) actual.gain.setTargetAtTime(0, ac.currentTime, 0.05); }
   };
 })();
