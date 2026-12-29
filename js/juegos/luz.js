@@ -1,19 +1,48 @@
-/* Actividad 4: Luz para el huerto (Analizar × Naturalista, optativa).
-   Se guía la luz de la luna con cristales. Cada planta pide su luz: más adelante hay que reconocerla por la hoja.
-   Tras cada intento se ve qué luz recibió cada una. Cada fallo evapora rocío; sin rocío, el viento mueve cristales. */
+/* Actividad 4: Luz para el huerto (Analizar × Naturalista, optativa). 15 niveles.
+   Se guía la luz de la luna con cristales. Cada planta pide su luz: desde el nivel 10 hay que reconocerla por la hoja.
+   Tras cada intento se ve qué luz recibió cada una. Cada fallo evapora rocío; sin rocío, el viento mueve cristales.
+   Siempre tiene solución: el huerto se construye siguiendo la luz y solo después se desordena o se guardan espejos en la caja. */
 (function () {
 'use strict';
-const Z = window.Piezas, { $, $$, az, el, bar, espe, son, piedra, cristal, mal, estr, compara, di, fin } = Z;
+const Z = window.Piezas, { $, $$, az, el, bar, espe, son, piedra, cristal, mal, di, fin } = Z;
+
+/* ================= TEXTOS (se pueden cambiar sin tocar la mecánica) ================= */
+const TEXTOS = {
+  inicio: {
+    1: 'Toca el espejo que brilla: la luz debe llegar a la planta.',
+    2: 'Gira los espejos para llevar la luz de la luna hasta cada planta.',
+    3: 'La luna está apagada. Imagina el camino, gira los espejos y enciéndela.',
+    5: 'Los hongos quieren sombra: que ningún rayo los toque.',
+    6: 'Ahora los espejos los pones tú: toca una casilla vacía. Otro toque lo gira y otro lo quita.',
+    8: 'El cristal morado divide la luz: una parte sigue y otra se desvía.',
+    10: 'Las plantas están cerradas. Reconócelas por la hoja y dales su color.',
+    12: 'El prisma separa la luz blanca: rojo, azul y dorado.',
+    14: 'SI el ojo recibe luz, ENTONCES la puerta de piedra se abre.'
+  },
+  siempre: 'Primero imagina el camino. Luego enciende la luna.',
+  // lo que se lee al superar cada grupo de tres niveles
+  lema: [
+    'Así sembraban los fundadores: sin sol, llevando la luna de cristal en cristal hasta cada raíz.',
+    'Quien imagina el camino antes de encender la luz, gasta menos rocío y pisa menos brotes.',
+    'No todo quiere luz. Cuidar un huerto es saber también a quién dejar en la sombra.',
+    'Cada hoja cuenta lo que la planta necesita. Solo hay que aprender a leerla.',
+    'Una sola luz alcanza para muchos, si alguien aprende a repartirla.'
+  ],
+  gana: 'El huerto entero está despierto.', aLaPrimera: '¡Acertaste el camino de la luz a la primera!',
+  avanza: 'La luz avanza…', caja: 'No quedan espejos en la caja. Quita uno: tócalo hasta que desaparezca.',
+  hongo: 'Las plantas despertaron, pero un hongo recibe luz y se marchita. Busca otro camino.',
+  ninguna: 'Ninguna planta despertó. Mira por dónde se fue la luz.', senal: 'Mira la señal de las otras: qué luz recibieron, o si no les llegó.'
+};
 
 const LISTA=['suelo','hongoa','hongob','piedra0','piedra1','piedra2',...[0,1,2,3].flatMap(i=>['planta'+i+'a','planta'+i+'b'])],IM={},trae=()=>LISTA.forEach(k=>{if(!IM[k]){IM[k]=new Image();IM[k].src='assets/puzles/'+k+'.webp'}});
 
-/* ================= LUZ PARA EL HUERTO =================
-   Luz dibujada en canvas: oscuridad real que los rayos iluminan. Piezas: espejo, cristal doble, lente, prisma, puerta con ojo, hongos. */
+/* ================= EL HUERTO (sin pantalla: se puede probar solo) =================
+   Piezas: e espejo · p cristal doble · l lente de color · d prisma · g puerta · s ojo · f planta · h hongo · r piedra */
 // [ancho, alto, espejos, dobles, lentes, prismas, puertas, espejos de sobra, piedras, hongos, ¿se planea?, espejos en la caja]
-const LU=[0,[5,3,1,0,0,0,0,0,0,0,0,0],[5,3,2,0,0,0,0,0,0,0,0,0],[6,4,2,0,0,0,0,0,1,0,1,0],[6,4,3,0,0,0,0,0,2,1,1,0],[5,3,1,0,0,0,0,0,1,0,1,1],[6,4,2,0,0,0,0,0,2,1,1,2],[7,4,3,1,0,0,0,0,2,1,1,2],[7,4,3,0,1,0,0,0,2,1,1,3],[8,5,4,1,1,0,0,0,3,1,1,3],[8,5,3,0,0,1,0,0,3,1,1,3],[9,5,4,1,0,0,1,0,4,2,1,4],[10,6,5,1,0,1,1,0,5,2,1,4]];
+const LU=[0,[5,3,1,0,0,0,0,0,0,0,0,0],[5,3,2,0,0,0,0,0,0,0,0,0],[5,3,2,0,0,0,0,0,1,0,1,0],[6,4,3,0,0,0,0,0,2,0,1,0],[6,4,3,0,0,0,0,0,2,1,1,0],[5,3,1,0,0,0,0,0,1,0,1,1],[6,4,2,0,0,0,0,0,2,1,1,2],[6,4,2,1,0,0,0,0,2,1,1,1],[7,4,3,1,0,0,0,0,2,1,1,2],[7,4,2,1,1,0,0,0,2,1,1,1],[7,4,3,1,1,0,0,0,2,1,1,2],[8,5,2,0,0,1,0,0,3,1,1,2],[8,5,3,0,0,1,0,0,3,1,1,3],[8,5,3,1,0,0,1,0,3,1,1,3],[9,5,4,0,0,1,1,0,4,2,1,4]];
 const COL=['#eaf4ff','#ff5f7f','#58b8ff','#ffc23c'],RGB=['214,232,255','255,80,110','70,160,255','255,180,50'],FLO=[['Flor de luna','blanca'],['Amapola','roja'],['Lirio','azul'],['Girasol','dorada']],DX=[1,0,-1,0],DY=[0,1,0,-1],REF=[[3,2,1,0],[1,0,3,2]];
 const NHO=['redonda','con dientes','larga y fina','ancha'];
-function luz(n,j){const [A,B,T,PR,LE,DI,GA,DE,RC,SO,plan,CJ]=LU[n],k=(x,y)=>y*A+x;let G,sy;
+function huerto(n){const [A,B,T,PR,LE,DI,GA,DE,RC,SO,plan,CJ]=LU[n],k=(x,y)=>y*A+x;let G,sy;
  const traza=()=>{const ab=new Set();let r;for(let v=0;v<6;v++){const S=[],vi=new Set(),lu={},mh=[],oj=new Set(),Q=[[-1,sy,0,0,0]];while(Q.length){let [x,y,d,c,ini]=Q.pop();const x0=x,y0=y;let lg=ini;for(;;){x+=DX[d];y+=DY[d];lg++;if(x<0||y<0||x>=A||y>=B){S.push([x0,y0,x-DX[d]*.5,y-DY[d]*.5,c,ini]);break}const q=G[k(x,y)];if(!q||q.t==='g'&&ab.has(q.id))continue;S.push([x0,y0,x,y,c,ini]);const m=[x,y,d,c].join();if(vi.has(m))break;vi.add(m);if(q.t==='e')Q.push([x,y,REF[q.o][d],c,lg]);else if(q.t==='p')Q.push([x,y,REF[q.o][d],c,lg],[x,y,d,c,lg]);else if(q.t==='l')Q.push([x,y,d,q.c,lg]);else if(q.t==='d')c?Q.push([x,y,d,c,lg]):Q.push([x,y,(d+3)%4,1,lg],[x,y,d,2,lg],[x,y,(d+1)%4,3,lg]);else if(q.t==='s')oj.add(q.id);else if(q.t==='h')mh.push(k(x,y));else if(q.t==='f')(lu[k(x,y)]=lu[k(x,y)]||[]).push(c);break}}
    const F=Object.keys(G).filter(i=>G[i].t==='f'),bi=F.filter(i=>(lu[i]||[]).includes(G[i].c));r={S,lu,mh,ab:new Set(ab),oj,b:bi.length,f:F.length,ok:bi.length===F.length&&!mh.length};const t=ab.size;oj.forEach(i=>ab.add(i));if(ab.size===t)break}return r};
  const crea=()=>{G={};const tr=new Set();sy=n===1?1:az(B);let hs=[{x:-1,y:sy,d:0,c:0,u:[]}];const libre=h=>{const L=[];let x=h.x+DX[h.d],y=h.y+DY[h.d];while(x>=0&&y>=0&&x<A&&y<B&&!G[k(x,y)]){L.push([x,y]);x+=DX[h.d];y+=DY[h.d]}return L},dentro=(x,y,d)=>{const X=x+DX[d],Y=y+DY[d];return X>=0&&Y>=0&&X<A&&Y<B&&!G[k(X,Y)]};
@@ -25,11 +54,16 @@ function luz(n,j){const [A,B,T,PR,LE,DI,GA,DE,RC,SO,plan,CJ]=LU[n],k=(x,y)=>y*A+
   const ojo=new Map();for(let g=0;g<GA;g++){const c=bar(hs).find(h=>!ojo.has(h)&&h.u.every(u=>u<g));if(!c)return false;ojo.set(c,g)}if(GA&&!hs.some(h=>h.u.length&&!ojo.has(h)))return false;
   for(const h of hs){const L=libre(h),C=L.map((p,i)=>i).filter(i=>!tr.has(k(...L[i])));if(!C.length)return false;const i=el(C);for(let q=0;q<=i;q++)tr.add(k(...L[q]));G[k(...L[i])]=ojo.has(h)?{t:'s',id:ojo.get(h)}:{t:'f',c:h.c}}
   const li=bar(Array.from({length:A*B},(_,i)=>i).filter(i=>!G[i]&&!tr.has(i)));for(let q=0;q<DE&&li.length>2;q++)G[li.pop()]={t:'e',o:az(2),de:1};for(let q=0;q<SO&&li.length;q++)G[li.pop()]={t:'h'};for(let q=0;q<RC&&li.length;q++)G[li.pop()]={t:'r',v:Math.random()};return traza().ok};
- while(!crea());const falta={};if(CJ)bar(Object.keys(G).filter(i=>G[i].t==='e'&&!G[i].de)).slice(0,CJ).forEach(i=>{falta[i]=G[i].o;delete G[i]});const NC=Object.keys(falta).length,VA=CJ?Array.from({length:A*B},(_,i)=>i).filter(i=>!G[i]):[],E=Object.keys(G).filter(i=>'ep'.includes(G[i].t)),re=E.filter(i=>!G[i].de),sol={};E.forEach(i=>sol[i]=G[i].o);const mt=!re.length?0:n===1?1:Math.max(1,Math.ceil(re.length*.6));let z0=0;if(mt)do{E.forEach(i=>G[i].o=sol[i]);bar(re).slice(0,mt).forEach(i=>G[i].o=1-sol[i])}while(traza().ok&&z0++<200);
- const HOJA=LE+DI>0;let roc=4,seq=0;const op=plan?1:mt,cc=80,mx=92,W=A*cc+mx,H=B*cc+8;const NADA={S:[],lu:{},mh:[],ab:new Set(),oj:new Set(),b:0,f:traza().f,ok:false};let gi=0,ya=false,pis=0,t=plan?NADA:traza(),ant=t.b,fr=plan?0:1e9,cor=false;const mios=()=>VA.filter(i=>G[i]);const cs=[...new Set(Object.values(G).filter(q=>q.t==='f').map(q=>q.c))].sort(),ay=[...cs.map(c=>HOJA?`<li><img class="hojs" alt="" src="assets/puzles/planta${c}a.webp">Hoja <b>${NHO[c]}</b> ➜ luz <b style="color:${COL[c]}">${FLO[c][1]}</b></li>`:`<li><i style="background:${COL[c]}"></i><b>${FLO[c][0]}</b>: SI recibe luz ${FLO[c][1]}, despierta</li>`),SO?'<li><i style="background:#8a5bd0"></i><b>Hongo</b>: SI recibe luz, se marchita</li>':'',GA?'<li><i style="background:#ff9a3c"></i><b>Ojo</b>: SI recibe luz, abre la puerta</li>':'',DI?'<li><i style="background:linear-gradient(90deg,#ff5f7f,#58b8ff,#ffc23c)"></i><b>Prisma</b>: separa la luz blanca en tres colores</li>':'',PR?'<li><i style="background:#b58cff"></i><b>Cristal morado</b>: divide la luz en dos</li>':''].join('');
+ // se desordena o se guardan espejos en la caja; si aun así quedara resuelto, se hace otro huerto
+ for(;;){while(!crea());const falta={};bar(Object.keys(G).filter(i=>G[i].t==='e'&&!G[i].de)).slice(0,CJ).forEach(i=>{falta[i]=G[i].o;delete G[i]});
+  const E=Object.keys(G).filter(i=>'ep'.includes(G[i].t)),re=E.filter(i=>!G[i].de),sol={},mt=!re.length?0:n===1?1:Math.max(1,Math.ceil(re.length*.6));E.forEach(i=>sol[i]=G[i].o);bar(re).slice(0,mt).forEach(i=>G[i].o=1-sol[i]);
+  if(!traza().ok)return {G,sy,traza,falta,E,sol,mt,VA:CJ?Array.from({length:A*B},(_,i)=>i).filter(i=>!G[i]):[]}}}
+
+function luz(n,j){const [A,B,T,PR,LE,DI,GA,DE,RC,SO,plan,CJ]=LU[n],{G,sy,traza,falta,E,sol,mt,VA}=huerto(n),NC=Object.keys(falta).length;
+ const HOJA=LE+DI>0;let roc=4;const op=mt,cc=80,mx=92,W=A*cc+mx,H=B*cc+8;const NADA={S:[],lu:{},mh:[],ab:new Set(),oj:new Set(),b:0,f:traza().f,ok:false};let gi=0,ya=false,guia=n===1,t=plan?NADA:traza(),ant=t.b,fr=plan?0:1e9,cor=false;const mios=()=>VA.filter(i=>G[i]);const cs=[...new Set(Object.values(G).filter(q=>q.t==='f').map(q=>q.c))].sort(),ay=[...cs.map(c=>HOJA?`<li><img class="hojs" alt="" src="assets/puzles/planta${c}a.webp">Hoja <b>${NHO[c]}</b> ➜ luz <b style="color:${COL[c]}">${FLO[c][1]}</b></li>`:`<li><i style="background:${COL[c]}"></i><b>${FLO[c][0]}</b>: SI recibe luz ${FLO[c][1]}, despierta</li>`),SO?'<li><i style="background:#8a5bd0"></i><b>Hongo</b>: SI recibe luz, se marchita</li>':'',GA?'<li><i style="background:#ff9a3c"></i><b>Ojo</b>: SI recibe luz, abre la puerta</li>':'',DI?'<li><i style="background:linear-gradient(90deg,#ff5f7f,#58b8ff,#ffc23c)"></i><b>Prisma</b>: separa la luz blanca en tres colores</li>':'',PR?'<li><i style="background:#b58cff"></i><b>Cristal morado</b>: divide la luz en dos</li>':''].join('');
  j.innerHTML=`<div class="mesa"><div class="campo" id="cam"><canvas id="lz"></canvas>${E.map(i=>`<button class="esp" data-i="${i}" aria-label="Girar ${G[i].t==='p'?'cristal doble':'espejo'}" style="left:${(mx+i%A*cc+5)/W*100}%;top:${((i/A|0)*cc+9)/H*100}%;width:${70/W*100}%;height:${70/H*100}%"></button>`).join('')}${VA.map(i=>`<button class="esp vac" data-v="${i}" aria-label="Casilla vacía: poner un espejo" style="left:${(mx+i%A*cc+3)/W*100}%;top:${((i/A|0)*cc+7)/H*100}%;width:${74/W*100}%;height:${74/H*100}%"></button>`).join('')}</div></div>
  <div class="lado"><h3>Plantas despiertas</h3><div class="num" id="fd"></div>${plan?`${CJ?'<p class="ama">Espejos por poner: <b id="cj"></b></p>':''}<button id="lun" class="oro">🌙 Encender la luna</button><p class="ama">Intentos: <b id="ps">0</b> · Rocío: <span id="roc"></span></p>`:`<p class="ama">Giros: <b id="ps">0</b> · Robot amarillo: <b>${op}</b></p>`}<ul class="reglasL">${ay}</ul><button id="pi">💡 Pista</button></div>`;
- const yo=Z.vida,cv=$('#lz'),x=cv.getContext('2d'),fo=document.createElement('canvas'),lc=document.createElement('canvas'),fx2=fo.getContext('2d'),l=lc.getContext('2d');let es=1;
+ const yo=Z.vida,cv=$('#lz'),x=cv.getContext('2d'),fo=document.createElement('canvas'),lc=document.createElement('canvas'),fx2=fo.getContext('2d'),l=lc.getContext('2d');let es=1;const quieto=!Z.ctx.config.animaciones;
  // fondo fijo: tierra del huerto con surcos y piedras
  const suelo=()=>{fo.width=cv.width;fo.height=cv.height;const c=fx2;c.setTransform(es,0,0,es,0,0);c.fillStyle='#0b0f1a';c.fillRect(0,0,W,H);c.translate(mx,4);const S=IM.suelo;if(S.complete&&S.naturalWidth)c.drawImage(S,0,0,S.naturalWidth,Math.min(S.naturalHeight,S.naturalWidth*B/A),0,0,A*cc,B*cc);else{c.fillStyle='#4a3b2b';c.fillRect(0,0,A*cc,B*cc)}c.strokeStyle='#1a120a66';c.lineWidth=2;for(let i=0;i<=A;i++){c.beginPath();c.moveTo(i*cc,0);c.lineTo(i*cc,B*cc);c.stroke()}for(let i=0;i<=B;i++){c.beginPath();c.moveTo(0,i*cc);c.lineTo(A*cc,i*cc);c.stroke()}
   Object.keys(G).filter(i=>G[i].t==='r').forEach(i=>{const I=IM['piedra'+(G[i].v*3|0)];if(I.complete&&I.naturalWidth)c.drawImage(I,i%A*cc-6,(i/A|0)*cc-12,92,92)})};
@@ -54,20 +88,35 @@ function luz(n,j){const [A,B,T,PR,LE,DI,GA,DE,RC,SO,plan,CJ]=LU[n],k=(x,y)=>y*A+
   // luna y espejos por encima de la sombra: siempre se ven
   x.save();x.translate(-46,sy*cc+cc/2);x.shadowColor='#dfeaff';x.shadowBlur=30*es;x.fillStyle='#f4f8ff';x.beginPath();x.arc(0,0,27,0,7);x.fill();x.shadowBlur=0;x.fillStyle='#c9d6ea';for(const [a,b,r] of [[-8,-7,6],[9,4,5],[-3,11,4]]){x.beginPath();x.arc(a,b,r,0,7);x.fill()}x.restore();
   [...E,...mios()].forEach(i=>{if(ang[i]===undefined)ang[i]=G[i].o?45:-45;const q=G[i],X=i%A*cc+cc/2,Y=(i/A|0)*cc+cc/2,me=q.o?45:-45;ang[i]+=(me-ang[i])*.25;const luzE=t.S.some(s=>s[2]===i%A&&s[3]===(i/A|0)&&fr>s[5]+1);x.save();x.translate(X,Y);x.strokeStyle=q.mio?'#7fe0ff':'#8a6a34';x.fillStyle='#141b30cc';x.lineWidth=3;x.beginPath();x.arc(0,0,32,0,7);x.fill();x.stroke();x.rotate(ang[i]*Math.PI/180);if(luzE){x.shadowColor='#bfe6ff';x.shadowBlur=16*es}const g=x.createLinearGradient(0,-10,0,10);if(q.t==='p'){g.addColorStop(0,'#d9c2ff');g.addColorStop(.5,'#8a5bf0');g.addColorStop(1,'#4b2a9a')}else{g.addColorStop(0,'#f4fdff');g.addColorStop(.45,'#8fcdf5');g.addColorStop(1,'#2468a8')}x.fillStyle=g;x.beginPath();x.moveTo(-31,0);x.lineTo(-22,-8);x.lineTo(22,-8);x.lineTo(31,0);x.lineTo(22,8);x.lineTo(-22,8);x.closePath();x.fill();x.shadowBlur=0;x.strokeStyle='#fff';x.lineWidth=1.6;if(q.t==='p')x.setLineDash([5,4]);x.stroke();x.setLineDash([]);x.strokeStyle='#ffffffb0';x.lineWidth=2;x.beginPath();x.moveTo(-18,-3);x.lineTo(14,-3);x.stroke();x.restore()})};
- let uz=0;(function f(z){if(yo!==Z.vida||!j.isConnected)return;if(cor)fr+=Math.min(.06,(z-uz)/1000)*15;uz=z;dib(z);requestAnimationFrame(f)})(performance.now());
- const cuenta=()=>{$('#fd').textContent=(cor?0:t.b)+' de '+t.f;$('#ps').textContent=gi;if(CJ)$('#cj').textContent=(NC-mios().length)+' de '+NC;if(plan)$('#roc').textContent='💧'.repeat(roc)+'·'.repeat(4-roc)},quita=()=>$$('.guia',j).forEach(z=>z.classList.remove('guia')),pista=()=>{quita();const g=q=>{const e=$(q,j);if(e)e.classList.add('guia')},so=mios().find(i=>falta[i]===undefined);if(so!==undefined){g(`[data-v="${so}"]`);return}const i=E.find(q=>!G[q].de&&G[q].o!==sol[q]);if(i!==undefined){g(`.esp[data-i="${i}"]`);return}const v=Object.keys(falta).find(q=>!G[q]||G[q].o!==falta[q]);if(v!==undefined){g(`[data-v="${v}"]`);return}if(plan)g('#lun')};cuenta();
+ let uz=0;(function f(z){if(yo!==Z.vida||!j.isConnected)return;if(cor)fr+=Math.min(.06,(z-uz)/1000)*15;uz=z;dib(quieto?0:z);requestAnimationFrame(f)})(performance.now());
+ const cuenta=()=>{$('#fd').textContent=(cor?0:t.b)+' de '+t.f;$('#ps').textContent=gi;if(CJ)$('#cj').textContent=(NC-mios().length)+' de '+NC;if(plan)$('#roc').textContent='💧'.repeat(roc)+'·'.repeat(4-roc)},quita=()=>$$('.guia',j).forEach(z=>z.classList.remove('guia'));
+ // qué falta para llegar a la solución conocida: quitar un espejo mal puesto, girar uno, poner otro o encender
+ const paso=()=>{const so=mios().find(i=>falta[i]===undefined);if(so!==undefined)return `[data-v="${so}"]`;const i=E.find(q=>!G[q].de&&G[q].o!==sol[q]);if(i!==undefined)return `.esp[data-i="${i}"]`;const v=Object.keys(falta).find(q=>!G[q]||G[q].o!==falta[q]);if(v!==undefined)return `[data-v="${v}"]`;return plan?'#lun':null},
+  señala=()=>{quita();const q=paso(),e=q&&$(q,j);if(e)e.classList.add('guia');return e},
+  // una pista enseña un espejo hasta dejarlo bien; en el nivel 1 guía siempre
+  sigue=b=>{if(!guia)return;if(n===1||paso()===guia){señala();return}guia=false;quita()};
+ const nombra=(b,i)=>{const q=G[i],l='fila '+((i/A|0)+1)+', columna '+(i%A+1);b.setAttribute('aria-label',(q?(q.t==='p'?'Cristal doble':'Espejo')+' inclinado hacia la '+(q.o?'derecha':'izquierda'):'Casilla vacía: poner un espejo')+', '+l)};$$('.esp',j).forEach(b=>nombra(b,+(b.dataset.i||b.dataset.v)));cuenta();
  // al planear, cualquier cambio apaga la luna: hay que imaginar el camino
- const apaga=()=>{if(plan){t=NADA;fr=0;cor=false}},gana=()=>{ya=true;di('El huerto entero está despierto.','si');[0,1,2].forEach(q=>setTimeout(()=>cristal(600+q*150),q*200));const y='Así sembraban los fundadores: sin sol, llevando la luna de cristal en cristal hasta cada raíz.';plan?fin(pis===0&&gi===1?3:pis<4&&gi<=3&&!seq?2:1,y,`<p>${gi===1?'¡Acertaste el camino de la luz a la primera!':'Lo lograste en '+gi+' intentos.'}</p>`):fin(pis===0&&gi<=op*2+2?3:pis<=2&&gi<=op*4+4?2:1,y,compara(gi,[['Robot amarillo',op]]))},informa=()=>{if(t.b===t.f&&t.mh.length)di('Las plantas despertaron, pero un hongo recibe luz y se marchita. Busca otro camino.','no');else if(plan)di(t.b?t.b+(t.b===1?' planta despertó':' plantas despertaron')+'. Mira la señal de las otras: qué luz recibieron, o si no les llegó.':'Ninguna planta despertó. Mira por dónde se fue la luz.','no');else if(t.b>ant)di('Una planta despertó.','si');else di('')};
- const enciende=async()=>{if(ya||cor)return;quita();gi++;t=traza();fr=0;cor=true;cuenta();son(500,.4,'sine',.07);di('La luz avanza…');const la=Math.max(...t.S.map(s=>s[5]+Math.abs(s[2]-s[0])+Math.abs(s[3]-s[1])));await espe(la/15*1000+120);if(yo!==Z.vida)return;cor=false;fr=1e9;cuenta();if(t.ok){gana();return}roc--;son(300,.25,'triangle',.07);cuenta();if(roc>0){informa();return}
-  // sin rocío: sopla el viento seco y mueve el huerto
-  roc=3;seq++;const mv=[];mios().slice(-1).forEach(i=>{delete G[i];delete ang[i];mv.push(i)});bar(E.filter(i=>G[i].t==='e')).slice(0,mv.length?1:2).forEach(i=>{G[i].o=1-G[i].o;mv.push(i)});t=NADA;fr=0;cuenta();mal();$('.mesa',j).animate([{transform:'translateX(0)'},{transform:'translateX(9px)'},{transform:'translateX(-6px)'},{transform:'translateX(0)'}],{duration:240,iterations:3});son(140,1.1,'sawtooth',.07);di('Se secó el rocío. El viento movió '+(mv.length===1?'un cristal':mv.length+' cristales')+'. La noche trae rocío nuevo.','no')};
- j.addEventListener('click',e=>{const b=e.target.closest('.esp'),ten=$('.guia',j);if(b){if(ya||cor)return;quita();if(b.dataset.v!==undefined){const i=+b.dataset.v;if(!G[i]){if(mios().length>=NC){mal();di('No quedan espejos en la caja. Quita uno: tócalo hasta que desaparezca.','no');return}G[i]={t:'e',o:0,mio:1};ang[i]=-45;piedra()}else if(G[i].o===0){G[i].o=1;cristal(560)}else{delete G[i];delete ang[i];piedra()}apaga();cuenta();di('');if(ten)pista();return}
-  const i=b.dataset.i;G[i].o=1-G[i].o;cristal(520+az(5)*40);if(plan){apaga();cuenta();di('');if(ten)pista();return}gi++;t=traza();cuenta();informa();ant=t.b;if(t.ok)gana();else if(n===1)pista()}else if(e.target.closest('#lun'))enciende();else if(e.target.closest('#pi')&&!ya&&!cor){pis++;pista()}});
- if(n===1)pista();else di(['','','Gira los espejos para llevar la luz de la luna hasta cada planta.','La luna está apagada. Imagina el camino, gira los espejos y enciéndela.','Los hongos quieren sombra: que ningún rayo los toque.','Ahora los espejos los pones tú: toca una casilla vacía. Otro toque lo gira y otro lo quita.','','El cristal morado divide la luz: una parte sigue y otra se desvía.','Las plantas están cerradas. Reconócelas por la hoja y dales su color.','','El prisma separa la luz blanca: rojo, azul y dorado.','SI el ojo recibe luz, ENTONCES la puerta de piedra se abre.'][n]||'Primero imagina el camino. Luego enciende la luna.')}
+ const apaga=()=>{if(plan){t=NADA;fr=0;cor=false}},
+  gana=()=>{ya=true;quita();$('#pi',j).disabled=true;di(TEXTOS.gana,'si');[0,1,2].forEach(q=>setTimeout(()=>cristal(600+q*150),q*200));fin(3,TEXTOS.lema[(n-1)/3|0],plan?`<p>${gi===1?TEXTOS.aLaPrimera:'Lo lograste en '+gi+' intentos.'}</p>`:'')},
+  informa=()=>{if(t.b===t.f&&t.mh.length)di(TEXTOS.hongo,'no');else if(plan)di(t.b?t.b+(t.b===1?' planta despertó':' plantas despertaron')+'. '+TEXTOS.senal:TEXTOS.ninguna,'no');else if(t.b>ant)di('Una planta despertó.','si');else di('')};
+ const enciende=async()=>{if(ya||cor)return;guia=false;quita();gi++;t=traza();fr=0;cor=true;cuenta();son(500,.4,'sine',.07);di(TEXTOS.avanza);const la=Math.max(...t.S.map(s=>s[5]+Math.abs(s[2]-s[0])+Math.abs(s[3]-s[1])));await espe(la/15*1000+120);if(yo!==Z.vida||!j.isConnected)return;cor=false;fr=1e9;cuenta();if(t.ok){gana();return}roc--;son(300,.25,'triangle',.07);cuenta();if(roc>0){informa();return}
+  // sin rocío: sopla el viento seco y mueve el huerto. Nunca lo deja sin salida: todo se puede volver a girar o poner
+  roc=4;const mv=[],ult=mios().slice(-1);ult.forEach(i=>{delete G[i];delete ang[i]});bar(E.filter(i=>G[i].t==='e')).slice(0,ult.length?1:2).forEach(i=>{G[i].o=1-G[i].o;mv.push(i)});$$('.esp',j).forEach(b=>nombra(b,+(b.dataset.i||b.dataset.v)));t=NADA;fr=0;cuenta();mal();if(!quieto)$('.mesa',j).animate([{transform:'translateX(0)'},{transform:'translateX(9px)'},{transform:'translateX(-6px)'},{transform:'translateX(0)'}],{duration:240,iterations:3});son(140,1.1,'sawtooth',.07);di('Se secó el rocío. '+(ult.length?'El viento devolvió un espejo a la caja'+(mv.length?' y giró otro':'')+'. ':mv.length?'El viento giró '+(mv.length===1?'un espejo':mv.length+' espejos')+'. ':'')+'La noche trae rocío nuevo.','no')};
+ j.addEventListener('click',e=>{const b=e.target.closest('.esp');if(b){if(ya||cor)return;const i=+(b.dataset.i||b.dataset.v);
+   if(b.dataset.v!==undefined){if(!G[i]){if(mios().length>=NC){mal();di(TEXTOS.caja,'no');return}G[i]={t:'e',o:0,mio:1};ang[i]=-45;piedra()}else if(G[i].o===0){G[i].o=1;cristal(560)}else{delete G[i];delete ang[i];piedra()}}
+   else{G[i].o=1-G[i].o;cristal(520+az(5)*40)}
+   nombra(b,i);if(plan){apaga();cuenta();di('');sigue();return}gi++;t=traza();cuenta();informa();ant=t.b;if(t.ok)gana();else sigue()}
+  else if(e.target.closest('#lun'))enciende();else if(e.target.closest('#pi')&&!ya&&!cor){if(guia&&$('.guia',j))return;if(!Z.pista())return;guia=paso();señala()}});
+ // teclado: las flechas pasan de una pieza a la más cercana; Enter o espacio la tocan
+ Z.M.alTecla(e=>{const d={ArrowRight:[1,0],ArrowLeft:[-1,0],ArrowDown:[0,1],ArrowUp:[0,-1]}[e.key];if(!d||ya||$('.vent'))return;e.preventDefault();const T0=$$('.esp',j),a=document.activeElement,P0=b=>{const i=+(b.dataset.i||b.dataset.v);return [i%A,i/A|0]};if(!a||!T0.includes(a)){if(T0[0])T0[0].focus();return}const [x0,y0]=P0(a);let m=1e9,r=null;T0.forEach(b=>{const [X,Y]=P0(b),f=(X-x0)*d[0]+(Y-y0)*d[1],l=Math.abs((X-x0)*d[1])+Math.abs((Y-y0)*d[0]);if(f>0&&f+l*2.1<m){m=f+l*2.1;r=b}});if(r)r.focus()});
+ // para las pruebas: qué se toca ahora según la solución conocida
+ window.__luz=()=>ya||cor?null:paso();
+ if(n===1)señala();di(TEXTOS.inicio[n]||TEXTOS.siempre)}
 
 
-window.JUEGOS.arbol={pantallaCompleta:true,iniciar:(cont,ctx)=>{trae();return Z.montar(cont,ctx,{id:'luz',clase:'z-luz',titulo:'Luz para el huerto',meta:'Lleva la luz de la luna a cada planta que la necesita.',consejo:'Imagina el camino de la luz antes de encender la luna. Si una planta no despertó, mira qué luz recibió.',logro:'El huerto despertó. Supiste qué necesitaba cada planta.',jugar:luz,
+window.JUEGOS.arbol={pantallaCompleta:true,huerto,niveles:LU,textos:TEXTOS,iniciar:(cont,ctx)=>{trae();return Z.montar(cont,ctx,{id:'luz',clase:'z-luz',titulo:'Luz para el huerto',meta:'Lleva la luz de la luna a cada planta que la necesita.',consejo:'Imagina el camino de la luz antes de encender la luna. Si una planta no despertó, mira qué luz recibió.',logro:'El huerto despertó. Supiste qué necesitaba cada planta.',jugar:luz,
 
  historia:[['ini_ceniza','Aquí el sol no sale. Sin luz, nada crecía.'],['espejo','Los fundadores pulieron cristales para guiar la luz de la luna.'],['luna','Así cultivaron de noche. Haz que el huerto despierte.']],
- ayuda:[['espejo','Toca un cristal para girarlo. Más adelante los pondrás tú.'],['luna','Desde el tercer huerto la luna empieza apagada: imagina el camino y luego enciéndela.'],['flor','SI la luz es la suya, ENTONCES despierta. Si fallas, mira qué luz recibió.']]})}};
+ ayuda:[['espejo','Toca un cristal para girarlo. Más adelante los pondrás tú.'],['luna','Desde el nivel 3 la luna empieza apagada: imagina el camino y luego enciéndela.'],['flor','SI la luz es la suya, ENTONCES despierta. Si fallas, mira qué luz recibió.']]})}};
 })();

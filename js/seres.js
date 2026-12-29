@@ -110,7 +110,7 @@
       if (f < 1) requestAnimationFrame(paso); else { el.remove(); if (window.Energia) Energia.llevar(destino, cant, '✈️'); }
     })(t0);
   }
-  var FRASES = ['Escribimos lo aprendido para no tener que perderlo otra vez.', 'Paso a paso: así se hizo la ciudad.', 'Quien lee esto ya sabe más que nosotros.'];
+  var FRASES = ['Si alguien dice «un poco más», pregunten cuánto.', 'Dejamos una luz en la ventana. Déjenla ustedes también.', 'La mano de la piedra no saluda: pide que paren.', 'Miren el cielo también cuando no pase nada.', 'Teníamos hambre, y aun así sembramos la semilla.', 'Ningún puente lo levantó una sola mano.', '«¿Para qué?» son dos palabras. Nos habrían salvado.', 'Quien lee esto ya sabe más que nosotros.'];
   function mensaje() { var L = ((Almacen.estado.piedra || {}).libro || []).filter(function (p) { return p && p.m; }), p = L[Math.floor(Math.random() * L.length)], n = function (s) { return String(s).replace(/[<>&]/g, ''); }; return p ? 'El avión lleva una página tuya, «' + n(p.t) + '»: ' + n(p.m) : 'El avión lleva una frase de los fundadores: «' + FRASES[Math.floor(Math.random() * FRASES.length)] + '»'; }
   function tick() {
     var pa = document.querySelector('#pantalla-algoritmos'); if (!pa || pa.hidden || !capa || (window.Mundo && Mundo.muerto())) return;

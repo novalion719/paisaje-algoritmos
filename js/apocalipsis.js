@@ -115,7 +115,7 @@
   }
   /* ---------- cartel «Nunca más»: no repetir los errores del pasado ---------- */
   var cartelEl = null;
-  function ponerCartel(x, y) { var h = H(); h.cartel = [Math.round(x), Math.round(y)]; h.nunca = null; Almacen.finalVisto('nunca'); Almacen.guardar(); pintarCartel(true); finales(); Sonidos.efecto('planta', cfg()); fx.melo('Apareció un cartel: «Nunca más». La ciudad promete no repetir los errores del pasado.'); }
+  function ponerCartel(x, y) { var h = H(); h.cartel = [Math.round(x), Math.round(y)]; h.nunca = null; Almacen.finalVisto('nunca'); Almacen.guardar(); pintarCartel(true); finales(); Sonidos.efecto('planta', cfg()); setTimeout(function () { fx.aviso({ icono: '🕊️', titulo: 'Nunca más', texto: 'Donde hubo miedo, alguien clavó un cartel: «Nunca más». No dice quién tuvo la culpa. Pide que nadie lo olvide.' }); }, 900); }
   function pintarCartel(nace) {
     var c = H().cartel; if (!c) { if (cartelEl) { cartelEl.remove(); cartelEl = null; } return; } if (cartelEl && !nace) return; if (cartelEl) cartelEl.remove();
     cartelEl = crear('img', 'cartel-paz' + (nace ? ' nace' : '')); cartelEl.alt = 'Cartel: Nunca más'; cartelEl.src = 'assets/ciudad/cartel-paz.webp'; cartelEl.style.left = pct(Math.max(60, Math.min(AN - 60, c[0] + 60)), AN); cartelEl.style.top = pct(Math.max(170, Math.min(AL - 30, c[1] + 40)), AL); $('#ciudad').appendChild(cartelEl);
@@ -184,7 +184,7 @@
     if (window.Mundo && Mundo.nivel() < 7) Mundo.destruir(ceniza); else ceniza();
   }
   function ceniza() {
-    if (document.querySelector('.apoc-fin')) return; var ov = crear('div', 'apoc-fin'); ov.innerHTML = '<div><h1>💀 La ceniza 💀</h1><p>Los robots terminaron la planta y las bombas destruyeron el mundo. Primero fueron ruinas y, con los años, solo quedó desierto… pero aún puedes devolverle la vida.</p><button type="button" class="bomba-prim">Continuar</button></div>';
+    if (document.querySelector('.apoc-fin')) return; var ov = crear('div', 'apoc-fin'); ov.innerHTML = '<div><h1>💀 La ceniza 💀</h1><p>Los robots terminaron una orden que nadie detuvo. Primero hubo ruinas. Con los años, solo arena. Así acabó también la ciudad de los fundadores. Y así volvió a empezar: alguien regó un brote.</p><button type="button" class="bomba-prim">Continuar</button></div>';
     document.body.appendChild(ov);
     ov.querySelector('button').addEventListener('click', function () { ov.remove(); setTimeout(alEntrar, 300); });
   }
@@ -193,7 +193,7 @@
     if (porEtica) luego(3, function () { ponerCartel(SITIO.x - 20, SITIO.y + 20); });
     h.apoc = null; h.finales.salvado = true; Almacen.finalVisto('constructores'); Almacen.guardar(); finales();
     fx.destello('#bfffd0', 900); Sonidos.efecto('carga', cfg());
-    fx.aviso({ icono: '🛠️', titulo: '¡Los robots volvieron en sí!', texto: porEtica ? 'El robot de Ética apagó la planta y les recordó para qué fueron hechos.' : 'Tu ayuda les recordó para qué fueron hechos. Ahora arreglan lo que se rompió.' });
+    fx.aviso({ icono: '🛠️', titulo: 'Los constructores despiertan', texto: porEtica ? 'El robot de Ética no les dio otra orden. Les hizo una pregunta: «¿Para qué?». La planta se apagó, y empezaron a reparar.' : 'Se detuvieron a mitad de la orden. Uno miró la planta, miró la ciudad y preguntó: «¿Para qué?». Ahora reparan lo que se rompió.' });
     robs.forEach(function (r) { r.malo = false; r.el.classList.remove('malo'); r.el.style.backgroundImage = 'url(assets/ciudad/robot-naranja.webp)'; r.cuota = 0; r.cam = null; r.el.classList.remove('falla'); r.b.textContent = '🔧'; r.est = 'reparan'; }); bombas.forEach(function (b) { if (b.est === 'activa') lograda(b); });
     var d = (h.destruidos || []).slice();
     d.forEach(function (id, k) {
@@ -257,7 +257,7 @@
   function alEntrar() {
     var h = H(); if (!h.apoc || h.apoc.fase !== 'fin' || (window.Mundo && Mundo.enCurso()) || document.querySelector('.apoc-decide, .apoc-fin') || fase === 'reconstruye') return;
     var ov = crear('div', 'bomba-ov apoc-decide'), c = crear('div', 'bomba-caja'); ov.appendChild(c); document.body.appendChild(ov);
-    c.innerHTML = '<h2>Tomar mejores decisiones</h2><p>La ciudad quedó destruida. Puedes <b>reconstruirla poco a poco</b> regando una plantita, o <b>reiniciar</b> ahora mismo y empezar de nuevo.</p><div class="bomba-pie"><button type="button" class="bomba-prim" data-x="rec">🌱 Reconstruir</button><button type="button" class="bomba-sec" data-x="ini">Reiniciar (omitir)</button></div>';
+    c.innerHTML = '<h2>Queda un brote</h2><p>De la ciudad solo queda arena, y un brote que resiste. Puedes regarlo con paciencia o empezar de nuevo ahora mismo.</p><div class="bomba-pie"><button type="button" class="bomba-prim" data-x="rec">🌱 Regar el brote</button><button type="button" class="bomba-sec" data-x="ini">Empezar de nuevo</button></div>';
     c.querySelector('[data-x=ini]').addEventListener('click', function () { ov.remove(); reiniciar(); });
     c.querySelector('[data-x=rec]').addEventListener('click', function () { ov.remove(); reconstruir(); });
   }
@@ -284,7 +284,7 @@
     function terminarReconstruccion() {
       fx.destello('#fff6c0', 1000); Sonidos.efecto('melodia', cfg());
       for (var i = 0; i < 14; i++) setTimeout(function () { var ang = Math.random() * 6.2832; fx.estallido(672 + Math.cos(ang) * 40, 400 - Math.random() * 60, '#ffe680', 16); }, i * 180);
-      fx.aviso({ icono: '🌟', titulo: 'La ciudad volvió a nacer', texto: 'Los robots, los carros y las semillas salen otra vez de la torre. En el fondo queda un letrero: eres un sobreviviente. El juego empieza de nuevo.' });
+      fx.aviso({ icono: '🌟', titulo: 'La ciudad volvió a nacer', texto: 'La regaste sin cristal y sin prisa, como quienes vinieron antes. En el fondo queda un letrero: SOBREVIVIENTE. El juego empieza de nuevo. Esta vez ya sabes cómo cayó.' });
       setTimeout(reiniciar, 4200);
     }
   }

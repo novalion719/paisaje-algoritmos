@@ -67,9 +67,9 @@
       var v = Almacen.estado.vistas; if (v.intro || window.__sinIntro || document.querySelector('.bomba-ov')) return;
       v.intro = true; Almacen.guardar();
       var P = [
-        ['🌑 Seis plazas vacías', 'Aquí hubo una ciudad. Hoy quedan seis plazas vacías, una torre apagada y una mina.'],
-        ['🔮 Lo que todos repiten', '«Sin cristal no hay ciudad», dicen. Nadie lo ha comprobado. ¿Lo averiguamos?'],
-        ['⛏️ Tu primera tarea', '1. Saca 3 cristales. 2. Llévalos a la torre. 3. Mira qué pasa.']
+        ['🌑 Seis plazas vacías', 'Aquí hubo una ciudad inmensa. Una noche se apagó. Quedan seis plazas vacías, una torre a oscuras y una mina.'],
+        ['🔮 Lo que todos repiten', '«Sin cristal no hay ciudad», dice todo el mundo. Nadie recuerda quién lo dijo primero, ni si es verdad.'],
+        ['⛏️ Tu primera tarea', '1. Saca 3 cristales de la mina. 2. Llévalos a la torre. 3. Mira qué pasa, y pregúntate por qué.']
       ], i = 0, ov = document.createElement('div'), c = document.createElement('div');
       ov.className = 'bomba-ov intro-ov'; c.className = 'bomba-caja'; ov.appendChild(c); document.body.appendChild(ov);
       ov.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
@@ -101,14 +101,14 @@
       if (h.apoc && h.apoc.fase === 'robots') return window.Apoc && Apoc.robots().some(function (r) { return r.est === 'falla'; }) ? '🤖 Un robot perdió el control: juega, siembra o reparte frutas para recuperarlo. Si fallan todos, se vuelven malos.' : '🔧 Los robots están reparando la ciudad. Cuando terminen volverán a dormir.';
       if (h.apoc && h.apoc.fase === 'bombas') return S.desactivadorListo() ? '✂️ ¡El robot de Ética va por las bombas!' : '💣 ¡Los robots soltaron las bombas! Con 5★ en Ética un robot habría salido a desactivarlas.';
       if (h.apoc && h.apoc.fase === 'fin') return '💀 La ciudad quedó en ruinas: reconstruye regando la plantita.';
-      if (h.bomba === 'descontrolada') return '💣 La bomba se descontrola: haz clic en su carro y llévalo despacio al prado de arriba, lejos de los edificios (irradia: no la muevas más de lo necesario)' + (S.desactivadorListo() ? ' (o llama al robot de Ética).' : '.');
+      if (h.bomba === 'descontrolada') return '💣 ¡La vagoneta corre sin control! Mientras más lejos de los edificios esté, menos se perderá. Arriba hay un prado vacío.';
       if (h.patrimonio === 'carro') return '🏛️ Lleva el gran cristal al centro de investigación, en el prado de arriba.';
       if (h.blanco === 'carro') return '💎 La vagoneta lleva el gran cristal transparente. Llévalo a la torre, o déjalo en el prado de arriba para estudiarlo.';
       if (h.corrupcion === 'critica') return '🔮 ¡El cristal va a caer! Toca las alertas o juega para calmarlo.';
       if (h.corrupcion === 'curso') return '🔮 El cristal se corrompe: calma su latido, toca las alertas o estudia.';
       if (window.Mina && Mina.enInicio()) return Mina.carga() + Mina.M().torre >= 3 ? '🔷 Arrastra la vagoneta por el camino de luz hasta la torre.' : (Mina.carroAqui() ? (3 - Mina.carga() - Mina.M().torre === 1 ? '⛏️ Haz clic en la mina: falta 1 cristal.' : '⛏️ Haz clic en la mina: faltan ' + (3 - Mina.carga() - Mina.M().torre) + ' cristales.') : '⛏️ Lleva la vagoneta a la mina.');
       if (S.estrellas() < 1 && h.bomba === 'no') return '🏙️ Entra al edificio que quieras, juega y gana tu primera estrella.';
-      if (h.bomba === 'cargada') return est('robots') >= 3 ? '💣 Lleva la bomba al Taller de Ética para desarmarla (9 pruebas, máximo 3 errores), o déjala en el prado de arriba. Cuidado: irradia mientras la mueves.' + (S.desactivadorListo() ? ' O llama al robot de Ética.' : '') : '💣 Deja la bomba en el prado de arriba. Con 3★ en Ética los robots podrán desarmarla (llevas ' + est('robots') + ').';
+      if (h.bomba === 'cargada') return est('robots') < 3 ? '💣 La ciudad todavía no tiene los avances para detener algo así. ¿Dónde se podría aprender a construirlos?' : (S.desactivadorListo() ? '💣 Hay alguien que entiende lo que hace y no teme acercarse a la bomba. Está esperando que lo llames.' : '💣 Ya hay máquinas que aprendieron a pensar antes de obedecer. Quizá con ellas, y con paciencia, se pueda desarmar.');
       var NOM = { piano: 'Artes', receta: 'Cultura', robot: 'Ingeniería', arbol: 'Biología', robots: 'Ética', libro: 'Lenguaje' };
       // 1. lo necesario  2. lo que está en riesgo  3. cuidar la ciudad  4. misiones y luces  5. el camino al equilibrio
       var falta = Almacen.IDS_OBLIGATORIAS.filter(function (i) { return !e.actividades[i].hecha; });

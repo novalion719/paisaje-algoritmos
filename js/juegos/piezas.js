@@ -38,7 +38,7 @@
   const aPan = (sv, x, y) => new DOMPoint(x, y).matrixTransform(sv.getScreenCTM());
   const TIL=Object.fromEntries('adiós andén águila árbol atún avión azúcar balón botón cajón canción cartón corazón cría cúpula delfín día dragón energía éxito frío fútbol imán jabón jardín lámpara lápiz león limón maíz melón música número océano oír órdenes raíz ratón reír rincón río ríos rocío sandía tía tío trío túnel unión útil volcán bebé café línea mamá papá'.split(' ').map(w=>[w.normalize('NFD').replace(/[\u0300\u0301]/g,'').toUpperCase(),w])),bonita=w=>TIL[w]||w.toLowerCase();
   // recuerdos que se pueden ver antes de un final bueno
-  const IMAS = [['lore-1', 'Los fundadores levantaron una ciudad inmensa alrededor de un cristal verde.'], ['lore-2', 'Le pidieron más y más. Una noche, el cristal se rompió.'], ['lore-3', 'Solo quedó desierto… y alguien que regó una planta.'], ['fondo-ciudad', 'Con los años nacieron seis plazas nuevas.'], ['mundo-1', 'Si la ciudad olvida lo aprendido, todo puede volver a caer.']];
+  const IMAS = [['lore-1', 'Todo crecía solo. Nadie preguntó qué pasaría el día que dejara de crecer.'], ['lore-2', 'El cristal llevaba años agrietado. Nadie quiso mirar.'], ['lore-3', 'Solo quedaba arena, y alguien que no dejó de regar.'], ['fondo-ciudad', 'De la primera fruta salieron seis semillas. De seis semillas, seis plazas.'], ['mundo-1', 'Nadie decidió repetir la caída. Solo dejaron de recordarla.']];
   const estr = (pis, mov, op) => pis === 0 && mov <= op * 1.25 + 1 ? 3 : pis <= 3 && mov <= op * 2 + 3 ? 2 : 1, amar = op => `<p class="ama">El robot amarillo: <b>${op}</b></p>`;
   const compara = (yo, R) => { const m = Math.max(yo, ...R.map(r => r[1])); return '<div class="comp">' + [['Tú', yo, 1], ...R].map((r, i) => `<div class="${i ? '' : 'yo'}"><span>${r[0]}</span><u style="width:${r[1] / m * 100}%"></u><b>${r[1]}</b></div>`).join('') + '</div>'; };
 
@@ -81,7 +81,7 @@
     empezar(); return M;
   };
   // fin de ronda
-  const fin = (est, lema, extra = '') => { fiesta(); di('', 'si'); const yo = Z.vida; setTimeout(() => { if (yo !== Z.vida) return; if (!Z.esMision()) { Z.resuelto(lema, extra); return; } const s = Z.estado(), u = s.ronda + 1 >= s.rondas.length; vent(`<h2>Lo lograste</h2>${estrellas(est)}<p class="lema">${lema}</p>${extra}<button class="oro" id="sig">${u ? (Z.estado().mision ? 'Terminar' : 'Ver resultado') : 'Siguiente ronda ➜'}</button>`); $('#sig').onclick = () => Z.sigue(est); $('#sig').focus(); }, 2000); };
+  const fin = (est, lema, extra = '') => { fiesta(); di('', 'si'); const yo = Z.vida; if (!Z.esMision()) { M.resuelto({ mensaje: lema, extra: extra && '<div class="pzr pzr-extra">' + extra + '</div>', espera: 1900, alAbrir: () => { $$('.vent').forEach(x => x.remove()); Z.vida++; } }); return; } setTimeout(() => { if (yo !== Z.vida) return; const s = Z.estado(), u = s.ronda + 1 >= s.rondas.length; vent(`<h2>Lo lograste</h2>${estrellas(est)}<p class="lema">${lema}</p>${extra}<button class="oro" id="sig">${u ? (Z.estado().mision ? 'Terminar' : 'Ver resultado') : 'Siguiente ronda ➜'}</button>`); $('#sig').onclick = () => Z.sigue(est); $('#sig').focus(); }, 2000); };
 
   /* ---------- cine: la historia contada de principio a fin ----------
      toma = {img, txt, tit}: una imagen con su texto y su voz. Avanza sola, con un toque o con las teclas. */

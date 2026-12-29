@@ -17,7 +17,7 @@
   var AVISOS = [
     ['⛏️', 'Aquí ya no hay más cristal', 'Sacaste todo lo que la ciudad necesita: uno para cada edificio. La veta se acabó. (Aviso 1 de 3)'],
     ['⚠️', 'De verdad, no queda nada', 'Solo sale piedra. Lo que falta en la ciudad ya no es cristal. ¿Seguro que quieres seguir cavando? (Aviso 2 de 3)'],
-    ['🕳️', 'Algo se mueve en el fondo', 'La roca está caliente y suena hueca. Nadie había cavado tan hondo. Es el último aviso: lo que salga la próxima vez no será cristal. (Aviso 3 de 3)']
+    ['🕳️', 'Algo respira en el fondo', 'La roca está caliente. Alguien ya cavó hasta aquí, y no todos volvieron. Es el último aviso: lo que salga la próxima vez no será cristal. (Aviso 3 de 3)']
   ];
   var el = null, barra = null, badge = null, ocupada = 0, fx = null, ultMelo = 0;
   function $(s) { return document.querySelector(s); }
@@ -83,7 +83,7 @@
     var t = TIPOS[m.tipo]; fx.temblor(1600); fx.destello(t.color, 900); fx.onda(s.x, s.y, 420, 1.6, t.color, 5); fx.estallido(s.x, s.y, t.color, 70); Sonidos.efecto('explosion', cfg());
     Carros.actualizar(); pintar();
     setTimeout(function () {
-      fx.aviso({ icono: '<img class="mina-bomba" alt="" src="assets/ciudad/bomba-' + m.tipo + '.webp">', titulo: 'Cavaste demasiado hondo', texto: 'Aquí dormía esto. ' + t.nombre + '. ' + t.efecto + ' Llévala al Taller de Ética o al prado de arriba. No esperará para siempre.' });
+      fx.aviso({ icono: '<img class="mina-bomba" alt="" src="assets/ciudad/bomba-' + m.tipo + '.webp">', titulo: 'Cavaste demasiado hondo', texto: 'Dormía desde antes de la ciudad, y lo despertaste. ' + t.nombre + '. ' + t.efecto + ' No esperará para siempre.' });
     }, 1500);
   }
 
@@ -100,7 +100,7 @@
     setTimeout(function () {
       fx.destello('#bfe8ff', 900); fx.temblor(500); fx.onda(p.cx, 430, 700, 1.8, '#9fe8ff', 5); Sonidos.efecto('pulso', cfg()); Torre.actualizar(); if (window.Ciudad) Ciudad.actualizar();
       setTimeout(function () {
-        if (nueva) { Ciudad.crear(antesT, function () { fx.aviso({ icono: '🏙️', titulo: '¡Apareció la ciudad!', texto: 'Todos dicen que fue el cristal. ¿Será verdad? Entra a un edificio y averígualo.' }); if (window.Salud) Salud.actualizar(); }); return; }
+        if (nueva) { Ciudad.crear(antesT, function () { fx.aviso({ icono: '🏙️', titulo: '¡Apareció la ciudad!', texto: 'La torre se encendió y las plazas se llenaron. Todos dicen que fue el cristal. Entra a un edificio y averigua de dónde viene la luz.' }); if (window.Salud) Salud.actualizar(); }); return; }
       }, 1300);
     }, n * 340 + 200);
   }

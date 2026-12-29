@@ -28,3 +28,6 @@
 .ciudad.eter-alto .ciu-velo.cielo { background: linear-gradient(to bottom, #1a0a2e 0, rgba(46, 14, 72, .96) 13%, rgba(60, 22, 92, .62) 20%, transparent 30%); }
 .oficio { position: absolute; left: 50%; top: -2%; translate: -50% -50%; text-decoration: none; font-size: clamp(.62rem, 1.05vw, 1.05rem); padding: .05em .28em; border-radius: 99px; background: rgba(14, 18, 34, .8); border: 1.5px solid #ffe08a; pointer-events: none; }
 .agujero.tapado { transition: opacity .8s, scale .8s; opacity: 0 !important; scale: .4; }
+/* lo que un juego añade a la ventana del nivel superado conserva sus estilos, sin ocupar la pantalla */
+.pzr.pzr-extra { position: static; width: auto; height: auto; min-height: 0; display: block; padding: 0; background: none; overflow: visible; color: inherit; }
+.car-obj[data-id="dorado"] .oficio { top: -14%; }
