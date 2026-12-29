@@ -5,7 +5,7 @@
   'use strict';
   var AN = 1344, AL = 756, MAXIMO = 3;   // eventos RAROS: como mucho 3 por partida
   var SITIOS = [[470, 200], [905, 205], [105, 345], [95, 470], [150, 650], [330, 700], [1250, 450], [1230, 705], [880, 560], [600, 120], [1180, 150]];
-  var NOMBRE = { piano: '🎹 Artes · El piano memoria', receta: '🍎 Cultura · La receta mágica', robot: '🤖 Ingeniería · Robot cosechador', arbol: '🌳 Biología · Del árbol a la bandeja', robots: '🏆 Ética · Los 3 robots', libro: '📖 Lenguaje · Mi libro de pasos' };
+  var NOMBRE = { piano: '🎹 Artes · El piano memoria', receta: '🧩 Cultura · El mural de los fundadores', robot: '🤖 Ingeniería · Robot cosechador', arbol: '🌱 Biología · Luz para el huerto', robots: '🔷 Ética · El cristal del altar', libro: '📖 Lenguaje · Lluvia de palabras' };
   var capa = null, fx = null, activa = null, hueco = 0, suerte = 0, cuentaVista = 0;   // 'suerte': sube con lo que haces en el mapa y se va gastando con el tiempo
   function $(s) { return document.querySelector(s); }
   function H() { return Almacen.estado.historia; }

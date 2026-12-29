@@ -602,7 +602,7 @@
     t.dentro.push(v.id); var h = H(); if (h.pos) delete h.pos[v.id]; Almacen.guardar();
     alPatio(v);
     Sonidos.efecto('barrera', cfg()); actualizarContador();
-    if (Almacen.estado.actividades.robots.estrellas < 1) fx.melo('Los robots del taller son chatarra: este carro esperará en el patio. Juega «Los 3 robots» (Ética) para encenderlos.');
+    if (Almacen.estado.actividades.robots.estrellas < 1) fx.melo('Los robots del taller son chatarra: este carro esperará en el patio. Juega «El cristal del altar» (Ética) para encenderlos.');
     else if (t.dentro.length === 1) fx.melo('¡Bien! Los robots repararán este carro. Cuando estén todos arreglados saldrán a circular solos.');
   }
   function enCurso(id) { return robs.some(function (r) { return r.v && r.v.id === id; }); }

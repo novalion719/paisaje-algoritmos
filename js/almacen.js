@@ -58,6 +58,16 @@
     };
   }
 
+  // Juegos de piedra (piezas.js): ayudas ya vistas, maestría, murales leídos y páginas del libro
+  function limpiarPiedra(q) {
+    var o = { vistos: {}, maestria: {}, murales: [], libro: [] };
+    if (q.vistos && typeof q.vistos === 'object') Object.keys(q.vistos).forEach(function (k) { if (q.vistos[k]) o.vistos[k] = 1; });
+    if (q.maestria && typeof q.maestria === 'object') Object.keys(q.maestria).forEach(function (k) { o.maestria[k] = Math.max(0, Math.min(2, q.maestria[k] | 0)); });
+    if (Array.isArray(q.murales)) o.murales = q.murales.filter(function (n, i, l) { return typeof n === 'number' && n >= 0 && n < 6 && l.indexOf(n) === i; });
+    if (Array.isArray(q.libro)) o.libro = q.libro.filter(function (g) { return g && typeof g.r === 'number' && typeof g.p === 'number' && Array.isArray(g.e) && g.e.length; }).slice(-22).map(function (g) { return { r: g.r, p: g.p, e: g.e.slice(0, 12).map(String), t: String(g.t || '').slice(0, 44), m: String(g.m || '').slice(0, 80) }; });
+    return o;
+  }
+
   function leerCrudo() {
     try { return window.localStorage.getItem(CLAVE); } catch (e) { return null; }
   }
@@ -82,6 +92,7 @@
       base.avisoMostrado = !!(p && p.avisoMostrado);
       base.secreto = !!(p && p.secreto);
       base.sobreviviente = !!(p && p.sobreviviente);
+      if (p && p.piedra && typeof p.piedra === 'object') base.piedra = limpiarPiedra(p.piedra);
       if (p && p.finalesVistos && typeof p.finalesVistos === 'object') base.finalesVistos = p.finalesVistos;
       if (p && p.vistas && typeof p.vistas === 'object') base.vistas = p.vistas;
       if (p && p.historia && typeof p.historia === 'object') {
@@ -195,7 +206,7 @@
     guardar();
   }
   // tras el apocalipsis: todo vuelve a empezar, pero queda el letrero de "sobreviviente"
-  function reiniciarSobreviviente() { var cfg = estado.config, fv = estado.finalesVistos || {}; estado = porDefecto(); estado.config = cfg; estado.sobreviviente = true; estado.finalesVistos = fv; guardar(); }
+  function reiniciarSobreviviente() { var cfg = estado.config, fv = estado.finalesVistos || {}, pi = estado.piedra; estado = porDefecto(); estado.config = cfg; if (pi) estado.piedra = pi; estado.sobreviviente = true; estado.finalesVistos = fv; guardar(); }
   // diario de finales: cada final visto queda guardado aunque se reinicie la ciudad
   function finalVisto(id) { estado.finalesVistos = estado.finalesVistos || {}; if (!estado.finalesVistos[id]) { estado.finalesVistos[id] = true; guardar(); return true; } return false; }
 

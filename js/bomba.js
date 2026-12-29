@@ -302,7 +302,7 @@
     // el carro con la bomba llegó al Taller de Ética
     llegada: function () {
       if (H().bomba !== 'cargada') return; var er = Almacen.estado.actividades.robots.estrellas;
-      if (er < 3) { fx.melo('Los tres robots del taller tienen que estar encendidos para desarmar la bomba: gana 3 estrellas en «Los 3 robots» (llevas ' + er + '). Mientras tanto, déjala en el prado de arriba.'); return; }
+      if (er < 3) { fx.melo('Los tres robots del taller tienen que estar encendidos para desarmar la bomba: gana 3 estrellas en «El cristal del altar» (Ética; llevas ' + er + '). Mientras tanto, déjala en el prado de arriba.'); return; }
       fx.melo('¡Llegaste con la bomba! Los robots reparadores la revisan: te darán 9 pruebas, 3 cada uno.'); setTimeout(panel, 1200);
     },
     mapa: ponerMapa, sujetar: sujetarBomba, desarmada: desactivadoPorRobot, danoRadial: danoRadial,

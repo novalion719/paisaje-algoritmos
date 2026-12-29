@@ -19,11 +19,11 @@
 
   var ACTIVIDADES = [
     { id: 'piano',  n: 1, titulo: 'El piano memoria',          icono: '🎹', tipo: 'obligatoria', campo: 'Artes', lugar: 'Escuela de Artes', bloom: 'Recordar',   inteligencia: 'Musical',          x: 6,  y: 10 },
-    { id: 'receta', n: 2, titulo: 'La receta mágica',          icono: '🍎', tipo: 'obligatoria', campo: 'Cultura', lugar: 'Casa de las Culturas', bloom: 'Comprender', inteligencia: 'Visual-espacial',  x: 60, y: 6 },
+    { id: 'receta', n: 2, titulo: 'El mural de los fundadores', icono: '🧩', tipo: 'obligatoria', campo: 'Cultura', lugar: 'Casa de las Culturas', bloom: 'Comprender', inteligencia: 'Visual-espacial',  x: 60, y: 6 },
     { id: 'robot',  n: 3, titulo: 'Robot cosechador',          icono: '🤖', tipo: 'obligatoria', campo: 'Ingeniería', lugar: 'Invernadero de Ingeniería', bloom: 'Aplicar',    inteligencia: 'Lógico-matemática', x: 33, y: 38 },
-    { id: 'arbol',  n: 4, titulo: 'Del árbol a la bandeja',    icono: '🌳', tipo: 'optativa',    campo: 'Biología', lugar: 'Instituto de Biología', bloom: 'Analizar',   inteligencia: 'Naturalista',      x: 72, y: 46 },
-    { id: 'robots', n: 5, titulo: 'Los 3 robots',              icono: '🏆', tipo: 'optativa',    campo: 'Filosofía y ética', lugar: 'Taller de Ética de las Máquinas', bloom: 'Evaluar',    inteligencia: 'Intrapersonal',    x: 8,  y: 58 },
-    { id: 'libro',  n: 6, titulo: 'Mi libro de pasos',         icono: '📖', tipo: 'voluntaria',  campo: 'Lenguaje', lugar: 'Facultad de Lenguaje', bloom: 'Crear',      inteligencia: 'Lingüística',      x: 46, y: 70 }
+    { id: 'arbol',  n: 4, titulo: 'Luz para el huerto',         icono: '🌱', tipo: 'optativa',    campo: 'Biología', lugar: 'Instituto de Biología', bloom: 'Analizar',   inteligencia: 'Naturalista',      x: 72, y: 46 },
+    { id: 'robots', n: 5, titulo: 'El cristal del altar',       icono: '🔷', tipo: 'optativa',    campo: 'Filosofía y ética', lugar: 'Taller de Ética de las Máquinas', bloom: 'Evaluar',    inteligencia: 'Intrapersonal',    x: 8,  y: 58 },
+    { id: 'libro',  n: 6, titulo: 'Lluvia de palabras',         icono: '📖', tipo: 'voluntaria',  campo: 'Lenguaje', lugar: 'Facultad de Lenguaje', bloom: 'Crear',      inteligencia: 'Lingüística',      x: 46, y: 70 }
   ];
   var NOMBRE_TIPO = { obligatoria: 'Obligatoria', optativa: 'Optativa', voluntaria: 'Voluntaria' };
 
