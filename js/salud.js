@@ -55,7 +55,7 @@
       var v = Almacen.estado.vistas; if (v.intro || window.__sinIntro || document.querySelector('.bomba-ov')) return;
       v.intro = true; Almacen.guardar();
       var P = [
-        ['🌫️ Seis plazas vacías', 'Aquí hubo una ciudad. Hoy quedan seis plazas vacías, una torre apagada y una mina.'],
+        ['🌑 Seis plazas vacías', 'Aquí hubo una ciudad. Hoy quedan seis plazas vacías, una torre apagada y una mina.'],
         ['🔮 Lo que todos repiten', '«Sin cristal no hay ciudad», dicen. Nadie lo ha comprobado. ¿Lo averiguamos?'],
         ['⛏️ Tu primera tarea', '1. Saca 3 cristales. 2. Llévalos a la torre. 3. Mira qué pasa.']
       ], i = 0, ov = document.createElement('div'), c = document.createElement('div');

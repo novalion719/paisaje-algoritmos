@@ -47,7 +47,10 @@
 
   /* ---------- una partida ---------- */
   Z.montar = function (cont, contexto, op) {
-    ctx = contexto; Z.ctx = ctx; let nivel = Marco.NIVEL_DE[ctx.config.dificultad] || 2, R = [], i = 0, notas = [], j = null;
+    ctx = contexto; Z.ctx = ctx;
+    // la primera vez se empieza siempre por lo más fácil
+    if (!mem().vistos[op.id]) ctx.config.dificultad = 'facil';
+    let nivel = Marco.NIVEL_DE[ctx.config.dificultad] || 2, R = [], i = 0, notas = [], j = null;
     M = Marco.crear(cont, ctx, { nivel, iconosFx: ['✦', '✧', '⟡'], alCambiarNivel: n => { nivel = n; empezar(); }, ayuda: { lineas: op.ayuda.map(a => a[1]) }, textoAyuda: () => op.consejo });
     Z.M = M; M.raiz.classList.add('pj-roca'); M.vidas(0, 0);
     raiz = document.createElement('div'); raiz.className = 'pzr ' + op.clase; raiz.innerHTML = '<div class="juego-z"></div><div class="av" role="status" aria-live="polite"></div>'; M.centro.append(raiz);

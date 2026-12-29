@@ -475,6 +475,8 @@ body:has(.ciudad.plazas) #saludBarra, body:has(.ciudad.plazas) .leyenda, body:ha
 .apoc-barra s { opacity: .4; text-decoration: none; filter: grayscale(1); }
 .car-hit:focus-visible { outline: 3px solid #ffd54a; outline-offset: 2px; border-radius: 12px; }
 #guiaAhora { font-size: clamp(.95rem, 1.2vw, 1.15rem); }
+/* entre los botones de la izquierda y Melo: no tapa ninguno */
+@media (min-width: 641px) { #guiaAhora { left: calc(4 * clamp(62px, 11.5vmin, 112px) + 9vmin); right: calc(clamp(84px, 15vmin, 170px) + 5vmin); width: fit-content; margin: 0 auto; transform: none; } }
 .ret-aviso .av-leer { margin-left: .6em; border: 2px solid currentColor; border-radius: 999px; background: transparent; color: inherit; font-size: 1.1rem; padding: .35em .7em; cursor: pointer; }
 .ciudad.corrupta::after { background: radial-gradient(ellipse at 50% 30%, transparent 32%, rgba(130, 0, 12, .35)); }
 .ciudad.plazas .ret-caja, .ciudad.plazas #cosechaCanvas, .ciudad.plazas .campo-guia { visibility: hidden !important; }
