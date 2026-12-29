@@ -149,7 +149,9 @@
     if (f !== v.frame) ponerFrame(v, f);
     var gr = Math.round(-resto * 0.75 * 4) / 4; if (v.gr !== gr) { v.gr = gr; v.el.style.rotate = gr ? gr + 'deg' : ''; }
     if (v.auto) { var hd = dirV(v), tx = -hd.y * LANE, ty = hd.x * LANE * 0.8; if (v.lx === undefined || !dt) { v.lx = tx; v.ly = ty; } else { v.lx += (tx - v.lx) * Math.min(1, dt * 6); v.ly += (ty - v.ly) * Math.min(1, dt * 6); } x += v.lx; y += v.ly; }
-    if (!v.auto && v.varOff && !v.puntero) { x += v.varOff.x; y += v.varOff.y; }
+    var ox = !v.auto && v.varOff ? v.varOff.x : 0, oy = !v.auto && v.varOff ? v.varOff.y : 0;
+    if (v.ox === undefined || !dt) { v.ox = ox; v.oy = oy; } else { v.ox += (ox - v.ox) * Math.min(1, dt * 5); v.oy += (oy - v.oy) * Math.min(1, dt * 5); }
+    x += v.ox; y += v.oy;
     v.x = x; v.y = y; v.el.style.left = pct(x, AN); v.el.style.top = pct(y, AL); v.hit.style.left = pct(x, AN); v.hit.style.top = pct(y, AL);
   }
   // nodos que este vehículo no puede pisar: junto a obstáculos fijos o a otros carros
@@ -209,7 +211,9 @@
   function moverV(v, dt) {
     if ((v.fijo && !v.remolque) || v.roto) return;
     // la vagoneta con una bomba pesa muchísimo: arrastrarla es lento
-    var m = (v.remolque || (v === car && conBomba() ? 74 : VEL)) * dt, guardia = 40;
+    // al llevarlo a mano arranca suave
+    if (v === ctl) v.ritmo = v.camino.length || v.sig !== null ? Math.min(1, (v.ritmo || 0) + dt * 3.5) : 0;
+    var m = (v.remolque || (v === car && conBomba() ? 74 : VEL)) * dt * (v === ctl ? 0.25 + 0.75 * v.ritmo : 1), guardia = 40;
     while (m > 0 && guardia-- > 0) {
       if (v.sig === null) {
         if (!v.camino.length) break;
@@ -241,7 +245,7 @@
   function empezar(e, v) {
     if (ctl || v.fijo || v.roto) return;
     if (v.loco) { v.loco = false; v.auto = null; v.camino = []; v.sig = v.sig; v.hit.style.pointerEvents = ''; fx.melo('¡Tienes el control! Llévalo por la calle a un lugar vacío, lejos de los edificios.'); }
-    e.preventDefault(); ctl = v; ctl.toque = [e.clientX, e.clientY]; v.haciaTorre = false; v.varOff = null; v.puntero = aBase(e); planear(v); v.el.classList.add('lleva'); v.hit.classList.add('lleva');
+    e.preventDefault(); ctl = v; ctl.toque = [e.clientX, e.clientY]; v.haciaTorre = false; v.camino = []; v.puntero = null; ctl.movido = false; v.ritmo = 0; v.el.classList.add('lleva'); v.hit.classList.add('lleva');
     try { v.hit.setPointerCapture(e.pointerId); } catch (er) {}
   }
   /* Lleva un vehículo a donde le toca ahora, sin arrastrar: la vagoneta vacía va a la mina; con cristal, a la torre o al edificio que lo necesita;
@@ -255,9 +259,13 @@
     else d = red.n[red.ramas.mina.fin];
     if (!d) return false; if (Math.hypot(v.x - d.x, v.y - d.y) < 30) return true; v.varOff = null; planear(v, { x: d.x, y: d.y }, 400, true); if (!v.camino.length) { fx.melo('Hay un carro en medio. Muévelo primero.'); return false; } return true;
   }
-  function mueve(e) { if (!ctl) return; ctl.puntero = aBase(e); planear(ctl); }
+  function mueve(e) {
+    if (!ctl) return;
+    if (!ctl.movido) { if (Math.hypot(e.clientX - ctl.toque[0], e.clientY - ctl.toque[1]) < 5) return; ctl.movido = true; ctl.varOff = null; }
+    ctl.puntero = aBase(e); planear(ctl);
+  }
   function suelta(e) { if (!ctl) return; if (e && e.type === 'pointerup' && ctl === car && window.Mina && Mina.enInicio() && ctl.toque && Math.hypot(e.clientX - ctl.toque[0], e.clientY - ctl.toque[1]) < 6) { var q0 = ctl.id; ctl.el.classList.remove('lleva'); ctl.hit.classList.remove('lleva'); ctl.puntero = null; ctl = null; enviar(q0); return; }   // en el comienzo, tocar la vagoneta también la hace avanzar
-    if (ctl.tipo === 'coche' && ctl !== car && !ctl.reparado && !ctl.dentro) { var hd0 = dirV(ctl); ctl.varOff = { x: -hd0.y * 30, y: hd0.x * 24 }; } ctl.el.classList.remove('lleva'); ctl.hit.classList.remove('lleva'); ctl.puntero = null; ctl.camino = []; ctl = null; }
+    if (ctl.movido && ctl.tipo === 'coche' && ctl !== car && !ctl.reparado && !ctl.dentro) { var hd0 = dirV(ctl); ctl.varOff = { x: -hd0.y * 30, y: hd0.x * 24 }; } ctl.el.classList.remove('lleva'); ctl.hit.classList.remove('lleva'); ctl.puntero = null; ctl.camino = []; ctl = null; }
 
   /* ---------- obstáculos fijos ---------- */
   function crearObstaculo(d) {
