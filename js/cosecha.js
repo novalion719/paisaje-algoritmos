@@ -11,7 +11,7 @@
 (function () {
   'use strict';
   var AN = 1344, AL = 756, Q = 0.766;
-  var HOME = { x: 520, y: 716 };
+  var HOME = { x: 616, y: 604 };   // a la vista: la barra de la guía no la tapa
   // El campo de siembra es todo el apartado de cultivos del invernadero (polígono sobre la imagen), sin el edificio
   var CAMPOS = Zonas.get('campos'), EXCLUIR = Zonas.get('sinPlantas'), CAMPO = CAMPOS[0] || [];   // editables con el editor de zonas ✏️
   var CAP = 12, T_BROTE = 45, T_MADURA = 150, T_PODRIDA = 390, T_QUITA = 570, DIST_PLANTAS = 18;   // segundos de juego

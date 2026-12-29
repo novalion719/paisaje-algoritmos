@@ -113,7 +113,7 @@
       if (S.cielo() < 40 && !viva) return '🌌 Mira el cielo: toca los meteoros antes de que caigan.';
       if (S.tierra() < 25 && !viva) return '🌱 Siembra: lleva la caja de semillas al campo del invernadero y sacúdela.';
       var mi = window.Luces && !viva ? Luces.pendiente() : null; if (mi) return '🧭 Misión en ' + mi.zona + ': ' + mi.que.toLowerCase() + '. Toca la imagen redonda que brilla en el mapa.';
-      if (h.objetos !== false && tl.rep.length < 5 && est('robots') > 0 && !viva) return est('robots') < 3 ? '🤖 Cada estrella de Ética enciende un robot del taller (' + est('robots') + ' de 3). Ellos reparan los carros.' : '🚗 Lleva los carros grises al Taller de Ética para que los reparen (' + tl.rep.length + ' de 5).';
+      if (h.objetos !== false && tl.rep.length < 5 && est('robots') > 0 && !viva && S.estrellas() < 30) return est('robots') < 3 ? '🤖 Cada estrella de Ética enciende un robot del taller (' + est('robots') + ' de 3). Ellos reparan los carros.' : '🚗 Lleva los carros grises al Taller de Ética para que los reparen (' + tl.rep.length + ' de 5).';
       if (S.estrellas() < 30) return '⭐ Sube de nivel en los edificios: con 5 estrellas tienen luz propia (llevas ' + S.estrellas() + ' de 30).';
       if (!h.pagina && window.Hojas) return Hojas.cuantas() < 5 ? '📜 Busca las hojas perdidas de los fundadores (llevas ' + Hojas.cuantas() + ' de 5).' : '🧩 ¡Tienes las 5 hojas! Arma el rompecabezas.';
       if (h.observatorio < 4 && !S.equilibrio()) return '🔭 Para el Observatorio falta' + (S.tierra() < 70 ? ' Tierra (' + S.tierra() + ' de 70: siembra más)' : '') + (S.tierra() < 70 && S.cielo() < 80 ? ' y' : '') + (S.cielo() < 80 ? ' Cielo (' + S.cielo() + ' de 80: toca los meteoros)' : '') + '.';
