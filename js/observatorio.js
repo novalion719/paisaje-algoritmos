@@ -39,7 +39,7 @@
     var h = H(); if (h.observatorio >= 4) return;
     h.observatorio = (h.observatorio || 0) + 1; Almacen.guardar(); pintar(true);
     if (window.Salud) Salud.actualizar();
-    if (h.observatorio >= 4) { Almacen.finalVisto('equilibrio'); setTimeout(terminar, 2800); }
+    if (h.observatorio >= 4) { if (window.Luces) Luces.preparar(); Almacen.finalVisto('equilibrio'); setTimeout(terminar, 2800); }
     else if (window.Retos) Retos.fx.melo(h.observatorio === 1 ? 'Empezó a levantarse algo en el prado de arriba…' : (h.observatorio === 2 ? 'Ya se ven los muros del Observatorio.' : 'Falta poco: están poniendo la cúpula.'));
   }
   function terminar() {
@@ -51,9 +51,12 @@
     if (window.Meteoros) Meteoros.sanar(15000);
     fx.onda(SITIO.x, SITIO.y, 900, 2, '#fff6c0', 6); fx.estallido(SITIO.x, SITIO.y - 80, '#ffe680', Rend.n(90));
     if (window.Torre) { Torre.esperanza(); Torre.actualizar(); }   // el cristal azul se rompe y llueve plata sobre el cielo
-    setTimeout(function () {
-      fx.aviso({ icono: '🔭', titulo: '¡Final del equilibrio!', texto: 'El gran cristal se rompió y no se apagó ni una luz. Los de los edificios quedan de recuerdo. La luz era tuya: la pusiste al aprender y cuidar. ' + (window.Hojas ? Hojas.cierre() : '') });
-    }, 13500);
+    function cierre() {
+      if (window.Ciudad) Ciudad.actualizar();
+      fx.aviso({ icono: '🔭', titulo: '¡Final del equilibrio!', texto: 'El gran cristal se rompió y no se apagó ni una luz. Los de los edificios quedan de recuerdo. La luz era tuya: la pusiste al aprender y cuidar. ' + (window.Luces ? 'Encendiste ' + Luces.total() + ' de 27 luces. ' : '') + (window.Hojas ? Hojas.cierre() : '') });
+    }
+    // cuando el cristal se rompe, la ciudad muestra una por una las luces que encendió quien juega; después amanece
+    if (window.Luces && Luces.desfilando()) setTimeout(function () { Luces.desfile(cierre); }, 6800); else setTimeout(cierre, 13500);
   }
   window.Observatorio = {
     iniciar: function () { var zo = Zonas.get('observatorio'); SITIO = { x: zo.x, y: zo.y }; ANCHO = zo.w || 210; pintar(false); window.__obs = { etapa: etapa, avanzar: avanzar, terminar: terminar, prog: function () { return prog; } }; },

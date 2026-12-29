@@ -86,7 +86,7 @@
       var el = document.querySelector('#escena [data-id="' + id + '"]');
       if (el) colocar(el, SITIOS[id].cx, SITIOS[id].cy, SITIOS[id].w);
     });
-    var clases = { minimo: minimo, aurora: hechas.length >= 4, completa: hechas.length >= 6, amanecer: !!(est.historia.finales.bueno || est.historia.observatorio >= 4),
+    var clases = { minimo: minimo, aurora: hechas.length >= 4, completa: hechas.length >= 6, amanecer: !!(est.historia.finales.bueno || est.historia.observatorio >= 4) && !(window.Luces && Luces.desfilando()),
       'ret-siembra': est.retos.siembra, 'ret-cielo-hecho': est.retos.cielo };
     Object.keys(clases).forEach(function (k) { ciudad.classList.toggle(k, !!clases[k]); });
     var conLuz = Almacen.IDS_TODAS.filter(function (id) { return est.actividades[id].estrellas > 0; }), viva = clases.amanecer;

@@ -18,8 +18,8 @@
 
   /* ---------- la semilla dorada en el campo ---------- */
   function aparecer() {
-    var P = Zonas.get('campos')[0], x, y, n = 0; do { x = P[0][0] + Math.random() * 420; y = 170 + Math.random() * 210; } while (!(window.Cosecha && Cosecha.enCampo(x, y)) && ++n < 200); if (n >= 200) { x = 1230; y = 260; }
-    seed = crear('button', 'sem-dorada', '<i></i>🌰'); seed.type = 'button'; seed.setAttribute('aria-label', 'Una semilla dorada muy antigua'); seed.style.left = pct(x, AN); seed.style.top = pct(y, AL); seed.addEventListener('click', function (e) { e.stopPropagation(); canales(A().nivel, ganar); }); $('#torreCapa').appendChild(seed); fx.estallido(x, y, '#ffe680', 40); Sonidos.efecto('estrella', cfg()); fx.melo('Algo dorado brilla en el campo…');
+    var z = Zonas.get('semillaAncestral'), x = z.x, y = z.y;   // junto al árbol de Biología, donde se guardan las semillas
+    seed = crear('button', 'sem-dorada', '<i></i>🌰'); seed.type = 'button'; seed.setAttribute('aria-label', 'Una semilla dorada muy antigua'); seed.style.left = pct(x, AN); seed.style.top = pct(y, AL); seed.addEventListener('click', function (e) { e.stopPropagation(); if (window.Luces && Luces.hay('agua')) { fx.melo('El agua que trajiste de la montaña ya llega hasta aquí.'); ganar(); } else canales(A().nivel, ganar); }); $('#torreCapa').appendChild(seed); fx.estallido(x, y, '#ffe680', 40); Sonidos.efecto('estrella', cfg()); fx.melo('Algo dorado brilla junto al árbol de Biología…');
   }
   function ganar() {
     var a = A(); a.semillas++; a.nivel++; espera = 120; Almacen.guardar(); if (seed) { seed.remove(); seed = null; }

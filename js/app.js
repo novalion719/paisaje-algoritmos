@@ -373,7 +373,7 @@
     Flujo.preparar();
     Ciudad.iniciar({ abrir: abrirActividad, melo: meloAlgo });
     Retos.iniciar({ melo: meloAlgo });
-    Luces.iniciar({ abrir: abrirActividad });
+    Luces.iniciar({ abrir: abrirActividad }); Latido.iniciar();
     Cosecha.iniciar();
     Meteoros.iniciar();
     Obreros.iniciar(); Carros.iniciar({ melo: meloAlgo }); Etica.iniciar(); Bomba.iniciar(); Apoc.preparar(); Mina.iniciar(); Observatorio.iniciar(); Salud.iniciar(); Energia.iniciar(); Seres.iniciar(); Editor.iniciar(); Eventos.iniciar();

@@ -12,6 +12,12 @@
   var IDS = ['piano', 'receta', 'robot', 'arbol', 'robots', 'libro'];
   var CAMPOS = { piano: 'Artes', receta: 'Cultura', robot: 'Ingeniería', arbol: 'Biología', robots: 'Ética', libro: 'Lenguaje' };
   var PISO = 35, BAJA = 0.12, UMBRAL = 15, TRAS_GASTO = 60, FRENO = 0.15, ESPERA_GASTO = 5, TOPE_CORRUPCION = 8;
+  // con los anillos unidos, cada 12 s el edificio con más energía le pasa un poco al que menos tiene
+  var tAnillo = 0;
+  function compartir(dt) {
+    if (!(window.Luces && Luces.hay('anillos'))) return; tAnillo += dt; if (tAnillo < 12) return; var m = mapa(), L = IDS.filter(function (id) { return m[id] !== undefined && vivo(id); }).sort(function (a, b) { return m[b] - m[a]; }), a = L[0], b = L[L.length - 1]; if (L.length < 2 || m[a] < 50 || m[a] - m[b] < 20) return; tAnillo = 0;
+    if (!propia(a)) m[a] = acota(m[a] - 5); var p = puntos(); fx = fx || (window.Retos && Retos.fx); if (p && fx && cfg().animaciones !== false) { var u = p.top[a], w = p.top[b]; fx.rayo(u[0], u[1] + 60, p.cx, p.cy + 150, '#ffd98a'); setTimeout(function () { fx.rayo(p.cx, p.cy + 150, w[0], w[1] + 60, '#ffd98a'); }, 260); } E.visita(b, 10, '🤝');
+  }
   var esperaT = 0, corrT = 0, gastosCorr = 0, fx = null;
   function H() { return Almacen.estado.historia; }
   function cfg() { return Almacen.estado.config; }
@@ -86,7 +92,7 @@
       IDS.forEach(function (id) { if (m[id] === undefined || !vivo(id)) return; 
         if (propia(id)) { m[id] = Math.min(100, m[id] + 0.6 * dt); return; }
         var v = Math.max(0, m[id] - BAJA * dt * (1 - FRENO * est(id)) * armonia); if (conCristal(id) && v < PISO) v = Math.min(PISO, m[id] + 0.5 * dt); m[id] = v; });
-      esperaT -= dt;
+      compartir(dt); esperaT -= dt;
       if (act && !h.corrupcion && esperaT <= 0) {
         var bajos = IDS.filter(function (id) { return m[id] !== undefined && vivo(id) && m[id] <= UMBRAL && est(id) > 0; });
         if (bajos.length) { esperaT = ESPERA_GASTO; gastar(bajos[Math.floor(Math.random() * bajos.length)], 1, false); }

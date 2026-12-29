@@ -141,7 +141,7 @@
     piano: 'Notas: la armonía hace que la energía de todos los edificios baje más lento.',
     receta: 'Farolillos: la fiesta alarga la vida de la fruta repartida.',
     robot: 'Drones: su luz recarga los edificios y desvían meteoros. Toca uno: irá al que menos energía tiene.',
-    arbol: 'Aves: polinizan y las plantas crecen más rápido.',
+    arbol: 'Aves: polinizan y las plantas crecen más rápido. Toca una: dejará caer semillas.',
     robots: 'Robots despiertos: reparan los carros averiados.',
     libro: 'Aviones de papel: llevan noticias y recargan al edificio más débil. Atrapa uno: lleva un mensaje y el doble de energía.'
   };

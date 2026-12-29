@@ -20,7 +20,7 @@
     haloEl.hidden = false; haloEl.style.left = (x / 1344 * 100) + '%'; haloEl.style.top = (y / 756 * 100) + '%'; haloEl.style.width = (w / 1344 * 100) + '%';
   }
   var S = window.Salud = {
-    tierra: function () { return window.Cosecha ? acota(Cosecha.vivas() / Cosecha.capacidad * 100 + Math.min(15, 3 * (H().premios || 0)) + (window.Ancestral ? Ancestral.bono() : 0)) : 0; },
+    tierra: function () { return window.Cosecha ? acota(Cosecha.vivas() / Cosecha.capacidad * 100 + Math.min(15, 3 * (H().premios || 0)) + (window.Ancestral ? Ancestral.bono() : 0) + (H().sellada ? 10 : 0) + (window.Luces && Luces.don('mina') ? 5 : 0)) : 0; },
     cielo: function () { var h = H(); return acota(h.observatorio >= 4 ? 100 : (h.cieloVal === undefined ? 50 : h.cieloVal)); },
     estudio: function () { return acota(prom(ESTUDIO) * 20 + Math.min(15, (H().mejoras || 0) * 0.25)); },   // + lo que arreglan los robots del taller
     tradicion: function () { return acota(prom(TRADICION) * 20); },

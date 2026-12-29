@@ -68,3 +68,27 @@ body:has(.ciudad.se-apaga) #vidrioRoto, body:has(.ciudad.se-apaga) #vidrioFrag {
 @media (prefers-reduced-motion: reduce) { .mision-boton, .ciudad.se-apaga #ciuFalsa, .ciudad.se-apaga #ciuLuz, .ciudad.falsa-luz.corrupta #ciuFalsa, .ciudad.luces-bailan * { animation: none !important; } }
 /* el mensaje de Melo queda por encima de la guía, no detrás */
 @media (min-width: 641px) { .algo-melo .burbuja { margin-bottom: calc(5vmin + 34px); font-size: clamp(.95rem, 1.35vw, 1.3rem); } }
+
+/* reto de la zona, don y registro */
+.zl.con-reto::after { content: "★"; color: #ffd54a; font-size: .8em; line-height: 1; text-shadow: 0 0 .5em #ffb300; }
+.luces-lista small.reto { color: #6b5234; } .luces-lista small.reto.si { color: #7a4a00; font-weight: 700; } .luces-lista small.don { color: #0c5c3a; font-weight: 700; }
+
+/* el latido (Artes) */
+.latido-boton { position: absolute; z-index: 6; translate: -50% -50%; width: 3.4%; aspect-ratio: 1; padding: 0; border: 0; background: transparent; cursor: pointer; pointer-events: auto; color: #fff; font: inherit; }
+.latido-boton img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 0 6px #7ff5ff); }
+.latido-boton i { position: absolute; inset: -12%; border: 2px solid #7ff5ff; border-radius: 50%; animation: lat-onda 2.8s ease-out infinite; } .latido-boton i + i { animation-delay: .5s; }
+@keyframes lat-onda { 0% { scale: .5; opacity: 0; } 25% { opacity: .9; } 100% { scale: 1.9; opacity: 0; } }
+.latido-boton span { position: absolute; left: 50%; top: 115%; translate: -50% 0; white-space: nowrap; padding: .15em .7em; border-radius: 99px; background: rgba(8, 16, 30, .94); border: 2px solid #7ff5ff; font-size: clamp(.75rem, 1.15vw, 1.15rem); opacity: 0; pointer-events: none; } .latido-boton:hover span, .latido-boton:focus-visible span { opacity: 1; }
+.bomba-caja.lat-caja { width: min(94vw, 560px); background: radial-gradient(#0d2036, #04080f); border-color: #7ff5ff; } .lat-que { min-height: 2.6em; margin: 0; }
+.lat-mesa { position: relative; display: block; width: 100%; height: min(44vh, 330px); border: 0; background: radial-gradient(circle, rgba(127, 245, 255, .16), transparent 62%); cursor: pointer; touch-action: none; overflow: hidden; }
+.lat-mesa img { position: absolute; left: 50%; top: 50%; translate: -50% -50%; height: 38%; filter: drop-shadow(0 0 14px #7ff5ff); } .lat-mesa.bien img { animation: lat-bien .4s ease-out; } @keyframes lat-bien { 40% { scale: 1.2; filter: brightness(1.7) drop-shadow(0 0 26px #fff); } }
+.lat-aro { position: absolute; left: 50%; top: 50%; height: 42%; aspect-ratio: .82; translate: -50% -50%; border: 5px solid #cfa8ff; border-radius: 50%; } .lat-aro.justo { border-color: #7ff5ff; box-shadow: 0 0 22px #7ff5ff; }
+.lat-puntos { display: flex; justify-content: center; gap: 1.2em; margin: .5em 0; } .lat-puntos span { display: flex; gap: .35em; opacity: .5; } .lat-puntos span.va { opacity: 1; } .lat-puntos i { width: .8em; height: .8em; border-radius: 50%; border: 2px solid #7ff5ff; } .lat-puntos i.si { background: #7ff5ff; box-shadow: 0 0 8px #7ff5ff; }
+
+/* el final del equilibrio: la ciudad muestra lo que encendiste */
+.ciudad.en-desfile .ciu-noche { filter: brightness(.16) saturate(.3); } .ciudad.en-desfile .mision-boton, .ciudad.en-desfile .zl-cartel { visibility: hidden; }
+body:has(.ciudad.en-desfile) #guiaAhora, body:has(.ciudad.en-desfile) .algo-melo { visibility: hidden; }
+.desfile { position: fixed; left: 50%; bottom: 4vmin; translate: -50% 0; z-index: 95; width: min(92vw, 760px); display: grid; grid-template-columns: 1fr auto auto; gap: .2em .8em; align-items: center; padding: .7em 1.1em; border-radius: 16px; background: rgba(18, 11, 4, .92); border: 3px solid #e7c47a; color: #fff3d2; font-size: clamp(1rem, 1.5vw, 1.4rem); }
+.desfile b { font-size: 1.3em; } .desfile small { grid-column: 1 / -1; grid-row: 2; color: #ffdf9c; font-size: .95em; } .desfile button { border: 2px solid #e7c47a; background: transparent; color: #fff3d2; border-radius: 99px; padding: .3em .9em; font: inherit; font-size: .8em; cursor: pointer; }
+.desfile.v b, .desfile.v small, .desfile.v .zl { animation: desf-v .5s ease-out; } .desfile.fin b { font-size: 1.5em; } @keyframes desf-v { from { opacity: 0; translate: 0 10px; } }
+.ciudad.en-desfile #escena .ficha:not(.paso) img { filter: brightness(.34) saturate(.4); } .ciudad.en-desfile #escena .ficha img { transition: filter 1.2s ease; }

@@ -16,13 +16,15 @@
     for (var i = 0; i < n; i++) {
       var el = document.createElement('div'); el.className = 'ave-vuelo'; el.style.width = (46 * esc * (0.88 + Math.random() * 0.24) / AN * 100) + '%';
       if (dir < 0) el.style.setProperty('--sx', '-1');
-      capa.appendChild(el);
+      capa.appendChild(el); el.addEventListener('pointerdown', tocar);
       var lado = i % 2 ? 1 : -1, fila = Math.ceil(i / 2);
       b.aves.push({ el: el, dx: -dir * fila * (30 + Math.random() * 14) * esc, dy: lado * fila * (9 + Math.random() * 7) * esc, fase: Math.random(), modo: i === 0 || Math.random() < 0.6 ? 'aletea' : 'planea',
         tModo: Math.random() * 1.5, fps: 8.5 + Math.random() * 3.5, ph: Math.random() * 6, rot: 0, yAnt: null });
     }
     b.x0 = dir > 0 ? -90 : AN + 90; bandadas.push(b);
   }
+  // tocar un ave: deja caer semillas y las plantas crecen
+  function tocar(e) { var el = e.currentTarget; if (el.__ya || !window.Luces) return; el.__ya = 1; e.stopPropagation(); var r = el.getBoundingClientRect(), c = ciudad.getBoundingClientRect(); Luces.ave((r.left + r.width / 2 - c.left) / c.width * AN, (r.top + r.height / 2 - c.top) / c.height * 756); }
   function paso(t) {
     if (!activo) return;
     var pant = $('#pantalla-algoritmos');

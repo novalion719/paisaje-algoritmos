@@ -308,8 +308,8 @@
     c.innerHTML = '<h2>🏁 Diario de finales</h2><p>Puedes seguir jugando y descubrir todos. Ningún final cierra el juego.</p><div class="ev-juegos"></div><div class="bomba-pie"><button type="button" class="bomba-prim">Cerrar</button><button type="button" class="bomba-sec" data-x="nueva">🔄 Empezar otra historia</button></div>';
     // otra historia desde la mina: el diario se conserva, así todos los finales se pueden descubrir
     c.querySelector('[data-x=nueva]').addEventListener('click', function () {
-      var b = this; if (b.dataset.seguro) { ov.remove(); var libro = Almacen.estado.piedra; Almacen.reiniciarProgreso(); if (libro) { Almacen.estado.piedra = libro; Almacen.guardar(); } try { sessionStorage.setItem('reabrirCiudad', '1'); } catch (e) { /* sin guardado */ } location.reload(); return; }
-      b.dataset.seguro = 1; b.textContent = '¿Seguro? Empiezas de cero (el diario y tu libro se quedan)';
+      var b = this; if (b.dataset.seguro) { ov.remove(); Almacen.otraHistoria(); try { sessionStorage.setItem('reabrirCiudad', '1'); } catch (e) { /* sin guardado */ } location.reload(); return; }
+      b.dataset.seguro = 1; b.textContent = '¿Seguro? Quedan 2 ★ por edificio, tus secretos y tu libro. Las misiones se hacen de nuevo';
     });
     var fila = c.querySelector('.ev-juegos');
     FINALES.forEach(function (f) { var v = fv[f.id], b = crear('div', 'bomba-robot' + (v ? ' hecho' : ''), '<span style="font-size:2.2em">' + (v ? f.icono : '❔') + '</span><b>' + (v ? f.nombre : '???') + '</b><small>' + (v ? '✅ desbloqueado' : f.pista) + '</small>'); b.style.cursor = 'default'; fila.appendChild(b); });

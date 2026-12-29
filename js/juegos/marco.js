@@ -177,13 +177,14 @@
 
     /* Resultado: o = {aprobado, estrellas, mensaje, onOtraVez} (guarda el resultado) */
     M.resultado = function (o) {
-      var tope = TOPE[nivel] || 5, topado = o.aprobado && o.estrellas >= tope && tope < 5; o.estrellas = Math.min(o.estrellas, tope);
+      var tope = TOPE[nivel] || 5, perdon = o.aprobado && o.estrellas < tope && window.Luces && ctx.info && Luces.perdona(ctx.info.id); if (perdon) o.estrellas++; var topado = o.aprobado && o.estrellas >= tope && tope < 5; o.estrellas = Math.min(o.estrellas, tope);
       ctx.registrar({ aprobado: o.aprobado, estrellas: o.estrellas });
       if (o.aprobado) { C.sonidoOk(cfg); M.mascota('feliz', o.mensaje || '¡Muy bien!', 0); M.estrellitas(); }
       else { C.sonidoError(cfg); M.mascota('triste', o.mensaje || '¡Inténtalo otra vez!', 0); }
       var cuerpo = C.el('div', { class: 'resultado' }, [
         C.el('h2', { text: o.aprobado ? '🎉 ¡Muy bien!' : '💪 ¡Casi!' }),
         C.el('p', { class: 'estrellas-grandes', 'aria-label': o.estrellas + ' de 5 estrellas', text: C.estrellas(o.estrellas) }),
+        perdon ? C.el('p', { class: 'tope-nivel', text: 'El don de esta zona perdonó un tropiezo: +1 ★' }) : null,
         topado ? C.el('p', { class: 'tope-nivel', text: 'Ganaste todo lo de este nivel. Sube al nivel ' + (nivel + 1) + ' para llegar a ' + TOPE[nivel + 1] + ' ★' }) : null,
         C.el('div', { class: 'acciones' }, [
           C.el('button', { type: 'button', id: 'btnOtraVez', class: 'accion-icono', 'aria-label': 'Jugar otra vez', on: { click: function () { M.ocultarBurbuja(); o.onOtraVez(); } } },

@@ -407,7 +407,7 @@
     },
     puntos: function () { return { top: EDIF_TOP, cx: CRISTAL_X, cy: CRISTAL_Y }; },
     plantar: function () { plantarPremios(true); },
-    corromper: corromper, esperanza: esperanza, calmarUno: function () { if (H().corrupcion && !enFinal) cogidas++; }, esperanzada: viva, hayCristal: hayCristal, cayendo: function () { return enFinal; },
+    corromper: corromper, esperanza: esperanza, calmarUno: function () { if (H().corrupcion && !enFinal) cogidas += window.Latido && Latido.hecho() ? 2 : 1; }, esperanzada: viva, hayCristal: hayCristal, cayendo: function () { return enFinal; },
     actualizar: function () { if (!ciudad) return; estado(); banner.hidden = !H().corrupcion || enFinal; despertar(); },
     manejaClic: function () {
       var h = H(); if (window.Mina && Mina.enInicio()) { fx.melo('La torre está apagada. Dicen que con un cristal de la mina despierta.'); return true; }

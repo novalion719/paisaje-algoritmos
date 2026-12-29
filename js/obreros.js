@@ -112,7 +112,7 @@
     // los carros están reparados: comienza la ciudad viva
     activar: function () { if (activo) return; activo = true; spawnT = 2; var h = H(); h.cajasTorre = h.cajasTorre || 0; pintarCaja(); },
     paso: paso,
-    repartoTerminado: function () { repartoEnCurso = false; if (cajaN >= POR_CAJA) setTimeout(llamarReparto, 50); var h = H(); if ((h.cajasTorre || 0) >= CAJAS_TORRE && !h.abundancia) { h.abundancia = true; Almacen.guardar(); fx.aviso({ icono: '🧺', titulo: '¡Abundancia!', texto: 'Hay 12 cajas en la torre. Mientras estén ahí, los edificios gastan menos energía.' }); if (window.Ciudad) Ciudad.actualizar(); } },
+    repartoTerminado: function () { repartoEnCurso = false; if (cajaN >= POR_CAJA) setTimeout(llamarReparto, 50); var h = H(); if ((h.cajasTorre || 0) >= CAJAS_TORRE && !h.abundancia) { h.abundancia = true; Almacen.guardar(); fx.aviso({ icono: '🧺', titulo: '¡Abundancia!', texto: 'Hay 12 cajas en la torre y Cultura llamó a compartirlas. Mientras estén ahí, los edificios gastan menos energía.' }); if (window.Ciudad) Ciudad.actualizar(); } },
     golpear: function (x, y, r) { obreros.forEach(function (w) { if (Math.hypot(w.x - x, (w.y - y) * 1.3) < r) w.stun = 2.5; }); },
     limpiar: function () { obreros.forEach(function (w) { w.el.remove(); }); obreros = []; creados = 0; activo = false; repartoEnCurso = false; cajaN = 0; pintarCaja(); },
     cajas: function () { return cajaN; }

@@ -115,12 +115,12 @@
         if (h.combos && typeof h.combos === 'object') hb.combos = { desact: !!h.combos.desact, festival: !!h.combos.festival, pagina: !!h.combos.pagina };
         if (h.mina && typeof h.mina === 'object') { ['torre', 'carga', 'sacados', 'avisos'].forEach(function (k) { hb.mina[k] = Math.max(0, Math.min(k === 'sacados' ? 999 : 3, h.mina[k] | 0)); }); hb.mina.agotada = !!h.mina.agotada; hb.mina.tipo = ['atomica', 'antimateria', 'gravitatoria', 'mutagena'].indexOf(h.mina.tipo) >= 0 ? h.mina.tipo : null; }
         else if (hb.energizados.length || hb.bomba !== 'no' || IDS_TODAS.some(function (id) { return base.actividades[id].estrellas > 0; })) hb.mina.torre = 1;   // partidas guardadas antes de que existiera la mina: la torre ya estaba encendida
-        hb.creados = !!h.creados || hb.mina.torre > 2 || hb.torreRota || hb.energizados.length > 0 || hb.bomba !== 'no' || IDS_TODAS.some(function (id) { return base.actividades[id].intentos > 0 || base.actividades[id].hecha; });
+        hb.otra = !!h.otra; hb.creados = !!h.creados || hb.mina.torre > 2 || !hb.otra && ( hb.torreRota || hb.energizados.length > 0 || hb.bomba !== 'no' || IDS_TODAS.some(function (id) { return base.actividades[id].intentos > 0 || base.actividades[id].hecha; }));
         ['azul', 'blanco'].forEach(function (k) { if (h.cristal === k) hb.cristal = k; }); if (h.cristal === null) hb.cristal = null;
         ['blanco', 'ancestral', 'hojas', 'patrimonio', 'fragmento'].forEach(function (k) { if (h[k] && typeof h[k] === 'object' || typeof h[k] === 'string') hb[k] = h[k]; }); if (h.retos2 && typeof h.retos2 === 'object') hb.retos2 = h.retos2; hb.lore = h.lore | 0;
         ['grietas', 'escudo', 'tMapa', 'descuido'].forEach(function (k) { if (typeof h[k] === 'number') hb[k] = h[k]; }); hb.pagina = !!h.pagina; hb.semilla = !!h.semilla;
         if (h.nunca && Array.isArray(h.nunca.dan)) hb.nunca = h.nunca;
-        hb.sellada = !!h.sellada; if (h.luces && typeof h.luces === 'object') hb.luces = { m: Object.assign({}, h.luces.m), s: Object.assign({}, h.luces.s), notas: h.luces.notas | 0, faroles: h.luces.faroles | 0 };
+        hb.sellada = !!h.sellada; if (h.luces && typeof h.luces === 'object') hb.luces = { m: Object.assign({}, h.luces.m), s: Object.assign({}, h.luces.s), notas: h.luces.notas | 0, faroles: h.luces.faroles | 0, aves: h.luces.aves | 0 }; if (h.luces && h.luces.r) hb.luces.r = Object.assign({}, h.luces.r);
         if (h.mapaBomba && typeof h.mapaBomba.v === 'number' && typeof h.mapaBomba.t === 'string') hb.mapaBomba = { t: h.mapaBomba.t, v: Math.max(0, Math.min(1, h.mapaBomba.v)) };
         if (h.energia && typeof h.energia === 'object') { hb.energia = {}; Object.keys(h.energia).forEach(function (k) { if (IDS_TODAS.indexOf(k) >= 0 && typeof h.energia[k] === 'number') hb.energia[k] = Math.max(0, Math.min(100, h.energia[k])); }); }
         ['cieloVal', 'observatorio', 'fallos', 'mejoras'].forEach(function (k) { if (typeof h[k] === 'number') hb[k] = h[k]; });
@@ -206,12 +206,19 @@
     estado.config = cfg; estado.sobreviviente = !!sob; estado.finalesVistos = fv; // se conserva la configuración, la marca de sobreviviente y los finales ya vistos
     guardar();
   }
+  // otra historia: se empieza de nuevo, pero no del todo. Quedan hasta 2 estrellas por edificio, los secretos, el libro y el diario.
+  // Las misiones, los retos y el resto de estrellas se ganan otra vez: cada final pide su propio camino.
+  function otraHistoria() {
+    var est = {}, s = window.Luces ? Luces.secretos() : {}, pi = estado.piedra, vi = estado.vistas; IDS_TODAS.forEach(function (id) { est[id] = Math.min(2, estado.actividades[id].estrellas); }); reiniciarProgreso();
+    IDS_TODAS.forEach(function (id) { estado.actividades[id].estrellas = est[id]; estado.actividades[id].hecha = est[id] > 0; }); if (pi) estado.piedra = pi; estado.vistas = vi || {}; estado.avisoMostrado = true; estado.historia.otra = true; estado.historia.luces = { m: {}, s: s, r: {} }; guardar();
+  }
   // tras el apocalipsis: todo vuelve a empezar, pero queda el letrero de "sobreviviente"
   function reiniciarSobreviviente() { var cfg = estado.config, fv = estado.finalesVistos || {}, pi = estado.piedra; estado = porDefecto(); estado.config = cfg; if (pi) estado.piedra = pi; estado.sobreviviente = true; estado.finalesVistos = fv; guardar(); }
   // diario de finales: cada final visto queda guardado aunque se reinicie la ciudad
   function finalVisto(id) { estado.finalesVistos = estado.finalesVistos || {}; if (!estado.finalesVistos[id]) { estado.finalesVistos[id] = true; guardar(); return true; } return false; }
 
   window.Almacen = {
+    otraHistoria: otraHistoria,
     get estado() { return estado; },
     IDS_OBLIGATORIAS: IDS_OBLIGATORIAS,
     IDS_TODAS: IDS_TODAS,
