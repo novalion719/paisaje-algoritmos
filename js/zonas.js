@@ -57,6 +57,10 @@
   capa('patrimonio', 'Secretos', 'Edificio que guarda el gran cristal', 'punto', { x: 516, y: 172, w: 92 }, 'Punto = centro de la base. «w» = ancho.', '#ffffff');
   capa('carroFundadores', 'Secretos', 'Carro de los fundadores (tapado con una lona)', 'punto', { x: 1150, y: 134 }, 'Dónde espera el carro antiguo, detrás de Ingeniería (fuera del campo, para no estorbar la siembra).', '#ffb347');
   capa('semillaAncestral', 'Secretos', 'Semilla ancestral', 'punto', { x: 724, y: 604 }, 'Dónde aparece la semilla dorada, junto a Biología.', '#ffd23c');
+  capa('campana', 'Ayudas', 'Campana de Artes', 'punto', { x: 196, y: 168 }, 'Avisa de los meteoros.', '#ffe08a');
+  capa('laboratorio', 'Ayudas', 'Laboratorio de Biología', 'punto', { x: 712, y: 650 }, 'Donde se estudian los fragmentos.', '#9dff8a');
+  capa('lanzador', 'Ayudas', 'Lanzador de Ingeniería', 'punto', { x: 1150, y: 214 }, 'De donde salen los cohetes.', '#ffb35a');
+  capa('radio', 'Ayudas', 'Radio de Lenguaje', 'punto', { x: 140, y: 470 }, 'Para hablar con los visitantes.', '#9fffe0');
   capa('latido', 'Secretos', 'El latido del cristal', 'punto', { x: 150, y: 330 }, 'Dónde se oye el latido, junto a Artes.', '#7ff5ff');
   capa('drones', 'Taller y robots', 'Ronda de los drones (circuito cerrado)', 'linea', [[672, 120], [800, 150], [930, 215], [1000, 330], [940, 480], [820, 570], [672, 600], [524, 570], [404, 480], [344, 330], [414, 215], [544, 150]], 'Circuito por el que vuelan los drones luminosos.', '#9fe8ff', true);
 

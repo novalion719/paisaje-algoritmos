@@ -8,8 +8,8 @@
   var C = window.Comun;
   var CLAVE_OK = 'algoritmos_invasores_desbloqueado', CLAVE_REC = 'algoritmos_invasores_record';
   var RETOS = [
-    { id: 'repetir', titulo: 'Reto 1 · Repetir', texto: '5 invasores en fila. Rómpelos todos con el programa más corto. ¡Una repetición ahorra muchos bloques!', cols: 5, aliens: [1, 1, 1, 1, 1], inicio: 0, max: 8, bueno: 4, regular: 6, pista: 'Prueba: 🔁 repetir 5 veces → 🔫 disparar y ➡️ mover.' },
-    { id: 'si', titulo: 'Reto 2 · Si… entonces', texto: 'Hay huecos entre los invasores. Dispara solo cuando haya uno arriba.', cols: 7, aliens: [1, 1, 0, 1, 0, 1, 1], inicio: 0, max: 8, bueno: 4, regular: 6, pista: 'Prueba: 🔁 repetir 7 veces → ❓ si hay invasor → 🔫 ; luego ➡️ mover.' }
+    { id: 'repetir', titulo: 'Programa la nave: repetir', texto: 'Rompe los 5 invasores con un programa: la nave dispara hacia arriba y avanza un lugar cada vez. Repetir ahorra muchos bloques.', cols: 5, aliens: [1, 1, 1, 1, 1], inicio: 0, max: 8, bueno: 4, regular: 6, pista: 'Prueba: 🔁 repetir 5 veces → 🔫 disparar y ➡️ mover.' },
+    { id: 'si', titulo: 'Programa la nave: si… entonces', texto: 'Ahora hay huecos. Haz que la nave recorra toda la fila y dispare solo cuando haya un invasor arriba.', cols: 7, aliens: [1, 1, 0, 1, 0, 1, 1], inicio: 0, max: 8, bueno: 4, regular: 6, pista: 'Prueba: 🔁 repetir 7 veces → ❓ si hay invasor → 🔫 disparar; ↩ salir del bloque y ➡️ mover.' }
   ];
   var COL = ['#7ff5ff', '#ff9ad0', '#ffe680', '#9dff8a'];
 
@@ -18,9 +18,11 @@
     iniciar: function (cont, ctx) {
       var M = Marco.crear(cont, ctx, {
         nivel: 2, iconosFx: ['💎', '⭐', '✨'], alCambiarNivel: function () {},
-        ayuda: { lineas: ['🔧 Primero programa el cañón con bloques.', '🔁 Repetir y ❓ si… ahorran bloques.', '🔫 Después, ¡a defender la ciudad!', '⬅️ ➡️ mueven y la barra espaciadora dispara.'] },
+        ayuda: { lineas: ['🔧 Primero programa el cañón con bloques: toca uno para agregarlo y pulsa ▶ Ejecutar.', '🔁 Repetir hace varias veces lo que tiene dentro. ❓ Si… solo lo hace cuando hay un invasor arriba.', '↩ Salir del bloque: lo siguiente que agregues va afuera.', '🔫 Después, ¡a defender la ciudad!', '⬅️ ➡️ mueven y la barra espaciadora dispara.'] },
         textoAyuda: function () { return 'Pasa los dos retos de bloques para desbloquear el juego completo.'; }
       });
+      // aquí no hay niveles que elegir
+      var nv = M.raiz.querySelector('.pj-nivel'); if (nv) nv.hidden = true, nv.style.display = 'none';
       var desbloqueado = false; try { desbloqueado = localStorage.getItem(CLAVE_OK) === '1'; } catch (e) { /* sin guardado */ }
       var parar = function () {};
       function limpiarCentro() { parar(); C.limpiar(M.centro); M.cerrarCapa(); }
@@ -29,7 +31,7 @@
       function desafio(n) {
         limpiarCentro(); M.vidas(0, 0);
         var reto = RETOS[n], prog = [], destino = prog, corriendo = false;
-        M.consigna('🔧 ' + reto.titulo); M.cuenta(''); M.mascota('feliz', reto.texto, 5200);
+        M.consigna('🔧 ' + reto.titulo); M.cuenta((n + 1) + ' de ' + RETOS.length); M.mascota('feliz'); ctx.hablar(reto.texto);
         var zona = C.el('div', { class: 'iv-reto' });
         var escena = C.el('div', { class: 'iv-escena', role: 'img', 'aria-label': 'Fila de invasores y el cañón' });
         var cols = []; for (var i = 0; i < reto.cols; i++) { var c = C.el('div', { class: 'iv-col' }, [C.el('div', { class: 'iv-alien', text: reto.aliens[i] ? '👾' : '' })]); cols.push(c); escena.appendChild(c); }
@@ -37,6 +39,8 @@
         escena.style.setProperty('--n', reto.cols);
         var lista = C.el('div', { class: 'iv-prog', 'aria-label': 'Tu programa' });
         var info = C.el('div', { class: 'iv-info' });
+        var salirB = C.el('button', { type: 'button', class: 'iv-pal sale', id: 'ivSale', on: { click: function () { if (corriendo) return; destino = padre(prog, destino) || prog; pintaProg(); } } });
+        lista.addEventListener('click', function (e) { if (e.target === lista && !corriendo) { destino = prog; pintaProg(); } });
         function bloques() { var t = 0; (function c(l) { l.forEach(function (b) { t++; if (b.hijos) c(b.hijos); }); })(prog); return t; }
         function pintaProg() {
           C.limpiar(lista);
@@ -53,17 +57,17 @@
                 el.appendChild(C.el('span', { class: 'iv-ti', text: '❓ si hay invasor arriba' })); var inner2 = C.el('div', { class: 'iv-inner' }); el.appendChild(inner2); dibuja(b.hijos, inner2, nivel + 1);
                 el.addEventListener('click', function (e) { if (e.target === el || e.target.classList.contains('iv-ti') || e.target === inner2) { destino = b.hijos; pintaProg(); } });
               } else el.appendChild(C.el('span', { text: b.tipo === 'der' ? '➡️ mover' : (b.tipo === 'izq' ? '⬅️ mover' : '🔫 disparar') }));
-              var x = C.el('button', { type: 'button', class: 'iv-x', 'aria-label': 'Quitar bloque', text: '✕' }); x.addEventListener('click', function (e) { e.stopPropagation(); l.splice(k, 1); if (b.hijos === destino) destino = prog; pintaProg(); }); el.appendChild(x);
+              var x = C.el('button', { type: 'button', class: 'iv-x', 'aria-label': 'Quitar bloque', text: '✕' }); x.addEventListener('click', function (e) { e.stopPropagation(); if (corriendo) return; l.splice(k, 1); if (destino !== prog && !padre(prog, destino)) destino = prog; pintaProg(); }); el.appendChild(x);
               cont.appendChild(el);
             });
           })(prog, lista, 0);
           if (!prog.length) lista.appendChild(C.el('p', { class: 'iv-vacio', text: 'Toca los bloques de abajo para armar tu programa.' }));
-          var t = bloques(); info.textContent = 'Bloques: ' + t + ' de ' + reto.max + (t <= reto.bueno ? ' · ¡excelente!' : '');
+          var t = bloques(); salirB.hidden = destino === prog; salirB.textContent = '↩ salir del bloque'; info.textContent = 'Bloques: ' + t + ' de ' + reto.max + (t <= reto.bueno ? ' · ¡excelente!' : '');
         }
         function agregar(tipo) {
-          if (corriendo || bloques() >= reto.max) { C.sonidoError(ctx.config); return; }
+          if (corriendo) return; if (bloques() >= reto.max) { C.sonidoError(ctx.config); M.mascota('normal', 'Ya usaste los ' + reto.max + ' bloques. Quita uno con ✕ o usa 🔁 repetir.', 3500); return; }
           var b = { tipo: tipo }; if (tipo === 'repetir') { b.n = reto.cols; b.hijos = []; } if (tipo === 'si') b.hijos = [];
-          destino.push(b); if (b.hijos) destino = b.hijos; else if (destino !== prog && destino.length >= 1 && false) destino = prog;
+          destino.push(b); if (b.hijos) destino = b.hijos;
           C.sonidoOk(ctx.config); pintaProg();
         }
         var paleta = C.el('div', { class: 'iv-paleta' });
@@ -71,11 +75,14 @@
           if (t[0] === 'si' && n === 0) return;
           paleta.appendChild(C.el('button', { type: 'button', class: 'iv-pal ' + t[0], 'data-b': t[0], text: t[1], on: { click: function () { agregar(t[0]); } } }));
         });
+        // vuelve al bloque de afuera: sin esto, lo que se agrega queda siempre dentro del último bloque
+        function padre(l, h) { for (var k = 0; k < l.length; k++) { if (!l[k].hijos) continue; if (l[k].hijos === h) return l; var r = padre(l[k].hijos, h); if (r) return r; } return null; }
+        paleta.appendChild(salirB);
         var ejecutar = C.el('button', { type: 'button', class: 'iv-ejec', id: 'ivEjecutar', text: '▶ Ejecutar', on: { click: correr } });
         var borrar = C.el('button', { type: 'button', class: 'iv-borrar', text: '🗑 Borrar', on: { click: function () { if (corriendo) return; prog.length = 0; destino = prog; pintaProg(); reiniciaEscena(); } } });
         var salir = C.el('button', { type: 'button', class: 'iv-saltar', id: 'ivSaltar', text: 'Ir directo al juego', on: { click: function () { if (desbloqueado) libre(); else M.mascota('normal', 'Primero pasa los dos retos de bloques 🙂', 3000); } } });
         zona.appendChild(escena); zona.appendChild(C.el('p', { class: 'iv-texto', text: reto.texto })); zona.appendChild(lista); zona.appendChild(info);
-        zona.appendChild(paleta); zona.appendChild(C.el('div', { class: 'iv-acc' }, [ejecutar, borrar, salir])); zona.appendChild(C.el('p', { class: 'iv-pista', text: '💡 ' + reto.pista }));
+        zona.appendChild(paleta); zona.appendChild(C.el('div', { class: 'iv-acc' }, [ejecutar, borrar, salir])); var pis = C.el('p', { class: 'iv-pista' }, [C.el('button', { type: 'button', class: 'iv-borrar', id: 'ivPista', text: '💡 Pista', on: { click: function () { pis.textContent = '💡 ' + reto.pista; } } })]); zona.appendChild(pis);
         M.centro.appendChild(zona); pintaProg();
 
         var pos = reto.inicio, vivos;
@@ -98,7 +105,7 @@
           if (corriendo || !prog.length) return; corriendo = true; ejecutar.disabled = true; reiniciaEscena(); M.ocultarBurbuja();
           await esperar(300); await ejecutaLista(prog); await esperar(500);
           corriendo = false; ejecutar.disabled = false; if (!M.vivo()) return;
-          if (vivos.some(function (v) { return v; })) { M.mascota('normal', 'Aún quedan invasores. Cambia tu programa y prueba otra vez.', 3500); return; }
+          if (vivos.some(function (v) { return v; })) { M.mascota('normal', vivos.filter(function (v) { return v; }).length + ' de ' + reto.aliens.filter(Boolean).length + ' siguen ahí. Mira hasta dónde llegó la nave, cambia tu programa y prueba otra vez.', 5000); return; }
           var t = bloques(), est = t <= reto.bueno ? 3 : (t <= reto.regular ? 2 : 1);
           C.sonidoOk(ctx.config);
           M.abrirCapa(C.el('div', { class: 'resultado' }, [
@@ -200,7 +207,8 @@
         M.alTecla(function (e) {
           var k = { ArrowLeft: 'izq', ArrowRight: 'der', ' ': 'disp' }[e.key]; if (k) { e.preventDefault(); teclas[k] = e.type !== 'keyup'; }
         });
-        document.addEventListener('keyup', function (e) { var k = { ArrowLeft: 'izq', ArrowRight: 'der', ' ': 'disp' }[e.key]; if (k) teclas[k] = false; });
+        window.addEventListener('blur', function s() { if (!M.vivo()) { window.removeEventListener('blur', s); return; } teclas.izq = teclas.der = teclas.disp = false; });
+        document.addEventListener('keyup', function s(e) { if (!M.vivo()) { document.removeEventListener('keyup', s); return; } var k = { ArrowLeft: 'izq', ArrowRight: 'der', ' ': 'disp' }[e.key]; if (k) teclas[k] = false; });
         window.__test = { invasores: { fase: 'libre', estado: function () { return { vidas: vidas, puntos: puntos, nivel: nivel, vivos: aliens.filter(function (a) { return a.vivo; }).length, balas: balas.length }; }, teclas: teclas, destruirTodos: function () { aliens.forEach(function (a) { a.vivo = false; }); }, cañon: function () { return cañon.x; } } };
         empezar();
       }

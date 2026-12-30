@@ -179,7 +179,7 @@
     var E = Carros.EDIF(), h = H(), a = Almacen.estado.actividades, r = { destruidos: [], tocados: [] }; k = k || 1;
     Object.keys(E).forEach(function (id) {
       var e = E[id]; if (h.destruidos.indexOf(id) >= 0) return; var d = Math.max(0, Math.hypot(e.cx - x, (e.cy + e.w * 0.15 - y) * 1.3) - e.w * 0.35) / k;
-      if (d > RADIOS[3]) return; var n = d <= RADIOS[0] ? 5 : (d <= RADIOS[1] ? 3 : (d <= RADIOS[2] ? 2 : 1)), antes = a[id].estrellas;
+      if (d > RADIOS[3]) return; var n = d <= RADIOS[0] ? 5 : (d <= RADIOS[1] ? 3 : (d <= RADIOS[2] ? 2 : 1)), antes = a[id].estrellas; if (window.Defensa && Defensa.protegido(id)) n = Math.floor(n / 2); if (!n) return;
       Almacen.perder(id, n * 3); if (window.Energia) Energia.pintar(); if (n === 5) { h.destruidos.push(id); r.destruidos.push(id); } else r.tocados.push(id);
       var cr = a[id].estrellas === 0 && Carros.quitarCristal(id);
       setTimeout(function () { flota(n === 5 ? '💥' : (antes ? '−' + Math.min(n, antes) + ' ⭐' : '') + (cr ? ' 💎✖' : ''), e.cx, e.cy - e.w * 0.35); }, 700);

@@ -1,0 +1,75 @@
+/* El cristal del altar y Lluvia de palabras (v51). Va después de puzles.css */
+
+/* ---------- cristal ---------- */
+.pzr .sala9 { background: #0b0906 url(../assets/puzles/sala.webp) center/cover; }
+.pzr .sala9::before { content: ''; position: absolute; inset: 0; background: #06050ac8; }
+.pzr .zonaC { touch-action: none; }
+.pzr .pz { pointer-events: none; }
+.pzr .cris9 .min9 { color: #8fdcff; }
+.pzr .cris9 .num { transition: color .3s; }
+.pzr .cris9 .num.pasado { color: #ffb49e; }
+.gemas { display: flex; gap: 6px; justify-content: center; font-size: 1.5rem; line-height: 1.2; }
+.gemas i { font-style: normal; opacity: .28; filter: grayscale(1); }
+.gemas i.s { opacity: 1; filter: drop-shadow(0 0 7px #7fd0ff); }
+.gemas.gran { font-size: 2.6rem; gap: 12px; margin: 6px 0; }
+.gemas.gran i.s { animation: gema9 .55s cubic-bezier(.3, 1.6, .5, 1) both; }
+.gemas.gran i:nth-child(2) { animation-delay: .18s; }
+.gemas.gran i:nth-child(3) { animation-delay: .36s; }
+@keyframes gema9 { from { transform: scale(0) rotate(-40deg); } to { transform: none; } }
+.fin9 p { margin: 4px 0; }
+.fin9 #otra9 { margin: 8px 0 2px; }
+
+/* ---------- lluvia ---------- */
+.pj-tarjeta .pagi9 { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin: 8px auto; }
+.pj-tarjeta .pagi9 .mini9 { width: 96px; aspect-ratio: 16/9; object-fit: cover; border: 1px solid #8a6a34; border-radius: 5px; display: block; }
+.pzr .cae { cursor: pointer; border-width: 3px; touch-action: manipulation; }
+.pzr .tecl2.tres9 { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; max-width: 760px; margin: 0 auto; touch-action: manipulation; }
+.pzr .tecl2.tres9 button { min-width: 0; min-height: 44px; touch-action: manipulation; user-select: none; }
+.pzr .tecl2.tres9 button:nth-child(21) { grid-column: 2; }
+.pzr .z9, .pzr .esce, .pzr .ficha3, .pzr .hue4.lle { touch-action: none; }
+.pzr .esce img { -webkit-user-drag: none; pointer-events: none; }
+.pzr .esce.elegida { outline: 3px solid #ffd23c; }
+.pzr .vuela { opacity: .35; }
+.pzr .sombra9 { position: fixed !important; z-index: 40; pointer-events: none; margin: 0; opacity: .92; box-shadow: 0 10px 26px #000c; flex: none !important; max-width: none !important; }
+.pzr .hue4 { max-width: 230px; }
+
+/* letra grande (Ajustes): estos dos juegos también crecen */
+.z-cristal .lado, .z-lluvia .lado { font-size: 1rem; }
+.z-cristal .lado h3, .z-lluvia .lado h3 { font-size: 1.03rem; }
+.z-cristal .ama, .z-lluvia .ama { font-size: .95rem; }
+.z-cristal .lado button, .z-lluvia .lado button { font-size: 1rem; }
+.z-cristal .av, .z-lluvia .av { font-size: 1.05rem; }
+.z-lluvia .esce { font-size: .86rem; }
+.z-lluvia .esce.prot { font-size: 1rem; }
+.z-lluvia .hue4 { font-size: .84rem; }
+.z-lluvia .ficha3 { font-size: 1.05rem; }
+.z-lluvia .mazo.dos .esce { font-size: .81rem; }
+.z-lluvia .fog { overflow: hidden auto; }
+.z-lluvia .metaF { font-size: 1rem !important; }
+@media (max-height: 720px) {
+  .z-cristal .lado, .z-lluvia .lado { gap: 5px; padding: 6px 9px; }
+  .z-cristal .lado h3, .z-lluvia .lado h3 { font-size: .93rem; }
+  .z-cristal .ama, .z-lluvia .ama { font-size: .86rem; line-height: 1.25; }
+  .z-cristal .lado button { min-height: 36px; }
+  .z-cristal .num { font-size: 24px; }
+  .gemas { font-size: 1.2rem; }
+}
+@media (max-height: 640px) {
+  .z-cristal .av, .z-lluvia .av { font-size: .95rem; }
+  .z-lluvia .esce { font-size: .8rem; }
+  .z-lluvia .lado > .mini9 { width: 60%; }
+}
+@media (min-width: 1600px) and (min-height: 880px) {
+  .z-lluvia .esce { flex-basis: 230px; font-size: 1.1rem; }
+  .z-lluvia .esce.prot { flex-basis: 300px; font-size: 1.2rem; }
+  .z-lluvia .hue4 { font-size: 1.05rem; min-height: 92px; max-width: 260px; }
+  .z-lluvia .mazo.dos .esce { font-size: 1.05rem; min-height: 72px; }
+  .z-lluvia .ficha3 { font-size: 1.25rem; }
+  .z-cristal .lado, .z-lluvia .lado { width: 290px; }
+  .z-cristal .ama, .z-lluvia .ama { font-size: 1.12rem; }
+  .z-cristal .lado h3, .z-lluvia .lado h3 { font-size: 1.2rem; }
+}
+@media (min-height: 700px) and (min-width: 1200px) and (max-width: 1599px) {
+  .z-lluvia .mazo.dos .esce { font-size: .9rem; min-height: 58px; }
+  .z-lluvia .esce { font-size: .92rem; }
+}

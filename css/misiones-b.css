@@ -1,0 +1,44 @@
+/* Juegos del mapa: semilla ancestral y fruta dorada, rompecabezas de las hojas, constelación, engranajes, fondo de la mina, invasores */
+
+/* fruta dorada de los árboles majestuosos */
+.fruta-oro { position: absolute; z-index: 9; translate: -50% -50%; width: 3.6%; min-width: 34px; aspect-ratio: 1; padding: 0; border: 0; background: transparent; cursor: pointer; pointer-events: auto !important; animation: ev-flota 2s ease-in-out infinite; }
+.fruta-oro i { position: absolute; inset: -35%; border-radius: 50%; background: radial-gradient(circle, rgba(255, 214, 80, .75), transparent 66%); animation: hoja-brilla 1.6s infinite; }
+.fruta-oro span, .fruta-vuela { font-size: clamp(1.2rem, 2.2vw, 2.3rem); line-height: 1; filter: sepia(1) saturate(5) hue-rotate(-8deg) brightness(1.25) drop-shadow(0 0 6px #ffd23c); }
+.fruta-oro span { position: relative; } .fruta-oro:hover, .fruta-oro:focus-visible { scale: 1.25; outline: 0; }
+.fruta-vuela { position: absolute; z-index: 12; translate: -50% -50%; pointer-events: none; }
+.ciudad.plazas .fruta-oro, .ciudad.mundo-lleno .fruta-oro { visibility: hidden; }
+
+/* canales de la semilla */
+.can-mesa svg { max-height: calc(94vh - 17em); } .can-mesa .gi { transition: transform .22s; } .can-dice { min-height: 1.4em; margin: .4em 0 0; font-weight: 700; color: #9fe0ff; }
+.can-mesa .cel:focus { outline: none; } .can-mesa .cel:focus-visible rect { stroke: #ffe680; stroke-width: 4; }
+
+/* rompecabezas */
+.bomba-caja.rompe { width: min(94vw, 880px, calc((94vh - 13em) * 1.27)); } .rompe .rompe-dice { min-height: 2.6em; margin: 0 0 .3em; display: grid; place-items: center; }
+.rompe-marco { overflow: hidden; } .rompe-fondo { display: block; width: 100%; height: 100%; opacity: .3; filter: grayscale(.8) blur(5px); }
+.rompe-pieza { pointer-events: none; } .rompe-pieza canvas { display: block; width: 100%; height: auto; pointer-events: auto; } .rompe-pieza.ok canvas { pointer-events: none; }
+.rompe-pieza:focus { outline: none; } .rompe-pieza:focus-visible { filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 7px #ffd23c); }
+
+/* constelación: la losa y el cielo, lado a lado */
+.bomba-caja.cielo-caja { width: min(94vw, 900px); } .cons-dice { min-height: 2.6em; margin: 0 0 .3em; }
+.cons-dos { display: flex; gap: 1em; justify-content: center; align-items: flex-end; } .cons-dos figure { margin: 0; flex: 1 1 0; min-width: 0; } .cons-dos svg { display: block; width: 100%; max-height: calc(94vh - 15em); touch-action: none; } .cons-dos .cons { background: #050a22; border-radius: 12px; }
+.cons-dos figcaption { font-weight: 700; margin-top: .2em; }
+.losa-svg line { stroke: #2f281d; stroke-width: 2.4; stroke-linecap: round; } .losa-svg line.ya { stroke: #ffd98a; } .losa-svg line.ayuda { stroke: #fff; animation: hoja-brilla 1s infinite; } .losa-svg circle { fill: #2f281d; }
+.cons .es:focus { outline: none; } .cons .es:focus-visible .hal { stroke: #fff; stroke-width: .8; opacity: .8; } .cons .es.va .hal { fill: #7ff5ff; opacity: .85; } .cons .es.va .nuc { fill: #fff; } .cons .une { stroke-width: 1.2; }
+
+/* engranajes */
+.engra { display: block; max-height: calc(94vh - 16em); } .en-meta { margin: 0 0 .4em; } .en-dice { min-height: 1.4em; margin: .4em 0 0; font-weight: 700; color: #ffe680; }
+.engra .gr:focus { outline: none; } .engra .gr:focus-visible polygon { stroke: #fff; stroke-width: 4; }
+
+/* el fondo de la mina: el tablero siempre cabe con su botón */
+.ex-mesa { width: min(100%, calc((94vh - 17.5em) * 1.68)); margin: 0 auto; } .ex-dice { min-height: 1.4em; margin: .4em 0 0; font-weight: 700; color: #ffe680; }
+
+/* invasores */
+.iv-pal.sale { border-color: #ffe680; background: #5a4a10; } .iv-bloque.activo > .iv-inner { background: rgba(255, 230, 128, .16); } .iv-bloque.activo > .iv-inner::after { content: "lo siguiente va aquí"; opacity: .75; font-size: .8em; font-weight: 400; align-self: center; }
+
+@media (max-height: 700px) { .bomba-caja { padding-top: .6em; padding-bottom: .7em; } .bomba-caja h2 { margin: .1em 0 .2em; } }
+@media (max-width: 560px) { .cons-dos { flex-direction: column; align-items: center; } .cons-dos figure { flex: none; width: min(60vw, 25vh); } .cons-dos figure + figure { width: min(84vw, 41vh); } .cons-dos svg { max-height: none; } }
+@media (max-width: 560px) and (orientation: portrait) { .can-mesa svg { max-height: 50vh; } }
+.sin-animaciones .fruta-oro, .sin-animaciones .fruta-oro i { animation: none; }
+
+/* el texto claro no se leía sobre el fondo celeste */
+.iv-reto { background: rgba(10, 18, 55, .93); border-radius: 18px; padding: .8em; box-sizing: border-box; } .iv-texto { font-size: 1.1em; font-weight: 700; color: #ffe680; } .iv-vacio, .iv-info, .iv-pista { opacity: 1; }

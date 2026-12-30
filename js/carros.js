@@ -533,10 +533,10 @@
   }
   /* Cada carro reparado tiene un oficio, y se ve sobre él:
        naranja y azul 🍎 llevan comida del granero · verde 💧 riega el campo (las plantas crecen de golpe)
-       rojo 🧱 tapa los agujeros de los meteoros · morado 🔨 repara los edificios golpeados (recupera 1 nivel)
+       rojo ☄️ lleva los fragmentos de meteoro al laboratorio y tapa agujeros · morado 🔨 repara los edificios golpeados (recupera 1 nivel)
      Si no hay trabajo de su oficio, ayudan a repartir. El de los fundadores es el gran repartidor: hasta 3 por edificio y varios por viaje. */
-  var OFICIO = { naranja: 'comida', azul: 'comida', verde: 'riego', rojo: 'agujeros', morado: 'reparar', dorado: 'comida' }, EMB = { comida: '🍎', riego: '💧', agujeros: '🧱', reparar: '🔨' };
-  var NOMOF = { comida: 'llevar comida', riego: 'regar el campo', agujeros: 'tapar agujeros', reparar: 'reparar edificios golpeados' };
+  var OFICIO = { naranja: 'comida', azul: 'comida', verde: 'riego', rojo: 'agujeros', morado: 'reparar', dorado: 'comida' }, EMB = { comida: '🍎', riego: '💧', agujeros: '☄️', reparar: '🔨' };
+  var NOMOF = { comida: 'llevar comida', riego: 'regar el campo', agujeros: 'recoger fragmentos de meteoro y tapar agujeros', reparar: 'reparar edificios golpeados' };
   var visitaHasta = {}, POR_VIAJE = 4;
   function destreza() { return window.Salud && Salud.destreza ? Salud.destreza() : 1; }
   function destinos() { return Object.keys(EDIF).filter(function (id) { return window.Energia && Energia.comida(id) < Energia.MAX && Almacen.niveles(id) < Almacen.NIVELES && (H().destruidos || []).indexOf(id) < 0 && (visitaHasta[id] || 0) < reloj; }).sort(function (p, q) { var a = Almacen.niveles(p) >= 3 ? 0 : 1, b = Almacen.niveles(q) >= 3 ? 0 : 1; return a - b || Energia.comida(p) - Energia.comida(q) || Almacen.niveles(p) - Almacen.niveles(q); }); }
@@ -544,6 +544,7 @@
   // el trabajo que le toca a este carro ahora: [{n, accion}] y a dónde va; null si no hay nada que hacer
   function tarea(v) {
     var of = OFICIO[v.id] || 'comida', oro = v.id === 'dorado', g;
+    if (of === 'agujeros' && window.Defensa && (g = Defensa.cercano(v.x, v.y))) return { que: 'va por un fragmento de meteoro', L: [{ n: nodoCerca(g.x, g.y), accion: function () { Defensa.recoger(g); } }] };
     if (of === 'agujeros' && window.Meteoros && Meteoros.cercano && (g = Meteoros.cercano(v.x, v.y))) return { que: 'va a tapar un agujero', L: [{ n: nodoCerca(g.x, g.y), accion: function () { Meteoros.tapar(g); fx.estallido(g.x, g.y, '#d8c9a8', 22); fx.melo('El carro rojo tapó un agujero: la calle vuelve a ser segura.'); } }] };
     if (of === 'reparar' && (g = Almacen.golpeados()[0]) && red.ramas[g]) return { que: 'va a reparar ' + CORTO[g], L: [{ n: red.ramas[g].fin, accion: function () { if (!Almacen.recuperar(g, 1)) return; Energia.pintar(); Energia.brillo(g); if (window.Ciudad) Ciudad.actualizar(); if (window.Salud) Salud.actualizar(); var e = EDIF[g]; fx.estallido(e.cx, e.cy - 20, '#e0b0ff', 34); Sonidos.efecto('carga', cfg()); fx.melo('El carro morado recuperó un nivel de ' + CORTO[g] + '.'); } }] };
     if (of === 'riego' && window.Cosecha && Cosecha.vivas() > Cosecha.maduras() && red.ramas.robot) return { que: 'va a regar el campo', L: [{ n: red.ramas.robot.fin, accion: function () { Cosecha.regar(); } }] };

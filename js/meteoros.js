@@ -69,7 +69,7 @@
   /* Un meteoro baja despacio desde el cielo, bien visible. Se puede desviar con un clic sobre el propio meteoro (+10 Cielo) y se deshace
      en un fuego artificial suave. Los drones de Ingeniería desvían algunos solos. Con el Observatorio terminado, su láser los destruye.
      Si nadie lo detiene cae y deja un agujero (−15 Cielo). No hay marca en el suelo. */
-  function caidaSeg() { return window.__avisoSeg !== undefined ? window.__avisoSeg : (3.7 + Math.random() * 0.8) * (window.Luces && Luces.hay('cielo') ? 1.5 : 1); }
+  function caidaSeg() { return window.__avisoSeg !== undefined ? window.__avisoSeg : (3.7 + Math.random() * 0.8) * (window.Luces && Luces.hay('cielo') ? 1.5 : 1) * (window.Defensa && Defensa.sabe(2) ? 1.25 : 1); }
   function lanzar() {
     if (window.Mundo && Mundo.muerto()) return false;
     if (agujeros.length + meteoros.length >= 11) return false;
@@ -82,11 +82,12 @@
       var b = document.createElement('button'); b.type = 'button'; b.className = 'met-hit'; b.setAttribute('aria-label', 'Un meteoro cae: haz clic para desviarlo'); capa.appendChild(b); m.hit = b;
       ['pointerdown', 'click'].forEach(function (tipo) { b.addEventListener(tipo, function (e) { e.stopPropagation(); desviar(m, true); }); });   // basta con tocarlo: como se mueve, un clic completo podía fallar
     }
+    var haciaEd = window.Carros && Object.keys(Carros.EDIF()).filter(function (k) { var e = Carros.EDIF()[k]; return Math.hypot(e.cx - a.tx, (e.cy + e.w * 0.1 - a.ty) * 1.2) < e.w * 0.5; })[0]; if (haciaEd && window.Defensa && modo !== 'laser') Defensa.avista(haciaEd);
     meteoros.push(m); Sonidos.efecto('pulso', cfg());
   }
   function desviar(m, jugador) {
     if (m.muerto) return; m.muerto = true; if (m.hit) { m.hit.remove(); m.hit = null; }
-    fuegoArtificial(m.x, m.y);
+    fuegoArtificial(m.x, m.y); if (window.Defensa && Math.random() < (jugador ? 0.5 : 0.25)) Defensa.soltar(m.tx + (Math.random() - 0.5) * 60, m.ty + 20);
     var f = document.createElement('span'); f.className = 'mas-uno'; f.textContent = m.escudo ? '🛡️' : (jugador ? (window.Luces && Luces.hay('cielo') ? '+15 🌌' : '+10 🌌') : '🛸 +5 🌌'); f.style.left = pct(m.x, AN); f.style.top = pct(m.y - 18, AL); capa.appendChild(f); setTimeout(function () { f.remove(); }, 1300);
     if (window.Salud) Salud.subeCielo(jugador ? (window.Luces && Luces.hay('cielo') ? 15 : 10) : 5);
   }
@@ -101,6 +102,7 @@
     fx.onda(x, y, 150, 1.6, '#ffe9b0', 2); Sonidos.efecto('chispa', cfg()); despertar();
   }
   function impacto(x, y) {
+    if (window.Defensa && Defensa.protege(x, y)) { Defensa.chocaEscudo(x, y); return; }   // el escudo de los visitantes lo detiene
     if (window.Salud) Salud.subeCielo(lluviaOn ? -15 : -6);   // uno suelto, fuera de la corrupción, castiga menos
     fx.bola(x, y - 6, 80, 0.9, '#ffb347'); fx.onda(x, y, 170, 0.8, '#ffd27a', 4); fx.destello('#ffd9a0', 260); fx.temblor(450);
     fx.estallido(x, y - 6, '#ffcf70', 40); Sonidos.efecto('explosion', cfg());
@@ -112,7 +114,9 @@
   function golpe(x, y) {
     var E = window.Carros ? Carros.EDIF() : {}, id = Object.keys(E).filter(function (k) { return Math.hypot(E[k].cx - x, (E[k].cy + E[k].w * 0.1 - y) * 1.2) < E[k].w * 0.5; })[0];
     if (window.Carros) Carros.golpear(x, y, 46, 70); if (window.Cosecha && Cosecha.dañarEn) Cosecha.dañarEn(x, y, 34); if (window.Obreros && Obreros.golpear) Obreros.golpear(x, y, 40);
+    if (window.Defensa) Defensa.soltar(x + 40 * (Math.random() < 0.5 ? -1 : 1), y + 26);
     if (!id) { crearAgujero(x, y, true); return; }
+    if (window.Defensa && Defensa.refugio(id)) return;   // la campana de Artes avisó a tiempo
     if (window.Energia && Energia.perder(id, 1, '☄️') && !avisoGolpe) { avisoGolpe = true; fx.melo('Un meteoro golpeó ' + Energia.CAMPOS[id] + ' y le quitó un nivel. Con el Cielo bien cuidado caen menos.'); }
   }
   function crearAgujero(x, y, nuevo) {
@@ -240,7 +244,7 @@
       if (agujeros.length !== lista.length) { agujeros.forEach(function (a) { a.el.remove(); }); agujeros = []; lista.forEach(function (p) { crearAgujero(p[0], p[1], false); }); }
       despertar();
     },
-    lluvia: function (on) { if (on && !lluviaOn) { tLl = 3; despertar(); } lluviaOn = !!on; }, objetos: objetos, lanzar: lanzar, arido: arido, sanar: sanar, progreso: progreso, vaciar: vaciar,
+    lluvia: function (on) { if (on && !lluviaOn) { tLl = 3; despertar(); } lluviaOn = !!on; }, objetos: objetos, lanzar: lanzar, desviar: desviar, arido: arido, sanar: sanar, progreso: progreso, vaciar: vaciar,
     // el agujero más cercano (para el carro que los tapa) y taparlo
     cercano: function (x, y) { return agujeros.slice().sort(function (a, b) { return Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y); })[0]; },
     tapar: function (g) { var i = agujeros.indexOf(g); if (i < 0) return; agujeros.splice(i, 1); g.el.classList.add('tapado'); setTimeout(function () { g.el.remove(); }, 900); H().agujeros = agujeros.map(function (q) { return [Math.round(q.x), Math.round(q.y)]; }); Almacen.guardar(); },
