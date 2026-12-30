@@ -182,7 +182,7 @@ function lluvia(n, j) {
     const cierra = () => {
       if (listo) return; listo = true; const ti = $('#tit').value.trim() || firmar.TI[0], me = $('#men').value.trim() || firmar.ME[0], L = llena().map(deK), li = L.filter(e => e.ti === 1).length, pag = { r: H0.i, p: he, e: L.map(e => e.id), t: ti, m: me }, M2 = mem();
       M2.libro = [...M2.libro.filter(q => q.r !== pag.r), pag].slice(-PAGS.length); pend = n; Almacen.guardar(); $('#ma').innerHTML = ''; di('');
-      cine(tomas(pag), () => fin(3, PAGS[H0.i][6] || '«' + esca(me) + '»', '<div class="pagi9">' + [mini(H0.im), ...L.map(e => mini(e.id))].join('') + '</div><p><b>' + esca(ti) + '</b> ya está en el libro (' + LIB().length + ' de ' + PAGS.length + ' páginas).' + (PAGS[H0.i][6] ? ' Firmaste: «' + esca(me) + '»' : '') + '</p><p>' + (int === 1 ? 'Tuvo sentido a la primera.' : 'La corregiste hasta que tuvo sentido: ' + int + ' intentos.') + (li ? ' Le agregaste ' + li + (li === 1 ? ' escena tuya.' : ' escenas tuyas.') : '') + '</p>'));
+      cine(tomas(pag), () => { pend = 0; fin(3, PAGS[H0.i][6] || '«' + esca(me) + '»', '<div class="pagi9">' + [mini(H0.im), ...L.map(e => mini(e.id))].join('') + '</div><p><b>' + esca(ti) + '</b> ya está en el libro (' + LIB().length + ' de ' + PAGS.length + ' páginas).' + (PAGS[H0.i][6] ? ' Firmaste: «' + esca(me) + '»' : '') + '</p><p>' + (int === 1 ? 'Tuvo sentido a la primera.' : 'La corregiste hasta que tuvo sentido: ' + int + ' intentos.') + (li ? ' Le agregaste ' + li + (li === 1 ? ' escena tuya.' : ' escenas tuyas.') : '') + '</p>'); });
     };
 
     /* ----- pistas: cada una acompaña tres acciones ----- */

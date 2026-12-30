@@ -4,7 +4,7 @@
    El mejor resultado de cada nivel queda en Almacen.estado.piedra.cristal = { nivel: 1 a 3 }. */
 (function () {
 'use strict';
-const Z = window.Piezas, { $, $$, el, espe, son, piedra, cristal, mal, fiesta, nodo, aSvg, destellos, di, mem } = Z;
+const Z = window.Piezas, { $, $$, el, son, piedra, cristal, mal, fiesta, nodo, aSvg, destellos, di, mem } = Z;
 const ID = 'robots';
 
 /* ================= NIVELES =================
@@ -40,16 +40,7 @@ const mejores = () => { const p = mem(); return (p.cristal = p.cristal || {}); }
 const ganados = () => Object.values(mejores()).reduce((a, b) => a + (b | 0), 0);
 const gemas = (e, cl = '') => '<div class="gemas ' + cl + '" role="img" aria-label="' + e + ' de 3 cristales">' + [1, 2, 3].map(i => '<i class="' + (i <= e ? 's' : '') + '">🔷</i>').join('') + '</div>';
 
-/* El nivel se gana al colocar el último fragmento. Si alguien sale antes de ver la ventana, igual se cuenta. */
-let pend = null;
-const premia = () => window.Energia ? Energia.dar(ID, 1, '🔷') : 0;
-// con la despensa vacía el premio llega primero y paga este nivel; si hay comida llega después, para que no se pierda por falta de espacio
-const vacia = () => !!window.Energia && !!Energia.comida && !Energia.comida(ID);
-const cobra = () => { const p = pend; pend = null; if (!p) return; if (p.premio && vacia()) { premia(); p.premio = false; } if (Almacen.niveles(ID) < Almacen.NIVELES && Almacen.siguiente(ID) === p.n) { const E = window.Energia; if (!E || !E.pide || !E.pide(ID, p.n) || E.gastar(ID)) Almacen.superar(ID, p.n); } if (p.premio) premia(); };
-const asegura = () => { const M = Z.M; if (M.__cristal) return; M.__cristal = 1; const d = M.destruir; M.destruir = () => { cobra(); d(); }; };
-
 function torre(n, j, ini) {
-  cobra(); asegura();
   const [K] = NIV[n], { P, D, META, en, cima, veci } = reglas(K), yo = Z.vida, anima = () => Z.ctx.config.animaciones !== false;
   let s = ini;
   if (s === undefined) { const L = comienzos(n), M = L.filter(q => q !== ultimo[n]); s = el(M.length ? M : L); }
@@ -133,20 +124,28 @@ function torre(n, j, ini) {
   const atras = () => { if (ya || !hist.length) return; sel = null; guia(); deshaz(); piedra(); di(''); if (n > 1) quedan = 0; v(); if (quedan > 0) pista(); };
 
   /* ---------- final: el camino propio frente al más corto ---------- */
-  const final = async () => {
+  // el nivel queda guardado apenas se coloca el último fragmento; la ventana se abre cuando termina la animación
+  const final = () => {
     ya = true; v(); $('#pi').disabled = true; sv.classList.add('listo'); $$('.bor', j).forEach(e => e.style.opacity = 0);
     const co = ['#fff', '#bfeaff', '#8fdcff', '#c9b8ff'], N = hist.length, e = nota(N, op), T = mejores(), antes = T[n] | 0;
     if (anima()) { const fl = nodo('ellipse', { cx: 600, cy: Y - alt / 2, rx: 60, ry: 80, fill: '#fff' }, chi); fl.style.transformOrigin = `600px ${Y - alt / 2}px`; fl.animate([{ opacity: 0, transform: 'scale(.4)' }, { opacity: .95, offset: .2 }, { opacity: 0, transform: 'scale(7)' }], { duration: 1100, fill: 'both' }).onfinish = () => fl.remove(); }
     destellos(chi, 600, Y - alt / 2, 60, co, { d: 420, t: 1500, s: 1.3 }); destellos(chi, 600, 20, 70, co, { cae: 560, an: 900, t: 2600, r: 1000, s: .7 }); fiesta(); di('El cristal descansa en el altar.', 'si');
     if (e > antes) T[n] = e;
-    const premio = e === 3 && antes < 3; pend = { n, premio }; Almacen.guardar();
-    await espe(1900); if (yo !== Z.vida) return;
-    pend = null; let dio = 0; const antes9 = premio && vacia(); if (antes9) dio = premia();
-    Z.resuelto(N <= op ? 'Lo armaste en ' + N + '. No existe un camino más corto.' : 'Lo armaste en ' + N + '. Se puede en ' + op + '.',
-      '<div class="fin9">' + gemas(e, 'gran') + (premio ? '<p id="pre9"></p>' : '') + (e < 3 ? (antes > e ? '<p>Tu mejor resultado aquí sigue siendo de ' + antes + ' 🔷.</p>' : '') + '<button type="button" id="otra9" class="btn-claro">↻ Intentarlo otra vez</button>' : '') + '</div>');
-    if (premio) { const q = Z.M.capa.querySelector('#pre9'); if (!antes9) dio = premia(); if (q) q.innerHTML = dio ? 'Camino perfecto: <b>+1 🍎 para Ética</b>' : 'Camino perfecto. La despensa de Ética ya está llena.'; }
-    const M = Z.M, o = M.capa.querySelector('#otra9'), pri = M.capa.querySelector('.acciones button'); if (pri) pri.focus();
-    if (o) o.onclick = () => { M.cerrarCapa(); M.ocultarBurbuja(); Z.repite(s0); };
+    const premio = e === 3 && antes < 3, E = window.Energia, M = Z.M, premia = () => (E ? E.dar(ID, 1, '🔷') : 0);
+    // el premio entra antes de contar el nivel, y con la despensa llena, después: así nunca se pierde por falta de espacio
+    const cabe = premio && !!E && E.comida(ID) < E.MAX; let dio = cabe ? premia() : 0;
+    const alAbrir = () => {
+      $$('.vent').forEach(x => x.remove()); Z.vida++;
+      setTimeout(() => {
+        const o = M.capa.querySelector('#otra9'), q = M.capa.querySelector('#pre9'), pri = M.capa.querySelector('.acciones button'); if (pri) pri.focus();
+        if (q) q.innerHTML = dio ? 'Camino perfecto: <b>+1 🍎 para Ética</b>' : 'Camino perfecto. La despensa de Ética ya está llena.';
+        if (o) o.onclick = () => { M.cerrarCapa(); M.ocultarBurbuja(); Z.repite(s0); };
+      }, 0);
+    };
+    M.resuelto({ espera: 1900, alAbrir, mensaje: N <= op ? 'Lo armaste en ' + N + '. No existe un camino más corto.' : 'Lo armaste en ' + N + '. Se puede en ' + op + '.',
+      extra: '<div class="pzr pzr-extra fin9">' + gemas(e, 'gran') + (premio ? '<p id="pre9"></p>' : '') + (antes > e ? '<p>Tu mejor resultado aquí sigue siendo de ' + antes + ' 🔷.</p>' : '') + (e < 3 ? '<button type="button" id="otra9">↻ Intentarlo otra vez</button>' : '') + '</div>' });
+    if (premio && !cabe) dio = premia();
+    Almacen.guardar();
   };
 
   /* ---------- ratón, dedo y teclado ---------- */

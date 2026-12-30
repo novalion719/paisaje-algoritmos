@@ -1,0 +1,7 @@
+/* Misiones: reloj, puentes, agua y runas (complemento de puzles.css) */
+.pzr.z-agua .losa { cursor: grab; }
+.pzr.z-agua #los:active .losa { cursor: grabbing; }
+.pzr.z-reloj .toca { cursor: grab; }
+.pzr.z-reloj .toca:active { cursor: grabbing; }
+.pzr.z-runas .runa:focus-visible path { stroke: #7fe0ff; stroke-width: 6; }
+.pzr.z-puentes .losaP:focus-visible { outline: 4px solid #7fe0ff; outline-offset: 2px; }
