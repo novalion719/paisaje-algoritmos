@@ -233,7 +233,7 @@
   // Las misiones, los retos y el resto de estrellas se ganan otra vez: cada final pide su propio camino.
   function otraHistoria() {
     var est = {}, s = window.Luces ? Luces.secretos() : {}, pi = estado.piedra, vi = estado.vistas; IDS_TODAS.forEach(function (id) { est[id] = Math.min(2, estado.actividades[id].estrellas); }); reiniciarProgreso();
-    IDS_TODAS.forEach(function (id) { estado.actividades[id].estrellas = est[id]; estado.actividades[id].max = est[id] * 3; estado.actividades[id].hecha = est[id] > 0; }); if (pi) estado.piedra = pi; estado.vistas = vi || {}; estado.avisoMostrado = true; estado.historia.otra = true; estado.historia.luces = { m: {}, s: s, r: {} }; guardar();
+    IDS_TODAS.forEach(function (id) { estado.actividades[id].estrellas = est[id]; estado.actividades[id].max = est[id] * 3; estado.actividades[id].hecha = est[id] > 0; }); if (pi) estado.piedra = pi; estado.vistas = vi || {}; estado.avisoMostrado = true; estado.historia.otra = true; estado.historia.torre = 40; estado.historia.luces = { m: {}, s: s, r: {} }; guardar();
   }
   // tras el apocalipsis: todo vuelve a empezar, pero queda el letrero de "sobreviviente"
   function reiniciarSobreviviente() { var cfg = estado.config, fv = estado.finalesVistos || {}, pi = estado.piedra; estado = porDefecto(); estado.config = cfg; if (pi) estado.piedra = pi; estado.sobreviviente = true; estado.finalesVistos = fv; guardar(); }

@@ -28,7 +28,7 @@
   }
   function cuantas() { var h = H(); return h.hojas ? h.hojas.t.length : 0; }
   // las hojas se asoman tras las tres primeras actividades: antes hay demasiado por mirar
-  function aTiempo() { return Almacen.hechas() >= 3 || cuantas() > 0 || !!window.__sinMina; }
+  function aTiempo() { return Almacen.hechas() >= 3 && (!window.Salud || Salud.estrellas() >= 8) || cuantas() > 0 || !!window.__sinMina; }
   function dibujar() {
     els.forEach(function (e) { e.remove(); }); els = []; if (!Ciudad.creada() || H().pagina || !aTiempo()) { pintar(); return; } var d = datos(), L = Zonas.get('hojas'), cap = $('#torreCapa');
     d.s.forEach(function (k, i) { if (d.t.indexOf(i) >= 0 || !L[k]) return; var b = crear('button', 'hoja-perdida', '<svg viewBox="0 0 40 46" aria-hidden="true"><path d="M19 20h3v25h-3z" fill="#6b4a26"/><path d="M4 3l31-1 2 24-32 3z" fill="#8a6234"/><path d="M8 6l23-1 1 17-6 3-17 1z" fill="#f7e8bd"/><path d="M12 11l15-1M12 15l14-1M12 19l9-1" stroke="#a5813f" stroke-width="1.6"/></svg>'); b.type = 'button'; b.setAttribute('aria-label', 'Una hoja vieja clavada en un cartel'); b.style.left = pct(L[k][0], AN); b.style.top = pct(L[k][1], AL); b.addEventListener('click', function (e) { e.stopPropagation(); hallar(i, b); }); cap.appendChild(b); els.push(b); });

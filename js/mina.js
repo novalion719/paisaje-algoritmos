@@ -11,7 +11,7 @@
   var TIPOS = {
     atomica: { nombre: 'Bomba atómica', color: '#9dff6a', radio: 190, efecto: 'Arrasa todo lo que tenga cerca.' },
     antimateria: { nombre: 'Bomba de antimateria', color: '#d07aff', radio: 140, efecto: 'Le quita dos niveles a cada edificio de la ciudad.' },
-    gravitatoria: { nombre: 'Colapso gravitatorio', color: '#7a8cff', radio: 160, efecto: 'Atrapa y avería los carros de media ciudad.' },
+    gravitatoria: { nombre: 'Colapso gravitatorio', color: '#7a8cff', radio: 160, efecto: 'Atrapa y avería las máquinas de media ciudad.' },
     mutagena: { nombre: 'Bomba biomutágena', color: '#5affc0', radio: 130, efecto: 'Pudre todas las plantas del campo.' }
   };
   var AVISOS = [

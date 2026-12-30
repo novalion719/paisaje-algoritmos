@@ -191,5 +191,5 @@ window.__cristal = { NIV, reglas, comienzos, nota };
 
 window.JUEGOS.robots = { pantallaCompleta: true, iniciar: (cont, ctx) => Z.montar(cont, ctx, { id: 'cristal', clase: 'z-cristal', titulo: 'El cristal del altar', corta: 'Arma el cristal en el altar: lo ancho va debajo', meta: 'Reconstruye el cristal en el altar, a tu manera. Después compara tu camino con el más corto.', consejo: 'El fragmento más ancho va abajo. Mueve primero los que le estorban.', logro: 'Reconstruiste el cristal y supiste mirar tu propio camino.', jugar: torre,
   historia: [['cristal', 'Durante siglos, este cristal descansó en su altar. Muchos venían a pedirle.'], ['ini_cielo', 'Una noche se partió. Nadie supo volver a armarlo.'], ['historia', 'Rehazlo para estudiarlo, no para pedirle milagros.']],
-  ayuda: [['assets/puzles/sala', 'Toca un lado y luego otro: pasa la pieza de arriba.'], ['mapa', 'La pieza ancha siempre va debajo.'], ['espejo', 'Hazlo con pocos movimientos y ganarás más cristales.']] }) };
+  ayuda: [['assets/puzles/sala', 'Toca un lado y luego otro: pasa la pieza de arriba.'], ['assets/ciudad/cristal-grande-azul', 'La pieza ancha siempre va debajo.'], ['espejo', 'Hazlo con pocos movimientos y ganarás más cristales.']] }) };
 })();

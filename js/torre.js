@@ -415,7 +415,7 @@
     manejaClic: function () {
       var h = H(); if (window.Mina && Mina.enInicio()) { fx.melo('La torre está apagada. Dicen que con un cristal de la mina despierta.'); return true; }
       if (viva()) { if (window.Luces) Luces.marcar('estrellita'); fx.melo('La torre no tiene cristal y nunca brilló tanto: la encienden ustedes.'); return true; }
-      if (h.corrupcion) { fx.melo('El cristal está cargado de Éter. Estudia y recoge las alertas para calmarlo.'); return true; }
+      if (h.corrupcion) { fx.melo(h.corrVeces >= 3 ? 'Ya no hay forma de calmarlo.' : 'El cristal está cargado de Éter. Tócalo cuando el aro lo abrace.'); return true; }
       if (!hayCristal()) { if (window.Luces) Luces.marcar('estrellita'); fx.melo('La torre no tiene cristal. Mira la ciudad: ¿se apagó todo de verdad?'); return true; }
       return false;
     },

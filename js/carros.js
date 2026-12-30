@@ -297,7 +297,7 @@
     fx.estallido(e.cx, yTop, '#7ff5ff', 34); fx.onda(e.cx, e.cy + 0.23 * e.w, 90, 0.9, '#7ff5ff', 3);
     Sonidos.efecto('carga', cfg());
     if (h.energizados.length >= 6) setTimeout(seisListos, 1100);
-    else fx.melo('¡Energizaste ' + e.nombre + '! Faltan ' + (6 - h.energizados.length) + '.');
+    else fx.melo('Un cristal en ' + e.nombre + '. Faltan ' + (6 - h.energizados.length) + '.');
   }
   function seisListos() {
     fx.completar('energia', null, { icono: '💎', titulo: '¡Los 6 edificios tienen cristal!', texto: 'Cada edificio tiene su propio cristal: si la torre pierde el suyo, seguirán encendidos. En la mina ya no hace falta nada más. Seguir cavando es decisión tuya…' });
@@ -544,7 +544,7 @@
   function Nom(id) { var n = NOMBRE[id] || 'la máquina'; return n.charAt(0).toUpperCase() + n.slice(1); }
   var visitaHasta = {}, POR_VIAJE = 4;
   function destreza() { return window.Salud && Salud.destreza ? Salud.destreza() : 1; }
-  function destinos() { return Object.keys(EDIF).filter(function (id) { return window.Energia && Energia.comida(id) < Energia.MAX && Almacen.niveles(id) < Almacen.NIVELES && (H().destruidos || []).indexOf(id) < 0 && (visitaHasta[id] || 0) < reloj; }).sort(function (p, q) { var a = Almacen.niveles(p) >= 3 ? 0 : 1, b = Almacen.niveles(q) >= 3 ? 0 : 1; return a - b || Energia.comida(p) - Energia.comida(q) || Almacen.niveles(p) - Almacen.niveles(q); }); }
+  function destinos() { return Object.keys(EDIF).filter(function (id) { return window.Energia && Energia.comida(id) < Energia.MAX && (H().destruidos || []).indexOf(id) < 0 && (visitaHasta[id] || 0) < reloj; }).sort(function (p, q) { var a = Almacen.niveles(p) >= 3 ? 0 : 1, b = Almacen.niveles(q) >= 3 ? 0 : 1; return a - b || Energia.comida(p) - Energia.comida(q) || Almacen.niveles(p) - Almacen.niveles(q); }); }
   function paradaComida(q, oro) { return { n: red.ramas[q].fin, accion: function () { visitaHasta[q] = reloj + 6; var k = Energia.llevar(q, (oro ? 3 : 1) * (window.Luces && Luces.hay('puentes') ? 2 : 1), oro ? '🏛️' : '🚗'); if (k && oro) { var e = EDIF[q]; fx.estallido(e.cx, e.cy - 10, '#ffd98a', 26); Sonidos.efecto('carga', cfg()); } } }; }
   // el trabajo que le toca a este carro ahora: [{n, accion}] y a dónde va; null si no hay nada que hacer
   function tarea(v) {
@@ -786,7 +786,7 @@
     if (!v) {
       v = crearVehiculo('frutas', 'coche', red.ramas.robots.fin, false); carroF = v;
       v.el.style.backgroundImage = 'url(assets/ciudad/carro-frutas.webp)'; v.spr = 'carro-frutas'; v.ancho = 100; v.el.style.width = pct(100, AN); v.reparado = true; v.el.classList.remove('averiado', 'gastada');
-      v.el.setAttribute('aria-label', 'Carro de frutas: reparte a los edificios'); hacerAuto(v);
+      v.el.setAttribute('aria-label', 'Carro de reparto: lleva comida a los edificios'); hacerAuto(v);
     }
     var a = v.auto; v.roto = true; v.el.style.display = 'none';
     a.programa = ENTREGAS.map(function (id) { return { n: red.ramas[id].fin, accion: function () { entregar(id); } }; }).concat([{ n: red.anillo[90], accion: descargarTorre }]);

@@ -120,7 +120,7 @@
       if (falta.length && !viva) return '📗 Juega en los edificios de letrero verde. ' + (falta.length === 1 ? 'Solo falta ' : 'Faltan ') + falta.map(function (i) { return NOM[i]; }).join(' y ').replace(/^(.*) y (.*) y /, '$1, $2 y ').replace(' y I', ' e I') + '.';
       if (S.fe() >= 45 && !viva) return '📖 El Éter sube: juega Biología, Ingeniería, Ética o Lenguaje' + (S.cielo() < 40 ? ', y cuida el Cielo.' : (S.tierra() < 25 ? ', y cuida la Tierra.' : '.'));
       // la cadena: un edificio que ya pide comida y no tiene
-      var hambre = window.Energia ? Object.keys(NOM).filter(function (i) { return Energia.pide(i, Almacen.siguiente(i)) && Almacen.niveles(i) < Almacen.NIVELES && !Energia.comida(i) && (h.destruidos || []).indexOf(i) < 0; }) : [], prox = hambre.length ? Energia.falta() : null; hambre = hambre.indexOf(prox) >= 0 ? prox : hambre[0];
+      var hambre = window.Energia ? Object.keys(NOM).filter(function (i) { return Energia.hambre(i); }) : [], prox = hambre.length ? Energia.falta() : null; hambre = hambre.indexOf(prox) >= 0 ? prox : hambre[0];
       if (hambre && !viva) { if (window.Cosecha && Cosecha.maduras()) return '🍎 ' + NOM[hambre] + ' necesita comida. Hay plantas maduras en el campo: tócalas para cosechar.'; if (Energia.granero()) return '🍎 ' + NOM[hambre] + ' necesita comida y en el granero hay. Toca el granero para mandarla.'; if (window.Cosecha && Cosecha.vivas() >= 3) return '🌿 ' + NOM[hambre] + ' necesita comida. Las plantas ya crecen: mientras tanto, juega en otro edificio.'; return '🌱 ' + NOM[hambre] + ' necesita comida para seguir. Lleva la caja de semillas al campo del invernadero y sacúdela.'; }
       var gol = Almacen.golpeados()[0]; if (gol) return '🔨 ' + NOM[gol] + ' perdió niveles. Vuelve a jugar allí para recuperarlos.';
       if (h.torreRota && window.Torre && !Torre.hayCristal() && !viva && S.estrellas() < 30) return '🕯️ La torre no tiene cristal. Lo que sigue encendido lo encendiste tú: enciende más zonas.';
@@ -129,11 +129,11 @@
       if (est('robots') > 0 && window.__carros && Object.keys(__carros.vehiculos()).some(function (k) { var v = __carros.vehiculos()[k]; return !v.reparado && !v.dentro && !v.roto && (tl.hechas || []).indexOf(k) >= 0; })) return '⚙️ Una máquina se averió. Llévala al Taller de Ética.';
       if (S.tierra() < 25 && !viva) return '🌱 Siembra: lleva la caja de semillas al campo del invernadero y sacúdela.';
       var mi = window.Luces && !viva && S.estrellas() < 30 ? Luces.pendiente() : null; if (mi) return '🧭 Misión en ' + mi.zona + ': ' + mi.que.toLowerCase() + '. Toca la imagen redonda que brilla en el mapa.';
-      if (S.cielo() < 40 && !viva) return '🌌 Cae ceniza y el campo crece despacio. Atiende el cielo: toca lo que baja ardiendo y lo que cruza brillando.';
+      if (S.cielo() < 40 && !viva) return '🌌 Cae ceniza y el campo crece despacio. Une las estrellas que brillan arriba y detén los meteoros.';
       if (h.objetos !== false && (tl.hechas || []).length < 5 && est('robots') > 0 && !viva && S.estrellas() < 30) return '⚙️ Lleva una pieza mecánica al Taller de Ética: los robots construirán una máquina (' + (tl.hechas || []).length + ' de 5).';
       if (S.estrellas() < 30) return '⭐ Sube de nivel en los edificios: cada 3 niveles son una estrella (llevas ' + S.estrellas() + ' de 30).';
       if (!h.pagina && window.Hojas) return Hojas.cuantas() < 5 ? '📜 Busca las hojas perdidas de los fundadores (llevas ' + Hojas.cuantas() + ' de 5).' : '🧩 ¡Tienes las 5 hojas! Arma el rompecabezas.';
-      if (h.observatorio < 4 && !S.equilibrio()) return '🔭 Para el Observatorio falta' + (S.tierra() < 70 ? ' Tierra (' + S.tierra() + ' de 70: siembra más)' : '') + (S.tierra() < 70 && S.cielo() < 80 ? ' y' : '') + (S.cielo() < 80 ? ' Cielo (' + S.cielo() + ' de 80: toca los meteoros)' : '') + '.';
+      if (h.observatorio < 4 && !S.equilibrio()) return '🔭 Para el Observatorio falta' + (S.tierra() < 70 ? ' Tierra (' + S.tierra() + ' de 70: siembra más)' : '') + (S.tierra() < 70 && S.cielo() < 80 ? ' y' : '') + (S.cielo() < 80 ? ' Cielo (' + S.cielo() + ' de 80: une constelaciones)' : '') + '.';
       if (h.observatorio < 4 && S.equilibrio()) return '🔭 ¡Equilibrio! El Observatorio se está construyendo.';
       if (viva && !h.patrimonio && !h.fragmento && !(h.retos2 || {}).excavado) return '🔎 Algo brilla en el fondo de la mina. Lleva la vagoneta y explora.';
       if (h.observatorio >= 4) return '✨ La ciudad está en equilibrio. Juega con los eventos o descubre los demás finales.';
@@ -143,7 +143,7 @@
       if (!barra) return; barra.hidden = Almacen.hechas() < 2 && !H().finales.bueno;
       var v = { tierra: S.tierra(), cielo: S.cielo(), estudio: S.estudio(), torre: Esperanza.valor(), fe: S.fe() };
       var viva = H().observatorio >= 4 || !!H().finales.bueno; if (viva) v.fe = 100;
-      var le = barra.querySelector('[data-k=fe] small'); if (le) le.textContent = viva ? 'Esperanza' : 'Éter';
+      var le = barra.querySelector('[data-k=fe] small'); if (le) le.textContent = viva ? 'Luz' : 'Éter';
       barra.querySelector('[data-k=fe]').classList.toggle('esperanza', viva);
       Object.keys(v).forEach(function (k) { var el = barra.querySelector('[data-k=' + k + ']'); if (!el) return; el.querySelector('i').style.width = v[k] + '%'; el.querySelector('b').textContent = v[k]; el.classList.toggle('alerta', k === 'fe' ? (!viva && v[k] >= 60) : v[k] <= 20); });
       var ob = S.objetivo(), ur = window.Problemas && Problemas.urgente && Problemas.urgente(); if (guia) { guia.classList.toggle('urge', !!ur); guia.querySelector('.pista').hidden = !ur; } if (guia) guia.querySelector('span').textContent = ob; document.body.classList.toggle('pide-granero', /Toca el granero/.test(ob)); document.body.classList.toggle('pide-caja', /caja de semillas/.test(ob));

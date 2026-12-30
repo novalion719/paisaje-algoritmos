@@ -46,3 +46,8 @@ body.modo-algo:has(.panel-pruebas) #ciudadScroll { left: 0; right: auto; width: 
 body.modo-algo .panel-progreso { width: 90px; max-width: 90px; } #saludBarra .medidor { padding-right: 9px; } #saludBarra .medidor[data-va]::after { right: 0; } #guiaAhora, .saber-tar { left: 108px !important; }
 @media (orientation: portrait), (max-width: 760px) { body.modo-algo .panel-progreso { width: auto; max-width: calc(100vw - 16px); } #guiaAhora, .saber-tar { left: 8px !important; } }
 body.modo-algo:has(.panel-pruebas) .ciudad { width: min(calc(100vw - 356px), calc(100vh * 1344 / 756)); } #saludBarra .medidor small { font-size: .6rem; }
+#saludBarra .medidor.alerta b { color: #ff9d8f; animation: none; } body:has(#tutPasos) #guiaAhora { display: none !important; }
+#escena .ficha.descansa img { filter: brightness(.72) saturate(.5) !important; }
+.algo-botones .ojo[aria-expanded="false"] { background: #2b3350; opacity: .8; }
+#torreCapa { z-index: 9; } #senalesCapa { z-index: 10; } #irisAviso { top: auto; bottom: 1.4vmin; } .bomba-desact { top: auto !important; bottom: calc(1.4vmin + 46px) !important; } body:has(#escenaBarra) .hist-banner, body:has(#escenaBarra) .apoc-barra, body:has(#escenaBarra) #irisAviso { bottom: calc(1.2vmin + 58px); }
+.nm-boton { z-index: 9; }

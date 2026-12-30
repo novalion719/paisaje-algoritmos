@@ -22,8 +22,8 @@
   var CADENA = [['sembrar', '🌱', 'Sembrar'], ['cosechar', '🌽', 'Cosechar'], ['llevar', '🍎', 'Llevar comida'], ['jugar', '🧩', 'Jugar'], ['estrellas', '★', 'Ganar estrellas'], ['ayudantes', '🤖', 'Tener ayudantes']];
   function varios(L) { return L.length > 3 ? L.length + ' edificios' : yLista(L.map(N)); }
   function eslabon() {
-    if (!Ciudad.creada()) return ['', 'Primero, la ciudad: tres cristales de la mina a la torre.']; var L = IDS.filter(function (i) { return enPie(i) && Almacen.niveles(i) < Almacen.NIVELES; }); if (!L.length) return ['ayudantes', 'Los edificios están completos. Quedan misiones, retos y secretos.'];
-    var libres = L.filter(function (i) { return !pide(i); }), hambre = L.filter(function (i) { return pide(i) && !comida(i); }), listos = L.filter(function (i) { return pide(i) && comida(i); });
+    if (!Ciudad.creada()) return ['', 'Primero, la ciudad: tres cristales de la mina a la torre.']; var L = IDS.filter(function (i) { return enPie(i) && Almacen.niveles(i) < Almacen.NIVELES; }); var hb = IDS.filter(function (i) { return Energia.hambre(i); }); if (!L.length && !hb.length) return ['ayudantes', 'Los edificios están completos. Quedan misiones, retos y secretos.'];
+    var libres = L.filter(function (i) { return !pide(i); }), hambre = hb, listos = L.filter(function (i) { return pide(i) && comida(i); });
     if (Salud.estrellas() < 1) return ['jugar', 'Entra a un edificio. Los tres primeros niveles de cada uno no gastan comida.']; if (listos.length) return ['jugar', varios(listos) + (listos.length > 1 ? ' tienen' : ' tiene') + ' comida para seguir.'];
     var ex = libres.length ? ' Mientras tanto, ' + N(libres[0]) + ' se puede jugar sin comida.' : ''; if (maduras()) return ['cosechar', 'Hay ' + maduras() + (maduras() > 1 ? ' plantas maduras' : ' planta madura') + ' en el campo.' + ex]; if (granero()) return ['llevar', 'Hay ' + granero() + ' 🍎 en el granero y ' + varios(hambre) + (hambre.length > 1 ? ' las esperan.' : ' las espera.') + ex];
     if (hambre.length && Cosecha.vivas()) return ['cosechar', 'Lo sembrado está creciendo.' + ex]; if (hambre.length) return ['sembrar', 'El campo está vacío y ' + varios(hambre) + (hambre.length > 1 ? ' necesitan' : ' necesita') + ' comida.' + ex]; return ['jugar', N(libres[0]) + ' se puede jugar sin comida: sigue por ahí.'];
@@ -52,7 +52,7 @@
   // qué da la próxima estrella
   var PROX = {
     piano: ['aparece su misión', 'salen las notas y una campana que avisa', 'se oye el latido, su reto', 'más notas', 'edificio completo'], receta: ['aparece su misión', 'salen los faroles y la brigada de vecinos', 'despensas más grandes', 'otro vecino en la brigada', 'edificio completo'],
-    robot: ['llega la caja de semillas', 'sale un dron', 'las semillas llegan antes, y su reto', 'un lanzador de cohetes', 'edificio completo'], arbol: ['aparece su misión', 'vuelven las aves y abre el laboratorio', 'plantas más rápidas', 'cada planta da más comida', 'edificio completo'],
+    robot: ['más fuerza para la torre', 'sale un dron', 'las semillas llegan antes, y su reto', 'un lanzador de cohetes', 'edificio completo'], arbol: ['aparece su misión', 'vuelven las aves y abre el laboratorio', 'plantas más rápidas', 'cada planta da más comida', 'edificio completo'],
     robots: ['despierta el primer robot del Taller', 'el segundo robot, que construye el carro de reparto', 'despierta el tercero', 'los robots trabajan mejor', 'se construye el robot de Ética'], libro: ['aparece su misión', 'aviones, y otra pista en todos los juegos', 'una radio para hablar con los visitantes', 'más aviones', 'edificio completo']
   };
   var SEC = { notas: 'El acorde de las notas', faroles: 'La luz de los faroles', zanahoria: 'La cosecha gigante', aves: 'Las semillas de las aves', baile: 'El baile de los robots', hojas: 'Las cinco hojas', ojos: 'Alguien contestó en la mina', estrellita: 'La luz que el cristal guardaba', ovni: 'El visitante' };
@@ -144,7 +144,7 @@
   var HACE = { hoy: hoy, zonas: zonas, ayudantes: ayudantes, problemas: problemas, historia: historia };
   function cabecera() {
     var e = eslabon(), f = Ciudad.creada() ? freno() : null, k = CADENA.map(function (c) { return c[0]; }).indexOf(e[0]);
-    return '<div class="cu-cadena">' + CADENA.map(function (c, i) { return (i ? '<u aria-hidden="true"></u>' : '') + '<span class="' + (i === k ? 'va' : '') + '"' + (i === k ? ' aria-current="step"' : '') + '><i>' + c[1] + '</i>' + c[2] + '</span>'; }).join('') + '</div><p class="cu-ahora"><b>Ahora:</b> ' + e[1] + (f ? ' <span class="freno">Hoy la frena: ' + { cielo: 'el Cielo', fe: 'el Éter', tierra: 'la Tierra', estudio: 'el Estudio' }[f.k] + '.</span>' : '') + '</p>';
+    return '<div class="cu-cadena">' + CADENA.map(function (c, i) { return (i ? '<u aria-hidden="true"></u>' : '') + '<span class="' + (i === k ? 'va' : '') + '"' + (i === k ? ' aria-current="step"' : '') + '><i>' + c[1] + '</i>' + c[2] + '</span>'; }).join('') + '</div><p class="cu-ahora"><b>Ahora:</b> ' + e[1] + (f ? ' <span class="freno">Hoy le falta: ' + { cielo: 'el Cielo', fe: 'el Éter', tierra: 'la Tierra', estudio: 'el Estudio' }[f.k] + '.</span>' : '') + '</p>';
   }
   // hoy: la cadena del cielo, cómo vas y qué está haciendo cada medidor
   // cómo se juega, en cinco líneas: es también lo que abre el botón «?» del mapa

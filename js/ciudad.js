@@ -76,9 +76,9 @@
     setTimeout(function () { actualizar(); if (window.Carros) Carros.actualizar(); if (alTerminar) setTimeout(alTerminar, 1300); }, 400 + (3 - desde) * 1500);
   }
 
-  /* Cómo se ve cada edificio: 1 en ruinas (destruido), 2 muy dañado (le faltan 6 niveles o más de los que tuvo), 3 casi reparado (le faltan de 3 a 5), 4 entero.
+  /* Cómo se ve cada edificio: 1 en ruinas (destruido), 2 muy dañado (le faltan 7 niveles o más de los que tuvo), 3 casi reparado (le faltan de 4 a 6), 4 entero.
      Así la reparación se ve por etapas, a medida que se vuelve a aprender. Imágenes: assets/ciudad/<id>-1.webp a -3.webp. */
-  function etapaDe(id) { var h = Almacen.estado.historia; if ((h.destruidos || []).indexOf(id) >= 0) return 1; var f = (Almacen.estado.actividades[id].max | 0) - Almacen.niveles(id); return f >= 6 ? 2 : (f >= 3 ? 3 : 4); }
+  function etapaDe(id) { var h = Almacen.estado.historia; if ((h.destruidos || []).indexOf(id) >= 0) return 1; var f = (Almacen.estado.actividades[id].max | 0) - Almacen.niveles(id); return f >= 7 ? 2 : (f >= 4 ? 3 : 4); }
   function vista(el, id) {
     var im = el.querySelector('img'), e = etapaDe(id), antes = +el.dataset.vista || 0; if (!im || antes === e) return; el.dataset.vista = e; var src = 'assets/ciudad/' + id + (e < 4 ? '-' + e : '') + '.webp';
     if (antes && animar() && !document.querySelector('#pantalla-algoritmos').hidden) { var v = im.cloneNode(); v.className = 'vista-vieja'; v.alt = ''; el.insertBefore(v, im.nextSibling); setTimeout(function () { v.remove(); }, 1700); if (window.Retos && window.Carros && Retos.fx) { var c = Carros.EDIF()[id]; for (var i = 0; i < 12; i++) Retos.fx.humo(c.cx + (Math.random() - 0.5) * c.w * 0.7, c.cy + (Math.random() - 0.5) * 40, (Math.random() - 0.5) * 20, -14, 14 + Math.random() * 12, 2); if (e > antes) { Retos.fx.estallido(c.cx, c.cy - 20, '#ffe680', 30); Sonidos.efecto('carga', Almacen.estado.config); } } }

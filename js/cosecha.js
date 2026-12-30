@@ -74,7 +74,7 @@
   }
 
   /* ---------- física ---------- */
-  function lugarLibre(x, y) { return !(window.Ciudad && Ciudad.bajoLetrero(x, y, 14)) && plantas.length < CAP && !plantas.some(function (p) { return Math.hypot(p.x - x, (p.y - y) / 0.8) < DIST_PLANTAS; }); }
+  function lugarLibre(x, y) { return x < 1262 && !(window.Ciudad && Ciudad.bajoLetrero(x, y, 26)) && plantas.length < CAP && !plantas.some(function (p) { return Math.hypot(p.x - x, (p.y - y) / 0.8) < DIST_PLANTAS; }); }
   function lugarCercano(x, y) {
     for (var r = 0; r <= 110; r += 11) for (var k = 0; k < (r ? 10 : 1); k++) { var a = k * 0.628 + r, px = x + Math.cos(a) * r, py = y + Math.sin(a) * r * 0.8; if (enCampo(px, py) && lugarLibre(px, py)) return [px, py]; }
     return null;

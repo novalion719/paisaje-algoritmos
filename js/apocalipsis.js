@@ -108,7 +108,7 @@
   }
   // la historia sigue: vuelven la vagoneta y los carros, y el paisaje empieza a curarse
   function seguir() {
-    fase = null; var h = H(); h.apoc = null; if (h.bomba === 'explotada') h.bomba = 'descartada'; if (h.mapaBomba) h.mapaBomba.v = Math.min(h.mapaBomba.v, 0.5); Almacen.guardar();
+    fase = null; var h = H(); h.apoc = null; if (h.bomba === 'explotada') h.bomba = 'descartada'; if (h.mapaBomba) h.mapaBomba.v = Math.min(h.mapaBomba.v, 0.95); Almacen.guardar();
     craters.forEach(function (q) { q.style.transition = 'opacity 6s'; q.style.opacity = 0; }); setTimeout(borrarCrateres, 6500);
     if (window.Ancestral) Ancestral.pintar(true);   // el cartel «Nunca más» se gana sanando el cráter (js/ancestral.js)
     if (window.Bomba) Bomba.mapa(); if (window.Carros) Carros.recuperar(); if (window.Ciudad) Ciudad.actualizar();
@@ -202,7 +202,7 @@
     setTimeout(function () { craters.forEach(function (c) { c.style.transition = 'opacity 6s'; c.style.opacity = 0; }); setTimeout(borrarCrateres, 6500); }, 1500);
     setTimeout(function () { robs.forEach(function (r) { r.el.remove(); r.b.remove(); }); robs = []; fase = null;
       // la historia sigue: vuelven la vagoneta y los carros, y el paisaje empieza a curarse
-      var hf = H(); if (hf.bomba === 'explotada') hf.bomba = 'descartada'; if (hf.mapaBomba) hf.mapaBomba.v = Math.min(hf.mapaBomba.v, 0.5); Almacen.guardar(); if (window.Bomba) Bomba.mapa(); if (window.Carros) Carros.recuperar(); }, 3000 + d.length * 2200);
+      var hf = H(); if (hf.bomba === 'explotada') hf.bomba = 'descartada'; if (hf.mapaBomba) hf.mapaBomba.v = Math.min(hf.mapaBomba.v, 0.95); Almacen.guardar(); if (window.Bomba) Bomba.mapa(); if (window.Carros) Carros.recuperar(); }, 3000 + d.length * 2200);
   }
   // cada cosa buena ayuda: recupera a un robot perdido o frena la planta (3 juegos y 1 siembra o 1 reparto)
   function ayudar(tipo) {

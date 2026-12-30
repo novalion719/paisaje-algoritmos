@@ -19,8 +19,8 @@
   function quieta() { var h = H(); return h.finales.bueno || h.observatorio >= 4 || !Ciudad.creada() || (h.apoc && h.apoc.fase) || h.bomba === 'descontrolada' || !!(window.Mundo && Mundo.muerto()); }
   // segundos que dura 1 🍎 en un edificio: con más estrellas piensa más y come más; con la torre dañada rinde menos
   function dura(id) { return (160 - 14 * est(id)) / Esperanza.gasto(); }
-  // un edificio con comida produce conocimiento; sin ella, a los 25 s descansa y su ayuda al mapa se detiene
-  function trabaja(id) { if (!vivo(id)) return false; return est(id) < 1 || quieta() || (P()[id] | 0) > 0 || (vacioDesde[id] || 0) < 25; }
+  // un edificio con comida produce conocimiento; sin ella, al minuto descansa y su ayuda al mapa se detiene
+  function trabaja(id) { if (!vivo(id)) return false; return est(id) < 1 || quieta() || (P()[id] | 0) > 0 || (vacioDesde[id] || 0) < 60; }
   function activo(id) { return window.Ciudad && Ciudad.creada() && vivo(id); }
   function puntos() { return window.Torre && Torre.puntos ? Torre.puntos() : null; }
   function flota(x, y, txt) { var cap = document.querySelector('#torreCapa'); if (!cap) return; var s = document.createElement('span'); s.className = 'fruta-sube'; s.textContent = txt; s.style.left = (x / 1344 * 100) + '%'; s.style.top = (y / 756 * 100) + '%'; cap.appendChild(s); setTimeout(function () { s.remove(); }, 1900); }
@@ -68,7 +68,7 @@
     gastar: function (id) { var p = P(); if (!(p[id] | 0)) return false; p[id]--; Almacen.guardar(); pintar(); return true; },
     // el cristal se rompió: nadie se apaga; cuántos siguen encendidos por lo que se jugó en ellos
     sinTorre: function () { return IDS.filter(function (id) { return vivo(id) && Almacen.niveles(id) > 0; }).length; },
-    trabaja: trabaja, dura: dura, conCarro: function () { return est('robots') >= 2; },
+    trabaja: trabaja, dura: dura, hambre: function (id) { return vivo(id) && est(id) >= 1 && !(P()[id] | 0) && !quieta(); }, conCarro: function () { return est('robots') >= 2; },
     // cuántos edificios están produciendo conocimiento ahora (0 a 6)
     producen: function () { return IDS.filter(function (id) { return vivo(id) && est(id) >= 1 && ((P()[id] | 0) > 0 || quieta()); }).length; },
     // cada segundo, también mientras se juega (más despacio): cada edificio gasta su comida; la del granero se daña si nadie la reparte

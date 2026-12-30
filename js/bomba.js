@@ -184,7 +184,8 @@
       var cr = a[id].estrellas === 0 && Carros.quitarCristal(id);
       setTimeout(function () { flota(n === 5 ? '💥' : (antes ? '−' + Math.min(n, antes) + ' ⭐' : '') + (cr ? ' 💎✖' : ''), e.cx, e.cy - e.w * 0.35); }, 700);
     });
-    if (Math.hypot(672 - x, (430 - y) * 1.3) < 190 * k && window.Energia) Object.keys(E).forEach(function (id) { Almacen.perder(id, 1); });   // le pegó a la torre: toda la ciudad pierde un nivel
+    var dT = Math.hypot(672 - x, (430 - y) * 1.3) / k; Esperanza.baja(dT < 130 ? 35 : (dT < 280 ? 20 : (dT < 450 ? 10 : 4)));   // la torre también lo siente
+    if (dT < 190 && window.Energia) Object.keys(E).forEach(function (id) { Almacen.perder(id, 1); });   // le pegó a la torre: toda la ciudad pierde un nivel
     Almacen.guardar(); if (window.Ciudad) Ciudad.actualizar(); if (window.Salud) Salud.actualizar(); return r;
   }
   /* ---------- robot de Ética (se desbloquea con 5★ en Ética) ---------- */

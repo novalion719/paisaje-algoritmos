@@ -35,9 +35,9 @@
       ['Zanahoria gigante', 'tranquila', function () { Retos2.zanahoria(); }],
       ['Ovni amigo', 'tranquila', function () { Retos2.ovni(); }]]],
     ['Ciudad viva (robots y frutas)', [
-      ['Carros averiados al inicio', 'ciudad', function () { Carros.preparar('inicio'); }],
-      ['Reparar todos los carros', 'tranquila', function () { __carros.repararTodo(); }],
-      ['Llamar al carro de frutas', 'tranquila', function () { Carros.llamarReparto(); }]]],
+      ['Piezas al inicio', 'ciudad', function () { Carros.preparar('inicio'); }],
+      ['Construir todas las máquinas', 'tranquila', function () { __carros.repararTodo(); }],
+      ['Llamar al carro de reparto', 'tranquila', function () { Carros.llamarReparto(); }]]],
     ['Eventos aleatorios', [
       ['Que caiga una estrella fugaz', 'tranquila', function () { Eventos.lanzar(); }]]],
     ['Bomba y apocalipsis', [
