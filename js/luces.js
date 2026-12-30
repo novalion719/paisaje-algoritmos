@@ -26,16 +26,16 @@
   /* las misiones que son un juego (las otras dos, siembra y carros, se hacen en el mapa) */
   var MIS = {
     reloj:   { t: 'El reloj de los fundadores', img: 'muro', que: 'Recompón un recuerdo', efecto: 'Hay más tiempo: las cuentas atrás (cristal, bomba y planta) duran un 30 % más.' },
-    puentes: { t: 'Los puentes de palabras', img: 'puente', que: 'Une dos barrios', efecto: 'Los barrios vuelven a visitarse: los carros llevan el doble de comida.' },
+    puentes: { t: 'Los puentes de palabras', img: 'puente', que: 'Une dos barrios', efecto: 'Los barrios vuelven a visitarse: el reparto lleva el doble de comida.' },
     agua:    { t: 'El agua bajo la ciudad', img: 'agua', que: 'Lleva el agua al campo', efecto: 'El campo ya no se seca: nacen más semillas y las plantas duran más.' },
     runas:   { t: 'La piedra de las runas', img: 'historia', que: 'Traduce la piedra', efecto: 'Ahora sabes leer sus señales: las hojas perdidas brillan en el mapa.' },
     sello:   { t: 'El sello de la mina', img: 'simbolo', que: 'Deja de cavar', efecto: 'La mina queda cerrada y la tierra descansa: +10 de Tierra mientras no la abras.' },
     anillos: { t: 'Los anillos de la plaza', img: 'ini_cielo', que: 'Une los edificios con la torre', efecto: 'Los edificios se ayudan: lo que no cabe en una despensa pasa al que más lo necesita.' },
     cielo:   { t: 'El cielo de los fundadores', img: 'estrellas', que: 'Aprende a leer el cielo', efecto: 'Ves venir los meteoros: caen más despacio y desviarlos sube más el Cielo.' }
   };
-  var EFECTO = { siembra: 'El campo está vivo: da comida a los edificios y sube la Tierra.', carros: 'Los carros llevan comida del granero al edificio que más la necesita.' };
+  var EFECTO = { siembra: 'El campo está vivo: da comida a los edificios y sube la Tierra.', carros: 'Cinco máquinas cuidan la ciudad por ti.' };
   /* las dos misiones que se hacen en el mapa: nombre, imagen y qué piden */
-  var MAPA = { siembra: { t: 'La siembra', img: 'assets/historia/brote.webp', que: 'Lleva la caja de semillas al campo' }, carros: { t: 'Los carros grises', img: 'assets/historia/ini_taller.webp', que: 'Repara los cinco carros averiados' } };
+  var MAPA = { siembra: { t: 'La siembra', img: 'assets/historia/brote.webp', que: 'Lleva la caja de semillas al campo' }, carros: { t: 'Las cinco máquinas', img: 'assets/historia/ini_taller.webp', que: 'Construye las cinco máquinas' } };
   /* el reto de cada zona: uno en cada una, donde tiene sentido */
   var RETO = {
     piano:  { t: 'El latido del cristal', ef: 'Si el cristal se corrompe, cada latido que sigas vale doble.', hay: function (h) { return !!(h.retos2 && h.retos2.latido); } },
@@ -141,7 +141,7 @@
   /* ---------- el final del equilibrio: la ciudad muestra lo que encendiste, zona por zona ----------
      El cristal ya se rompió: todo queda oscuro un momento y cada zona se enciende sola, con lo que hiciste allí. Después amanece. */
   var desf = null;
-  function obras(z) { var t = tres(z), a = [], e = A(z) ? A(z).estrellas : 0; if (t[0] || e) a.push(e ? 'aprendiste (' + e + ' ★)' : 'aprendiste'); if (t[1]) a.push(MIS[ZONAS[z].m] ? MIS[ZONAS[z].m].t.toLowerCase() : (z === 'robot' ? 'sembraste' : 'reparaste los carros')); if (t[2]) a.push('un secreto'); if (reto(z)) a.push(RETO[z].t.toLowerCase()); return a.length ? a.join(' · ') : 'todavía guarda sus luces'; }
+  function obras(z) { var t = tres(z), a = [], e = A(z) ? A(z).estrellas : 0; if (t[0] || e) a.push(e ? 'aprendiste (' + e + ' ★)' : 'aprendiste'); if (t[1]) a.push(MIS[ZONAS[z].m] ? MIS[ZONAS[z].m].t.toLowerCase() : (z === 'robot' ? 'sembraste' : 'construiste las máquinas')); if (t[2]) a.push('un secreto'); if (reto(z)) a.push(RETO[z].t.toLowerCase()); return a.length ? a.join(' · ') : 'todavía guarda sus luces'; }
   function preparar() { if (!desf && cfg().animaciones !== false && !window.__rapido) desf = { ya: {} }; antes = ''; }
   function desfile(alFin) {
     if (!desf) { alFin(); return; } var Z = Object.keys(ZONAS), i = 0, T = window.Torre && Torre.puntos(), c = crear('div', 'desfile', '<b></b><span></span><small></small><button type="button">Saltar</button>'), tm = null; document.body.appendChild(c); $('#ciudad').classList.add('en-desfile'); Ciudad.actualizar();

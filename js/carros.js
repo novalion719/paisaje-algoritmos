@@ -472,7 +472,7 @@
     if (v.tipo === 'coche' && v.id !== 'frutas' && !a.loco && !a.programa) {
       if (v.vidaFin && !window.__sinVida && reloj > v.vidaFin && !esUnion(v.n) && !proximoCruce(v) && !cercaDeCruce(v, 70) && !red.soloAuto[v.n] && (v.op === undefined || v.op === 1)) { varar(v); return; }   // nunca fuera del alcance de quien juega
       if (v.vidaFin && H().corrupcion) v.vidaFin -= dt;   // con el cristal corrupto los carros se desgastan el doble de rápido
-      if (v.proxVisita === undefined) v.proxVisita = reloj + 15 + Math.random() * 40;
+      if (v.proxVisita === undefined) v.proxVisita = reloj + 5 + Math.random() * 12;
       if (reloj > v.proxVisita && !a.salir) visitar(v);
     }
     if (a.pausa > 0) { a.pausa -= dt; a.vel = 0; posV(v, dt); return; }
@@ -575,7 +575,7 @@
     tCanon = reloj + 9 / destreza(); Sonidos.efecto('pulso', cfg()); for (var i = 0; i < 3; i++) setTimeout(function () { fx.onda(v.x, v.y - 14, 130, 0.5, '#8fd0ff', 4); }, i * 90); fx.rayoGrueso(v.x, v.y - 14, m.x, m.y, '#8fd0ff'); setTimeout(function () { Meteoros.desviar(m, false); }, 90);
   }
   function visitar(v) {
-    var a = v.auto, llamado = !!v.llamado; v.proxVisita = reloj + ((v.id === 'dorado' ? 40 : 45) + Math.random() * 35) / destreza(); if (OFICIO[v.id] === 'canon') return; if (carroF) return;   // mientras pasa el carro de frutas nadie le ocupa las calles sin salida
+    var a = v.auto, llamado = !!v.llamado; v.proxVisita = reloj + (OFICIO[v.id] === 'siembra' ? 16 : (v.id === 'dorado' ? 40 : 32) + Math.random() * 28) / destreza(); if (OFICIO[v.id] === 'canon') return; if (carroF) return;   // mientras pasa el carro de frutas nadie le ocupa las calles sin salida
     var w = tarea(v); if (!w) { v.llamado = false; return; }
     var dn = v.sig !== null ? v.sig : v.n; if (!rutaHacia(v, w.L[0].n, dn, v.sig !== null ? v.n : v.ante)) { v.proxVisita = reloj + (llamado ? 1 : 5); return; }   // tendría que darse la vuelta en plena calle: espera
     v.llamado = false; if (llamado) fx.melo(Nom(v.id) + ' ' + w.que + '.'); a.programa = w.L; a.salir = false; nuevaRuta(v);

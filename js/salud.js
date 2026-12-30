@@ -89,7 +89,7 @@
       if (window.Mundo && Mundo.muerto()) { if (haloEl) haloEl.hidden = true; return; }
       if (H().patrimonio === 'carro' && window.Carros) { var pd = Carros.pad(); ponHalo(pd.x, pd.y, 110); return; }
       if (window.Mina && Mina.enInicio()) { var sm = Mina.sitio(); if (Mina.carga() >= 1) ponHalo(672, 432, 300); else if (!Mina.carroAqui()) ponHalo(sm.x + 40, sm.y - 14, 110); else ponHalo(sm.x, sm.y - 22, sm.w * 1.1); return; }
-      var h = H(), ok = h.objetos === false || ((h.taller || { rep: [] }).rep.length >= 5);
+      var h = H(), ok = h.objetos === false || (((h.taller || {}).hechas || []).length >= 5);
       var sig = ok && h.bomba === 'no' && h.energizados.length < 2 && !h.finales.bueno && window.Carros ? ['piano', 'receta', 'robot', 'arbol', 'robots', 'libro'].filter(function (i) { return h.energizados.indexOf(i) < 0; })[0] : null;
       if (!sig) { if (haloEl) haloEl.hidden = true; return; }
       var e = Carros.EDIF()[sig]; if (e) ponHalo(e.cx, e.cy + e.w * 0.12, e.w * 0.95);
@@ -126,11 +126,11 @@
       if (h.torreRota && window.Torre && !Torre.hayCristal() && !viva && S.estrellas() < 30) return '🕯️ La torre no tiene cristal. Lo que sigue encendido lo encendiste tú: enciende más zonas.';
       if (h.semilla) return '🌱 La semilla espera un campo cuidado: sube la Tierra a 50 (llevas ' + S.tierra() + ').';
       if (h.nunca && window.Ancestral) return Ancestral.objetivo();
-      if (est('robots') > 0 && window.__carros && Object.keys(__carros.vehiculos()).some(function (k) { var v = __carros.vehiculos()[k]; return v.varOff && !v.reparado && tl.rep.length >= 5; })) return '🚗 Un carro se averió y espera en la orilla. Su oficio le hace falta a la ciudad.';
+      if (est('robots') > 0 && window.__carros && Object.keys(__carros.vehiculos()).some(function (k) { var v = __carros.vehiculos()[k]; return !v.reparado && !v.dentro && !v.roto && (tl.hechas || []).indexOf(k) >= 0; })) return '⚙️ Una máquina se averió. Llévala al Taller de Ética.';
       if (S.tierra() < 25 && !viva) return '🌱 Siembra: lleva la caja de semillas al campo del invernadero y sacúdela.';
       var mi = window.Luces && !viva && S.estrellas() < 30 ? Luces.pendiente() : null; if (mi) return '🧭 Misión en ' + mi.zona + ': ' + mi.que.toLowerCase() + '. Toca la imagen redonda que brilla en el mapa.';
       if (S.cielo() < 40 && !viva) return '🌌 Cae ceniza y el campo crece despacio. Atiende el cielo: toca lo que baja ardiendo y lo que cruza brillando.';
-      if (h.objetos !== false && tl.rep.length < 5 && est('robots') > 0 && !viva && S.estrellas() < 30) return est('robots') < 3 ? '🤖 Cada estrella de Ética enciende un robot del taller (' + est('robots') + ' de 3). Ellos reparan los carros.' : '🚗 Lleva los carros grises al Taller de Ética para que los reparen (' + tl.rep.length + ' de 5).';
+      if (h.objetos !== false && (tl.hechas || []).length < 5 && est('robots') > 0 && !viva && S.estrellas() < 30) return '⚙️ Lleva una pieza mecánica al Taller de Ética: los robots construirán una máquina (' + (tl.hechas || []).length + ' de 5).';
       if (S.estrellas() < 30) return '⭐ Sube de nivel en los edificios: cada 3 niveles son una estrella (llevas ' + S.estrellas() + ' de 30).';
       if (!h.pagina && window.Hojas) return Hojas.cuantas() < 5 ? '📜 Busca las hojas perdidas de los fundadores (llevas ' + Hojas.cuantas() + ' de 5).' : '🧩 ¡Tienes las 5 hojas! Arma el rompecabezas.';
       if (h.observatorio < 4 && !S.equilibrio()) return '🔭 Para el Observatorio falta' + (S.tierra() < 70 ? ' Tierra (' + S.tierra() + ' de 70: siembra más)' : '') + (S.tierra() < 70 && S.cielo() < 80 ? ' y' : '') + (S.cielo() < 80 ? ' Cielo (' + S.cielo() + ' de 80: toca los meteoros)' : '') + '.';

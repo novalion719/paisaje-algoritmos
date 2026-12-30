@@ -30,8 +30,8 @@
   }
   /* la segunda cadena: qué hace la ciudad ante lo que cae. [icono, verbo, quién, funciona] */
   function cielo() {
-    var D = window.Defensa, a = Saber.aportes, dr = window.Seres && Seres.nivel('robot') > 0, co = a('robot')[1].ya, ve = a('receta')[1].ya, ro = Saber.rep('rojo'), n = D ? Math.floor(D.estudiados() / 3) : 0;
-    return [['🔔', 'Avisar', a('piano')[1].ya ? 'la campana de Artes' : 'nadie todavía', a('piano')[1].ya], ['🚀', 'Detener', 'tú' + (dr && co ? ', los drones y los cohetes' : dr ? ' y los drones' : ''), true], ['🧱', 'Reparar', ve && ro ? 'los vecinos y el carro rojo' : ve ? 'los vecinos de Cultura' : ro ? 'el carro rojo' : 'nadie todavía', ve || ro], ['🔬', 'Estudiar', a('arbol')[1].ya ? 'Biología: ' + n + ' de 4' : 'nadie todavía', a('arbol')[1].ya], ['📡', 'Pedir ayuda', a('libro')[1].ya ? 'la radio de Lenguaje' : 'nadie todavía', a('libro')[1].ya]];
+    var D = window.Defensa, a = Saber.aportes, dr = window.Seres && Seres.nivel('robot') > 0, co = a('robot')[1].ya, ve = a('receta')[1].ya, ro = Saber.rep('morado'), n = D ? Math.floor(D.estudiados() / 3) : 0;
+    return [['🔔', 'Avisar', a('piano')[1].ya ? 'la campana de Artes' : 'nadie todavía', a('piano')[1].ya], ['🚀', 'Detener', 'tú' + (dr && co ? ', los drones y los cohetes' : dr ? ' y los drones' : ''), true], ['🧱', 'Reparar', ve && ro ? 'los vecinos y la Reparadora' : ve ? 'los vecinos de Cultura' : ro ? 'la Reparadora' : 'nadie todavía', ve || ro], ['🔬', 'Estudiar', a('arbol')[1].ya ? 'Biología: ' + n + ' de 4' : 'nadie todavía', a('arbol')[1].ya], ['📡', 'Pedir ayuda', a('libro')[1].ya ? 'la radio de Lenguaje' : 'nadie todavía', a('libro')[1].ya]];
   }
   // lo que hoy hace más lenta la cadena
   function freno() { var L = ['cielo', 'fe', 'tierra', 'estudio'].map(function (k) { var m = Saber.medidor(k); m.k = k; return m; }).filter(function (m) { return m.frena; }); return L[0] || null; }
@@ -52,8 +52,8 @@
   // qué da la próxima estrella
   var PROX = {
     piano: ['aparece su misión', 'salen las notas y una campana que avisa', 'se oye el latido, su reto', 'más notas', 'edificio completo'], receta: ['aparece su misión', 'salen los faroles y la brigada de vecinos', 'despensas más grandes', 'otro vecino en la brigada', 'edificio completo'],
-    robot: ['llega la caja de semillas', 'sale un dron', 'un dron que siembra solo, y su reto', 'un lanzador de cohetes, y siembra más seguido', 'el campo casi se siembra solo'], arbol: ['aparece su misión', 'vuelven las aves y abre el laboratorio', 'plantas más rápidas', 'cada planta da más comida', 'edificio completo'],
-    robots: ['despierta el primer robot del Taller', 'despierta el segundo robot', 'despierta el tercero', 'los robots trabajan mejor', 'se construye el robot de Ética'], libro: ['aparece su misión', 'aviones, y otra pista en todos los juegos', 'una radio para hablar con los visitantes', 'más aviones', 'edificio completo']
+    robot: ['llega la caja de semillas', 'sale un dron', 'las semillas llegan antes, y su reto', 'un lanzador de cohetes', 'edificio completo'], arbol: ['aparece su misión', 'vuelven las aves y abre el laboratorio', 'plantas más rápidas', 'cada planta da más comida', 'edificio completo'],
+    robots: ['despierta el primer robot del Taller', 'el segundo robot, que construye el carro de reparto', 'despierta el tercero', 'los robots trabajan mejor', 'se construye el robot de Ética'], libro: ['aparece su misión', 'aviones, y otra pista en todos los juegos', 'una radio para hablar con los visitantes', 'más aviones', 'edificio completo']
   };
   var SEC = { notas: 'El acorde de las notas', faroles: 'La luz de los faroles', zanahoria: 'La cosecha gigante', aves: 'Las semillas de las aves', baile: 'El baile de los robots', hojas: 'Las cinco hojas', ojos: 'Alguien contestó en la mina', estrellita: 'La luz que el cristal guardaba', ovni: 'El visitante' };
   var PRIN = { mina: ['Los tres primeros cristales', 'Con ellos apareció la ciudad'], torre: ['Una estrella en Artes, Cultura e Ingeniería', 'La torre se repara'], cielo: ['Los tres viajeros del cielo', 'Una estrella fugaz, un ovni y un globo'] };
@@ -84,17 +84,16 @@
     var h = H(), an = h.ancestral || {}, ab = !!(h.taller && h.taller.abierto); return [
       ['Siembran y hacen crecer', [
         A(img('caja'), 'Caja de semillas', 'Se lleva al campo y se sacude. Cada semilla puede ser comida, y sube la Tierra.', est('robot') > 0 || Almacen.hechas() >= 2 || Almacen.estado.retos.siembra, 'Llega cuando la ciudad empieza a aprender.'),
-        A('🌱', 'Dron sembrador', 'Siembra solo, más seguido con cada estrella.', est('robot') >= 3 && enPie('robot'), 'Ingeniería lo construirá cuando sepa bastante de campos.'),
+        A('<img alt="" src="assets/ciudad/maquina-naranja-foto.webp">', 'Sembradora', 'Lleva la caja al campo y siembra sin perder ninguna semilla.', rep('naranja'), 'Se construye en el Taller con una pieza de Ingeniería.'),
         A('🕊️', 'Aves', 'Dejan caer semillas: las plantas crecen.', nivel('arbol') > 0, 'Vuelven cuando Biología tiene luz suficiente.'),
         A('🎵', 'Notas', 'Cinco tocadas forman un acorde y el campo crece de golpe.', nivel('piano') > 0, 'Se escapan de Artes cuando alguien practica.'),
-        A(coche('coche-verde'), 'Carro verde 💧', 'Riega el campo.', rep('verde') && ab, 'Espera en la orilla a quien sepa repararlo.'),
-        A(img('majestuoso-1'), 'Árboles majestuosos', 'Dan fruta dorada: 3 🍎 cada una. Suben la Tierra.', (an.arboles || []).length > 0, 'Nacen de una semilla que solo despierta en tierra cuidada.')]],
+        A('<img alt="" src="assets/ciudad/maquina-verde-foto.webp">', 'Cisterna', 'Riega el campo y devuelve el verde a la tierra quemada.', rep('verde'), 'Se construye en el Taller con una pieza de Biología.'),
+        A(img('majestuoso-1'), 'Árboles majestuosos', 'Dan fruta dorada, que se comparte: 1 🍎 para cada edificio y fuerza para la torre.', (an.arboles || []).length > 0, 'Nacen de una semilla que solo despierta en tierra cuidada.')]],
       ['Cosechan', [
-        A('✋', 'Tus manos', 'Toca una planta madura: su fruta va al edificio que menos tiene.', true, ''),
-        A('<span class="cu-coche cu-rob" style="background-image:url(assets/ciudad/robot-blanco.webp)"></span>', 'Robots de cosecha', 'Recogen lo maduro y llenan el granero.', ab, 'Salen cuando los cinco carros vuelven a rodar.')]],
+        A('✋', 'Tus manos', 'Toca una planta madura: su fruta va al granero.', true, ''),
+        A('<span class="cu-coche cu-rob" style="background-image:url(assets/ciudad/robot-blanco.webp)"></span>', 'Robots de cosecha', 'Recogen lo maduro y llenan el granero.', ((h.taller || {}).hechas || []).length >= 2, 'Salen cuando hay dos máquinas construidas.')]],
       ['Llevan', [
-        A(coche('carro-frutas'), 'Carro de frutas', 'Con el granero lleno, reparte por los edificios y deja cajas en la torre.', ab, 'Sale cuando hay cosecha guardada.'),
-        A(coche('coche-naranja'), 'Carros naranja y azul 🍎', 'Llevan comida del granero a donde más falta.', ab && (rep('naranja') || rep('azul')), 'Esperan en la orilla a quien sepa repararlos.'),
+        A(coche('carro-frutas'), 'Carro de reparto', 'Lleva la comida del granero a los seis edificios y a la torre. Toca el granero para llamarlo.', est('robots') >= 2, 'Lo construye el segundo robot del Taller.'),
         A(coche('coche-dorado'), 'Carro de los fundadores', 'El que más lleva: hasta 3 🍎 por edificio, varios por viaje.', !!(h.retos2 || {}).dorado, 'Duerme bajo una lona, cerca de los cultivos.'),
         A('🛸', 'Drones', 'Tócalos: llevan 2 🍎 del granero. También desvían meteoros.', nivel('robot') > 0, 'Ingeniería los suelta cuando gana altura.'),
         A('✈️', 'Aviones de papel', 'Llevan 1 🍎; si los atrapas, 2, y un mensaje.', nivel('libro') > 0, 'Lenguaje los dobla cuando tiene algo que contar.')]],
@@ -104,11 +103,12 @@
         A('<span class="cu-coche cu-rob" style="background-image:url(assets/ciudad/vecino.webp)"></span>', 'Brigada de vecinos', 'Tapa los agujeros y limpia el campo.', Saber.aportes('receta')[1].ya, 'Salen a la calle cuando Cultura los reúne.'),
         A('🔬', 'Laboratorio de Biología', 'Cada tres fragmentos de meteoro, un descubrimiento.', Saber.aportes('arbol')[1].ya, 'Abre cuando Biología aprende a mirar de cerca.'),
         A('📡', 'Radio de Lenguaje', 'Los visitantes ayudan a cambio de un cristal o de comida.', Saber.aportes('libro')[1].ya, 'Hace falta entender otro idioma.'),
-        A(coche('coche-rojo'), 'Carro rojo ☄️', 'Lleva fragmentos al laboratorio y tapa agujeros.', ab && rep('rojo'), 'Espera en la orilla a quien sepa repararlo.'),
-        A(coche('coche-morado'), 'Carro morado 🔨', 'Recupera niveles de los edificios golpeados.', ab && rep('morado'), 'Espera en la orilla a quien sepa repararlo.'),
-        A('<span class="cu-coche cu-rob" style="background-image:url(assets/ciudad/robot-azul.webp)"></span>', 'Robots del Taller', 'Reparan los carros. Encendidos: ' + Math.min(3, est('robots')) + ' de 3.', est('robots') > 0, 'Uno despierta con cada estrella de Ética.'),
+        A('<img alt="" src="assets/ciudad/maquina-azul-foto.webp">', 'Cañón sonoro', 'Tócalo cuando un meteoro pase cerca: lo destruye, aunque sea veloz.', rep('azul'), 'Se construye en el Taller con una pieza de Artes.'),
+        A('<img alt="" src="assets/ciudad/maquina-rojo-foto.webp">', 'Exploradora', 'Lleva fragmentos de meteoro al laboratorio y toma notas.', rep('rojo'), 'Se construye en el Taller con una pieza de Lenguaje.'),
+        A('<img alt="" src="assets/ciudad/maquina-morado-foto.webp">', 'Reparadora', 'Devuelve niveles perdidos, tapa agujeros y levanta la torre.', rep('morado'), 'Se construye en el Taller con una pieza de Cultura.'),
+        A('<span class="cu-coche cu-rob" style="background-image:url(assets/ciudad/robot-azul.webp)"></span>', 'Robots del Taller', 'Construyen máquinas con las piezas. Encendidos: ' + Math.min(3, est('robots')) + ' de 3.', est('robots') > 0, 'Uno despierta con cada estrella de Ética.'),
         A(img('farol-ambar'), 'Faroles', 'Tocar uno señala algo escondido.', nivel('receta') > 0, 'Suben desde Cultura cuando hay qué celebrar.'),
-        A('<span class="cu-coche cu-rob" style="background-image:url(assets/ciudad/robot-etica.webp)"></span>', 'Robot de Ética', 'Desarma bombas, levanta edificios y repara carros.', h.etica === 'listo', 'Lo construyen quienes terminan de aprender para qué se usan las máquinas.'),
+        A('<span class="cu-coche cu-rob" style="background-image:url(assets/ciudad/robot-etica.webp)"></span>', 'Robot de Ética', 'Desarma bombas, levanta edificios y arregla máquinas.', h.etica === 'listo', 'Lo construyen quienes terminan de aprender para qué se usan las máquinas.'),
         A(img('observatorio'), 'Observatorio', 'Vigila el cielo y desvía todos los meteoros.', h.observatorio >= 4, 'Se levanta cuando toda la ciudad está cuidada a la vez.')]]
     ];
   }

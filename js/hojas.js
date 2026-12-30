@@ -19,7 +19,7 @@
   function cfg() { return Almacen.estado.config; }
   function crear(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.innerHTML = x; return e; }
   // lugares que siempre quedan debajo de los botones de abajo o de Melo: allí la hoja no se podría tocar nunca
-  function tapado(p) { if (p[1] > 690 && (p[0] > 1180 || p[0] < 420)) return true; var E = window.Carros ? Carros.EDIF() : {}; return Object.keys(E).some(function (k) { return Math.abs(p[0] - E[k].cx) < E[k].w * 0.46 && Math.abs(p[1] - E[k].cy) < E[k].w * 0.5; }); }
+  function tapado(p) { if (p[1] > 680 && (p[0] > 1180 || p[0] < 420) || p[0] < 110 && p[1] < 380) return true; var E = window.Carros ? Carros.EDIF() : {}; return Object.keys(E).some(function (k) { return Math.abs(p[0] - E[k].cx) < E[k].w * 0.46 && Math.abs(p[1] - E[k].cy) < E[k].w * 0.5; }); }
   function datos() {
     var h = H(), L = Zonas.get('hojas'), libres = L.map(function (_, i) { return i; }).filter(function (i) { return !tapado(L[i]); });
     if (h.hojas && h.hojas.s && h.hojas.s.length === N) { h.hojas.s.forEach(function (k, i) { if (h.hojas.t.indexOf(i) >= 0 || (L[k] && !tapado(L[k]))) return; h.hojas.s[i] = libres.filter(function (q) { return h.hojas.s.indexOf(q) < 0; })[0]; Almacen.guardar(); }); return h.hojas; }

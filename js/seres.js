@@ -134,7 +134,7 @@
     receta: 'Faroles: alumbran la noche y la comida repartida dura más. Toca uno: señala algo escondido.',
     robot: 'Drones: desvían meteoros. Toca uno: lleva comida a donde más falta.',
     arbol: 'Aves: polinizan y las plantas crecen más rápido. Toca una: dejará caer semillas.',
-    robots: 'Robots despiertos: reparan los carros averiados.',
+    robots: 'Robots despiertos: construyen máquinas.',
     libro: 'Aviones de papel: llevan comida a donde más falta. Atrapa uno: trae un mensaje y lleva el doble.'
   };
   window.Seres = {
