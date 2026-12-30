@@ -81,7 +81,7 @@
     empezar(); return M;
   };
   // fin de ronda
-  const fin = (est, lema, extra = '') => { fiesta(); di('', 'si'); const yo = Z.vida; if (!Z.esMision()) { M.resuelto({ mensaje: lema, extra: extra && '<div class="pzr pzr-extra">' + extra + '</div>', espera: 1900, alAbrir: () => { $$('.vent').forEach(x => x.remove()); Z.vida++; } }); return; } setTimeout(() => { if (yo !== Z.vida) return; const s = Z.estado(), u = s.ronda + 1 >= s.rondas.length; vent(`<h2>Lo lograste</h2>${estrellas(est)}<p class="lema">${lema}</p>${extra}<button class="oro" id="sig">${u ? (Z.estado().mision ? 'Terminar' : 'Ver resultado') : 'Siguiente ronda ➜'}</button>`); $('#sig').onclick = () => Z.sigue(est); $('#sig').focus(); }, 2000); };
+  const fin = (est, lema, extra = '') => { fiesta(); di('', 'si'); const yo = Z.vida; if (!Z.esMision()) { M.resuelto({ mensaje: lema, extra: extra && '<div class="pzr pzr-extra">' + extra + '</div>', espera: 1900, alAbrir: () => { $$('.vent').forEach(x => x.remove()); Z.vida++; } }); return; } setTimeout(() => { if (yo !== Z.vida) return; const s = Z.estado(), u = s.ronda + 1 >= s.rondas.length; vent(`<h2>Lo lograste</h2><p class="lema">${lema}</p>${extra}<button class="oro" id="sig">${u ? (Z.estado().mision ? 'Terminar' : 'Ver resultado') : 'Siguiente ronda ➜'}</button>`); $('#sig').onclick = () => Z.sigue(est); $('#sig').focus(); }, 2000); };
 
   /* ---------- cine: la historia contada de principio a fin ----------
      toma = {img, txt, tit}: una imagen con su texto y su voz. Avanza sola, con un toque o con las teclas. */

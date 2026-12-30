@@ -3,7 +3,7 @@
 /* fruta dorada de los árboles majestuosos */
 .fruta-oro { position: absolute; z-index: 9; translate: -50% -50%; width: 3.6%; min-width: 34px; aspect-ratio: 1; padding: 0; border: 0; background: transparent; cursor: pointer; pointer-events: auto !important; animation: ev-flota 2s ease-in-out infinite; }
 .fruta-oro i { position: absolute; inset: -35%; border-radius: 50%; background: radial-gradient(circle, rgba(255, 214, 80, .75), transparent 66%); animation: hoja-brilla 1.6s infinite; }
-.fruta-oro span, .fruta-vuela { font-size: clamp(1.2rem, 2.2vw, 2.3rem); line-height: 1; filter: sepia(1) saturate(5) hue-rotate(-8deg) brightness(1.25) drop-shadow(0 0 6px #ffd23c); }
+.fruta-oro span, .fruta-vuela { font-size: clamp(1.2rem, 2.2vw, 2.3rem); line-height: 1; filter: sepia(.55) saturate(2.4) hue-rotate(-14deg) brightness(1.12) drop-shadow(0 0 5px #ffd23c); }
 .fruta-oro span { position: relative; } .fruta-oro:hover, .fruta-oro:focus-visible { scale: 1.25; outline: 0; }
 .fruta-vuela { position: absolute; z-index: 12; translate: -50% -50%; pointer-events: none; }
 .ciudad.plazas .fruta-oro, .ciudad.mundo-lleno .fruta-oro { visibility: hidden; }
