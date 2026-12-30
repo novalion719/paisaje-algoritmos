@@ -45,3 +45,4 @@ body:has(.panel-pruebas) .algo-melo { right: 350px; }
 body.modo-algo:has(.panel-pruebas) #ciudadScroll { left: 0; right: auto; width: calc(100vw - 352px); }
 body.modo-algo .panel-progreso { width: 90px; max-width: 90px; } #saludBarra .medidor { padding-right: 9px; } #saludBarra .medidor[data-va]::after { right: 0; } #guiaAhora, .saber-tar { left: 108px !important; }
 @media (orientation: portrait), (max-width: 760px) { body.modo-algo .panel-progreso { width: auto; max-width: calc(100vw - 16px); } #guiaAhora, .saber-tar { left: 8px !important; } }
+body.modo-algo:has(.panel-pruebas) .ciudad { width: min(calc(100vw - 356px), calc(100vh * 1344 / 756)); } #saludBarra .medidor small { font-size: .6rem; }

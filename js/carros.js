@@ -114,13 +114,13 @@
   /* ---------- vehículos (todos circulan por las vías) ---------- */
   function crearVehiculo(id, tipo, n, danado) {
     var el = document.createElement('div');
-    el.className = 'car-obj coche' + (tipo === 'principal' ? ' principal' : ''); el.setAttribute('data-id', id); el.style.width = pct(62, AN);
+    el.className = 'car-obj coche' + (tipo === 'principal' ? ' principal' : ''); el.setAttribute('data-id', id); var an = tipo === 'principal' ? 62 : 74; el.style.width = pct(an, AN);
     el.setAttribute('aria-label', tipo === 'principal' ? 'Carro de mina con cristal: arrástralo por las vías hasta cada edificio' : 'Pieza mecánica: arrástrala por la calle hasta el Taller de Ética de las Máquinas');
     capa.appendChild(el);
     var hit = document.createElement('div'); hit.className = 'car-hit'; hit.setAttribute('data-id', id); capa.appendChild(hit);
-    var v = { hit: hit, id: id, tipo: tipo, n: n, sig: null, rec: 0, dist: 0, x: red.n[n].x, y: red.n[n].y, ang: null, el: el, puntero: null, camino: [], fijo: false, roto: false, frame: -1, spr: '' };
+    var v = { hit: hit, id: id, tipo: tipo, n: n, sig: null, rec: 0, dist: 0, x: red.n[n].x, y: red.n[n].y, ang: null, el: el, puntero: null, camino: [], fijo: false, roto: false, frame: -1, spr: '', ancho: an };
     veh[id] = v;
-    v.reparado = !danado; if (danado && tipo !== 'principal') el.classList.add('averiado');
+    v.reparado = !danado; if (danado && tipo !== 'principal') { el.classList.add('averiado'); el.classList.toggle('gastada', (taller().hechas || []).indexOf(id) >= 0); }
     if (tipo !== 'principal') { v.spr = danado ? ((taller().hechas || []).indexOf(id) >= 0 ? 'maquina-' + id : 'pieza-' + id) : (id === 'dorado' ? 'coche-dorado' : 'maquina-' + id); el.style.backgroundImage = 'url(assets/ciudad/' + v.spr + '.webp)'; }
     ponerFrame(v, rumboNodo(n)); v.ang = v.frame * GF; posV(v, 0);
     hit.addEventListener('pointerdown', function (e) { empezar(e, v); });
@@ -525,7 +525,7 @@
     var t = taller(), hd = dirV(v);
     v.vidaFin = 0; v.auto = null; v.fijo = false; v.dentro = false; v.roto = false; v.reparado = false; v.camino = [];
     v.varOff = { x: -hd.y * 30, y: hd.x * 24 };
-    v.el.classList.add('averiado'); 
+    v.el.classList.add('averiado', 'gastada'); 
     v.hit.style.display = ''; v.hit.style.pointerEvents = ''; soltarReservas(v, -2);
     t.rep = t.rep.filter(function (id) { return id !== v.id; }); t.dentro = t.dentro.filter(function (id) { return id !== v.id; }); guardarPos(v);
     fx.humo(v.x, v.y - 8, 0, -10, 10, 1.4); Sonidos.efecto('error', cfg()); Almacen.guardar(); actualizarContador();
@@ -599,7 +599,7 @@
   function dorado(ya) { if (veh.dorado || !red) return; var v = crearVehiculo('dorado', 'coche', red.ramas.robots.fin, false); v.ancho = 78; v.el.style.width = pct(78, AN); hacerAuto(v); v.roto = true; v.auto.reaparece = reloj + (ya ? 1 : 4); v.auto.desde = red.ramas.robots.fin; v.el.style.display = 'none'; }
   function hacerAuto(v) {
     if (!v.vidaFin && v.id !== 'dorado' && v.id !== 'frutas' && v.id !== 'principal' && v.tipo === 'coche') v.vidaFin = reloj + vidaCarro();
-    v.auto = { ruta: [], i: 0, vel: 0, atasco: 0, salir: false, noSalir: 0, reaparece: 0, desde: null }; v.hit.style.pointerEvents = 'none'; v.hit.style.display = 'none';
+    v.auto = { ruta: [], i: 0, vel: 0, atasco: 0, salir: false, noSalir: OFICIO[v.id] ? 1e7 : 0, reaparece: 0, desde: null }; v.hit.style.pointerEvents = 'none'; v.hit.style.display = 'none';
   }
 
   /* ---------- el taller de los 3 robots: aquí se reparan los carros averiados ---------- */
@@ -662,7 +662,7 @@
   function puestoCarro(v, k) { return { x: v.x + (k - 1) * 17, y: v.y + 20 }; }
   function terminarReparacion(v) {
     var t = taller(), sp = { x: v.x, y: v.y };
-    v.reparado = true; v.el.classList.remove('averiado'); v.spr = 'maquina-' + v.id; v.el.style.backgroundImage = 'url(assets/ciudad/maquina-' + v.id + '.webp)'; t.rep.push(v.id); t.hechas = t.hechas || []; var nueva = t.hechas.indexOf(v.id) < 0; if (nueva) t.hechas.push(v.id); if (t.hechas.length >= INICIO.length) t.abierto = true; Almacen.guardar();
+    v.reparado = true; v.el.classList.remove('averiado', 'gastada'); v.spr = 'maquina-' + v.id; v.el.style.backgroundImage = 'url(assets/ciudad/maquina-' + v.id + '.webp)'; t.rep.push(v.id); t.hechas = t.hechas || []; var nueva = t.hechas.indexOf(v.id) < 0; if (nueva) t.hechas.push(v.id); if (t.hechas.length >= INICIO.length) t.abierto = true; Almacen.guardar();
     if (nueva && window.Saber) Saber.avisar({ id: 'maq_' + v.id, icono: 'assets/ciudad/maquina-' + v.id + '-foto.webp', titulo: Nom(v.id), texto: 'Los robots la construyeron. Sabe ' + NOMOF[OFICIO[v.id]] + '. ' + (v.id === 'azul' ? 'Tócala cuando un meteoro pase cerca.' : 'Trabaja sola; si la tocas, va enseguida.'), clase: 'logro' }, true);
     fx.estallido(sp.x, sp.y - 8, '#7ff5ff', 22); fx.onda(sp.x, sp.y, 40, 0.6, '#7ff5ff', 2); Sonidos.efecto('carga', cfg());
     robs.forEach(function (r) { if (r.v === v) { if (!r.k) gasta(r); r.el.style.translate = ''; r.est = 'volver'; r.v = null; } });
@@ -785,7 +785,7 @@
     var v = carroF;
     if (!v) {
       v = crearVehiculo('frutas', 'coche', red.ramas.robots.fin, false); carroF = v;
-      v.el.style.backgroundImage = 'url(assets/ciudad/carro-frutas.webp)'; v.spr = 'carro-frutas'; v.ancho = 100; v.el.style.width = pct(100, AN); v.reparado = true; v.el.classList.remove('averiado');
+      v.el.style.backgroundImage = 'url(assets/ciudad/carro-frutas.webp)'; v.spr = 'carro-frutas'; v.ancho = 100; v.el.style.width = pct(100, AN); v.reparado = true; v.el.classList.remove('averiado', 'gastada');
       v.el.setAttribute('aria-label', 'Carro de frutas: reparte a los edificios'); hacerAuto(v);
     }
     var a = v.auto; v.roto = true; v.el.style.display = 'none';
@@ -868,7 +868,7 @@
     tallerPaso(dt);
     if (veh.azul && veh.azul.emb) veh.azul.emb.classList.toggle('apunta', tCanon <= reloj && !!blanco(veh.azul));
     Object.keys(veh).forEach(function (k) {   // humo de los carros averiados que siguen en la calle
-      var v = veh[k]; if (v.tipo === 'coche' && !v.reparado && !v.roto) { v.tH = (v.tH === undefined ? Math.random() : v.tH) - dt; if (v.tH <= 0) { v.tH = 1.1 + Math.random() * 0.8; fx.humo(v.x + 2, v.y - 14, (Math.random() - 0.5) * 4, -10, 6 + Math.random() * 3, 1.8); } }
+      var v = veh[k]; if (v.tipo === 'coche' && !v.reparado && !v.roto && v.el.classList.contains('gastada')) { v.tH = (v.tH === undefined ? Math.random() : v.tH) - dt; if (v.tH <= 0) { v.tH = 1.1 + Math.random() * 0.8; fx.humo(v.x + 2, v.y - 14, (Math.random() - 0.5) * 4, -10, 6 + Math.random() * 3, 1.8); } }
     });
   }
 
@@ -935,7 +935,7 @@
         // para pruebas: lleva un vehículo hacia un punto de la imagen como si se arrastrara hasta allí
         ir: function (id, x, y, radio) { var v = veh[id]; planear(v, { x: x, y: y }, radio, true); }, rumbo: rumboNodo,
         colocar: function (id, x, y) { var v = veh[id]; v.n = nodoCerca(x, y); v.sig = null; v.rec = 0; v.camino = []; posV(v, 0); }, taller: taller, robots: function () { return robs; }, autos: function () { return Object.keys(veh).map(function (k) { return veh[k]; }).filter(function (o) { return o.auto; }); }, reloj: function () { return reloj; },
-        repararTodo: function () { var t = taller(); INICIO.forEach(function (d) { var v = veh[d.id]; if (!v) return; v.reparado = true; v.el.classList.remove('averiado'); v.spr = 'maquina-' + d.id; v.el.style.backgroundImage = 'url(assets/ciudad/maquina-' + d.id + '.webp)'; if (t.rep.indexOf(d.id) < 0) t.rep.push(d.id); if (t.dentro.indexOf(d.id) < 0) t.dentro.push(d.id); }); programado = false; programarSalida(); },
+        repararTodo: function () { var t = taller(); INICIO.forEach(function (d) { var v = veh[d.id]; if (!v) return; v.reparado = true; v.el.classList.remove('averiado', 'gastada'); v.spr = 'maquina-' + d.id; v.el.style.backgroundImage = 'url(assets/ciudad/maquina-' + d.id + '.webp)'; if (t.rep.indexOf(d.id) < 0) t.rep.push(d.id); if (t.dentro.indexOf(d.id) < 0) t.dentro.push(d.id); }); programado = false; programarSalida(); },
         dibujarEntregas: function () { dibujarEntregas(); }, vencer: function (id) { var v = veh[id]; if (v) v.vidaFin = reloj - 1; }, vidaDe: function (id) { var v = veh[id]; return v ? v.vidaFin - reloj : null; },
         patio: function () { return PATIO; }, banco: function () { return BANCO; },
         simular: function (seg, dt) {
@@ -963,7 +963,7 @@
     arrastrando: function () { return !!ctl; },
     // primer carro averiado parado en la calle, y arreglarlo allí mismo (lo hace el robot de Ética)
     varado: function () { var k = Object.keys(veh).filter(function (i) { var v = veh[i]; return v.tipo === 'coche' && i !== 'frutas' && !v.reparado && !v.dentro && !v.roto && v !== ctl && taller().abierto; })[0]; return k ? { id: k, x: veh[k].x, y: veh[k].y } : null; },
-    repararAqui: function (id) { var v = veh[id], t = taller(); if (!v || v.reparado || v === ctl) return; v.el.classList.remove('averiado'); v.spr = 'maquina-' + id; v.el.style.backgroundImage = 'url(assets/ciudad/maquina-' + id + '.webp)'; v.varOff = null; v.reparado = true; if (t.rep.indexOf(id) < 0) t.rep.push(id); if (t.dentro.indexOf(id) < 0) t.dentro.push(id); if (H().pos) delete H().pos[id]; hacerAuto(v); nuevaRuta(v); fx.estallido(v.x, v.y - 8, '#7dffb0', 22); Sonidos.efecto('carga', cfg()); Almacen.guardar(); },
+    repararAqui: function (id) { var v = veh[id], t = taller(); if (!v || v.reparado || v === ctl) return; v.el.classList.remove('averiado', 'gastada'); v.spr = 'maquina-' + id; v.el.style.backgroundImage = 'url(assets/ciudad/maquina-' + id + '.webp)'; v.varOff = null; v.reparado = true; if (t.rep.indexOf(id) < 0) t.rep.push(id); if (t.dentro.indexOf(id) < 0) t.dentro.push(id); if (H().pos) delete H().pos[id]; hacerAuto(v); nuevaRuta(v); fx.estallido(v.x, v.y - 8, '#7dffb0', 22); Sonidos.efecto('carga', cfg()); Almacen.guardar(); },
     // ¿quien juega está llevando la vagoneta justo a la torre?
     enviar: enviar,
     apuntaTorre: function () { if (car && car.haciaTorre) return true; var q = ctl === car && car && car.puntero; return !!q && (Math.hypot((q.x - CENTRO.x) / RX, (q.y - CENTRO.y) / RY) < 1 || (Math.abs(q.x - CENTRO.x) < 70 && q.y > 100 && q.y < CENTRO.y)); }, arrastraBomba: function () { return !!car && ctl === car && conBomba(); },
