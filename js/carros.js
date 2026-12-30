@@ -25,6 +25,10 @@
   // Piezas mecánicas de cada edificio: esperan junto a él hasta que alguien las lleve al Taller
   var INICIO = [{ id: 'naranja', rama: 'robot' }, { id: 'azul', rama: 'piano' }, { id: 'morado', rama: 'receta' }, { id: 'verde', rama: 'arbol' }, { id: 'rojo', rama: 'libro' }];
 
+
+  var red = { n: [], ady: [], ramas: {}, fin: {}, inicio: 0, pad: 0, anillo: [] }, SALIDAS = [];
+  var veh = {}, obst = {}, car = null, ctl = null;
+
   /* ---------- red de vías ---------- */
   function nodo(x, y) { red.n.push({ x: x, y: y }); red.ady.push([]); return red.n.length - 1; }
   function enlazar(a, b) { red.ady[a].push(b); red.ady[b].push(a); }

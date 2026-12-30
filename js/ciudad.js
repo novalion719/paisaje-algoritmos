@@ -76,6 +76,15 @@
     setTimeout(function () { actualizar(); if (window.Carros) Carros.actualizar(); if (alTerminar) setTimeout(alTerminar, 1300); }, 400 + (3 - desde) * 1500);
   }
 
+  /* Cómo se ve cada edificio: 1 en ruinas (destruido), 2 muy dañado (le faltan 6 niveles o más de los que tuvo), 3 casi reparado (le faltan de 3 a 5), 4 entero.
+     Así la reparación se ve por etapas, a medida que se vuelve a aprender. Imágenes: assets/ciudad/<id>-1.webp a -3.webp. */
+  function etapaDe(id) { var h = Almacen.estado.historia; if ((h.destruidos || []).indexOf(id) >= 0) return 1; var f = (Almacen.estado.actividades[id].max | 0) - Almacen.niveles(id); return f >= 6 ? 2 : (f >= 3 ? 3 : 4); }
+  function vista(el, id) {
+    var im = el.querySelector('img'), e = etapaDe(id), antes = +el.dataset.vista || 0; if (!im || antes === e) return; el.dataset.vista = e; var src = 'assets/ciudad/' + id + (e < 4 ? '-' + e : '') + '.webp';
+    if (antes && animar() && !document.querySelector('#pantalla-algoritmos').hidden) { var v = im.cloneNode(); v.className = 'vista-vieja'; v.alt = ''; el.insertBefore(v, im.nextSibling); setTimeout(function () { v.remove(); }, 1700); if (window.Retos && window.Carros && Retos.fx) { var c = Carros.EDIF()[id]; for (var i = 0; i < 12; i++) Retos.fx.humo(c.cx + (Math.random() - 0.5) * c.w * 0.7, c.cy + (Math.random() - 0.5) * 40, (Math.random() - 0.5) * 20, -14, 14 + Math.random() * 12, 2); if (e > antes) { Retos.fx.estallido(c.cx, c.cy - 20, '#ffe680', 30); Sonidos.efecto('carga', Almacen.estado.config); } } }
+    im.src = src;
+  }
+
   // Ajusta luces, edificios, núcleo y sorpresas al progreso actual
   function actualizar() {
     var est = Almacen.estado;
@@ -106,7 +115,7 @@
     nucleo.classList.toggle('despierto', !!est.secreto);
     ciudad.classList.toggle('fiesta', !!hi.finales.bueno);
     ciudad.classList.toggle('plazas', !creada() || Object.keys(naciendo).length > 0);
-    Array.prototype.forEach.call(document.querySelectorAll('#escena .ficha'), function (el) { var nid = el.getAttribute('data-id'), oculto = !creada(nid); el.classList.toggle('por-nacer', oculto); el.disabled = oculto; el.classList.toggle('destruido', (hi.destruidos || []).indexOf(el.getAttribute('data-id')) >= 0); });
+    Array.prototype.forEach.call(document.querySelectorAll('#escena .ficha'), function (el) { var nid = el.getAttribute('data-id'), oculto = !creada(nid); el.classList.toggle('por-nacer', oculto); el.disabled = oculto; el.classList.toggle('destruido', (hi.destruidos || []).indexOf(nid) >= 0); vista(el, nid); });
     nucleo.setAttribute('aria-label', est.secreto ? 'El núcleo está despierto: entra al juego secreto' : 'Una torre dañada que se va reparando');
     if (est.secreto || !condicionSecreto()) $('#nodo').hidden = true;
     // Intensidad por defecto de cada edificio según sus estrellas (5 estrellas = máximo)
@@ -232,6 +241,7 @@
   // --u: cuánto mide en pantalla una unidad del mapa. Los letreros crecen y encogen con él, así no se montan
   (function () { var c = document.querySelector('#ciudad'); if (!c || !window.ResizeObserver) return; new ResizeObserver(function () { if (c.clientWidth) { c.style.setProperty('--u', (c.clientWidth / 1344).toFixed(3)); tLetr = 0; } }).observe(c); })();
   window.Ciudad = {
+    etapaDe: etapaDe,
     // ¿ese punto del mapa queda tapado por un letrero? Devuelve el borde de abajo (y) o 0. Nada que se toque debe nacer ahí
     bajoLetrero: function (x, y, m) { var c = document.querySelector('#ciudad'); if (!c) return 0; m = m === undefined ? 18 : m; if (performance.now() - tLetr > 4000) { tLetr = performance.now(); var r = c.getBoundingClientRect(); letr = r.width ? Array.prototype.map.call(document.querySelectorAll('#escena .cartel, .zl-cartel'), function (e) { var q = e.getBoundingClientRect(); return [(q.left - r.left) / r.width * 1344, (q.top - r.top) / r.height * 756, (q.right - r.left) / r.width * 1344, (q.bottom - r.top) / r.height * 756]; }).filter(function (q) { return q[2] > q[0]; }) : []; } var h = letr.filter(function (q) { return x > q[0] - m && x < q[2] + m && y > q[1] - m && y < q[3] + m; })[0]; return h ? h[3] + m : 0; }, iniciar: iniciar, actualizar: actualizar, centrar: centrar, creada: creada, crear: crear, crearPar: crearPar, asomar: asomar, entrar: entrar };
 })();
