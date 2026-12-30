@@ -5,7 +5,7 @@
    🔮 Fe ciega = tradición (Artes y Cultura) sin estudio, más fallos recientes: es lo que carga la torre. */
 (function () {
   'use strict';
-  var NOMBRES = { tierra: ['🌱', 'Tierra', 'Plantas vivas del campo. De aquí sale la comida que necesitan los edificios.'], cielo: ['🌌', 'Cielo', 'El clima. Baja solo si nadie mira hacia arriba. Sube al unir constelaciones y al detener meteoros.'], estudio: ['📖', 'Estudio', 'Lo aprendido y lo que se sigue pensando: cada edificio con comida produce conocimiento.'], fe: ['🔮', 'Éter', 'La energía inmaterial de la torre. Sube cuando se repite la tradición (Artes y Cultura) sin estudiar, con los fallos y si se descuidan la Tierra y el Cielo. Cuidarlos lo baja.'] };
+  var NOMBRES = { tierra: ['🌱', 'Tierra', 'Plantas vivas del campo. De aquí sale la comida que necesitan los edificios.'], cielo: ['🌌', 'Cielo', 'El clima. Baja solo si nadie mira hacia arriba. Sube al unir constelaciones y al detener meteoros.'], estudio: ['📖', 'Estudio', 'Lo aprendido y lo que se sigue pensando: cada edificio con comida produce conocimiento.'], torre: ['🏛️', 'Torre', 'La esperanza de todo el pueblo. Dañada, todo se gasta más rápido.'], fe: ['🔮', 'Éter', 'La energía inmaterial de la torre. Sube cuando se repite la tradición (Artes y Cultura) sin estudiar, con los fallos y si se descuidan la Tierra y el Cielo. Cuidarlos lo baja.'] };
   var ESTUDIO = ['arbol', 'robot', 'robots', 'libro'], TRADICION = ['piano', 'receta'];
   var tOlv = 0, tSuelo = 0, capaClima = null;
   var barra = null, guia = null, t = 0, ultFallo = 0, dañoT = 0, haloEl = null;
@@ -41,7 +41,7 @@
     destreza: function () { return Math.round((0.7 + S.estudio() / 100 * 0.8) * (window.Defensa && Defensa.sabe(3) ? 1.15 : 1) * (S.fe() >= 60 ? 0.5 : (S.fe() >= 45 ? 0.75 : 1)) * 100) / 100; },
     // el Cielo se olvida solo: 1 cada 20 s (cada 12 s si pasa de 70). Resolver una constelación lo detiene 90 s; el Observatorio, para siempre
     // cosechar a tiempo abona el suelo (hasta 28); si nadie trabaja el campo, se va gastando
-    abona: function () { var h = H(); h.suelo = Math.min(28, (h.suelo || 0) + 6); }, gasta: function () { var h = H(); if ((h.suelo || 0) > 0 && (tSuelo += Esperanza.gasto()) >= 25) { tSuelo = 0; h.suelo--; } },
+    abona: function () { var h = H(); h.suelo = Math.min(28, (h.suelo || 0) + 6); }, gasta: function () { var h = H(); if ((h.suelo || 0) > 0 && (tSuelo += Esperanza.gasto()) >= 14) { tSuelo = 0; h.suelo--; } },
     olvido: function (dt) { var h = H(), c = h.cieloVal === undefined ? 50 : h.cieloVal; if (h.observatorio >= 4 || h.finales.bueno || Almacen.hechas() < 2 || c <= 15) return; if (h.cons && h.cons.calma > 0) { h.cons.calma -= dt; return; } tOlv += dt * Esperanza.gasto(); if (tOlv >= (c > 70 ? 12 : 20)) { tOlv = 0; h.cieloVal = c - 1; } },
     pintarClima: function () { var c = document.querySelector('#ciudad'); if (!c) return; var k = window.Ciudad && Ciudad.creada() ? S.clima() : ''; ['lluvia', 'nubes', 'ceniza'].forEach(function (q) { c.classList.toggle('clima-' + q, q === k); }); c.classList.toggle('eter-alto', !!k && S.fe() >= 45 && !(H().observatorio >= 4 || H().finales.bueno)); if (!capaClima) { capaClima = document.createElement('div'); capaClima.id = 'climaCampo'; capaClima.setAttribute('aria-hidden', 'true'); capaClima.innerHTML = '<i></i><i></i>'; var ref = document.querySelector('#seresCapa') || document.querySelector('#carrosCapa'); if (ref) ref.parentNode.insertBefore(capaClima, ref); } },
     // cada segundo: olvidar el Cielo pesa un poco más que olvidar la Tierra (así perdieron su ciudad los fundadores). Empieza tras 3 actividades
@@ -141,12 +141,12 @@
     },
     actualizar: function () {
       if (!barra) return; barra.hidden = Almacen.hechas() < 2 && !H().finales.bueno;
-      var v = { tierra: S.tierra(), cielo: S.cielo(), estudio: S.estudio(), fe: S.fe() };
+      var v = { tierra: S.tierra(), cielo: S.cielo(), estudio: S.estudio(), torre: Esperanza.valor(), fe: S.fe() };
       var viva = H().observatorio >= 4 || !!H().finales.bueno; if (viva) v.fe = 100;
       var le = barra.querySelector('[data-k=fe] small'); if (le) le.textContent = viva ? 'Esperanza' : 'Éter';
       barra.querySelector('[data-k=fe]').classList.toggle('esperanza', viva);
       Object.keys(v).forEach(function (k) { var el = barra.querySelector('[data-k=' + k + ']'); if (!el) return; el.querySelector('i').style.width = v[k] + '%'; el.querySelector('b').textContent = v[k]; el.classList.toggle('alerta', k === 'fe' ? (!viva && v[k] >= 60) : v[k] <= 20); });
-      var ob = S.objetivo(); if (guia) guia.querySelector('span').textContent = ob; document.body.classList.toggle('pide-granero', /Toca el granero/.test(ob)); document.body.classList.toggle('pide-caja', /caja de semillas/.test(ob));
+      var ob = S.objetivo(), ur = window.Problemas && Problemas.urgente && Problemas.urgente(); if (guia) { guia.classList.toggle('urge', !!ur); guia.querySelector('.pista').hidden = !ur; } if (guia) guia.querySelector('span').textContent = ob; document.body.classList.toggle('pide-granero', /Toca el granero/.test(ob)); document.body.classList.toggle('pide-caja', /caja de semillas/.test(ob));
       S.halo();
     },
     iniciar: function () {
@@ -154,7 +154,7 @@
       barra = document.createElement('div'); barra.id = 'saludBarra'; barra.setAttribute('aria-label', 'Salud de la ciudad');
       barra.innerHTML = Object.keys(NOMBRES).map(function (k) { var n = NOMBRES[k]; return '<span class="medidor ' + k + '" data-k="' + k + '" title="' + n[1] + ': ' + n[2] + '"><em>' + n[0] + '</em><small>' + n[1] + '</small><u><i></i></u><b>0</b></span>'; }).join('');
       ref.parentNode.insertBefore(barra, ref.nextSibling);
-      guia = document.createElement('div'); guia.id = 'guiaAhora'; guia.hidden = true; guia.innerHTML = '<strong>¿Qué hago ahora?</strong><span></span>'; document.body.appendChild(guia);
+      guia = document.createElement('div'); guia.id = 'guiaAhora'; guia.hidden = true; guia.innerHTML = '<strong>¿Qué hago ahora?</strong><span></span><button type="button" class="pista" hidden>Pista</button>'; guia.querySelector('.pista').addEventListener('click', function () { if (window.Problemas) Problemas.pista(); }); guia.title = '¿Qué hago ahora?'; document.body.appendChild(guia);
       // los fallos recientes se olvidan con el tiempo; cada actividad no aprobada suma uno
       var o = Almacen.registrar; Almacen.registrar = function (id, r) { var res = o.apply(this, arguments); if (!(r && r.aprobado)) { var h = H(); h.fallos = Math.min(10, (h.fallos || 0) + 1); Almacen.guardar(); } S.actualizar(); return res; };
       setInterval(function () {

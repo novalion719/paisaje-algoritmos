@@ -18,7 +18,7 @@
   function est(id) { return Almacen.estado.actividades[id].estrellas; }
   function quieta() { var h = H(); return h.finales.bueno || h.observatorio >= 4 || !Ciudad.creada() || (h.apoc && h.apoc.fase) || h.bomba === 'descontrolada' || !!(window.Mundo && Mundo.muerto()); }
   // segundos que dura 1 🍎 en un edificio: con más estrellas piensa más y come más; con la torre dañada rinde menos
-  function dura(id) { return (225 - 18 * est(id)) / Esperanza.gasto(); }
+  function dura(id) { return (160 - 14 * est(id)) / Esperanza.gasto(); }
   // un edificio con comida produce conocimiento; sin ella, a los 25 s descansa y su ayuda al mapa se detiene
   function trabaja(id) { if (!vivo(id)) return false; return est(id) < 1 || quieta() || (P()[id] | 0) > 0 || (vacioDesde[id] || 0) < 25; }
   function activo(id) { return window.Ciudad && Ciudad.creada() && vivo(id); }
@@ -34,8 +34,8 @@
     IDS.forEach(function (id) {
       var f = document.querySelector('#escena .ficha[data-id="' + id + '"]'), c = f && f.querySelector('.cartel'); if (!c) return; var a = Almacen.estado.actividades[id], ne = a.estrellas, av = ne >= 5 ? 0 : (a.avance | 0), se = c.querySelector('.estrellas'), clave = ne + '.' + av;
       if (se && se.dataset.n !== clave) { var antes = parseFloat(se.dataset.n); se.dataset.n = clave; se.innerHTML = [0, 1, 2, 3, 4].map(function (k) { return k < ne ? '<i class="llena">★</i>' : (k === ne && av ? '<i class="parte p' + av + '">☆</i>' : '<i>☆</i>'); }).join(''); if (!isNaN(antes) && parseFloat(clave) < antes) { se.classList.remove('pierde'); void se.offsetWidth; se.classList.add('pierde'); } }
-      var b = f.querySelector('.comida-ed'), n = P()[id] | 0, ver = vivo(id) && (n > 0 || Almacen.niveles(id) >= LIBRES && !(id === 'robots' && emergencia())), k = ver ? n + '/' + max() + (pide(id, Almacen.siguiente(id)) && !n ? '!' : '') : ''; if (!b) { b = document.createElement('span'); b.className = 'comida-ed'; b.setAttribute('aria-hidden', 'true'); f.appendChild(b); }
-      if (b.dataset.n !== k) { b.dataset.n = k; b.hidden = !ver; b.textContent = '🍎 ' + n; b.classList.toggle('vacia', k.indexOf('!') >= 0); }
+      var b = f.querySelector('.comida-ed'), n = P()[id] | 0, ver = vivo(id) && (n > 0 || Almacen.niveles(id) >= LIBRES && !(id === 'robots' && emergencia())), k = ver ? n + '/' + max() + (est(id) >= 1 && !n ? '!' : '') : ''; if (!b) { b = document.createElement('span'); b.className = 'comida-ed'; b.setAttribute('aria-hidden', 'true'); f.appendChild(b); }
+      if (b.dataset.n !== k) { b.dataset.n = k; b.hidden = !ver; b.textContent = '🍎 ' + n; b.classList.toggle('vacia', !n && est(id) >= 1); b.classList.toggle('bien', n > 1); }
       f.classList.toggle('propia', ne >= 5); f.classList.toggle('descansa', !trabaja(id)); f.classList.remove('apagado', 'baja');
     });
     if (window.Obreros && Obreros.pintar) Obreros.pintar();
@@ -91,7 +91,7 @@
     },
     iniciar: function () {
       // abundancia: mientras haya 12 cajas en la torre, cada nivel superado regala comida a otro edificio
-      Almacen.alSuperar(function (id, n, cuenta) { if (cuenta && n === 3 && !(P()[id] | 0)) { P()[id] = 2; Almacen.guardar(); } if (cuenta && n % 3 === 0) Esperanza.sube(4); if (cuenta && (H().cajasTorre || 0) >= 12) { var q = falta(id); if (q) setTimeout(function () { dar(q, 1, '🧺'); }, 1500); } pintar(); });
+      Almacen.alSuperar(function (id, n, cuenta) { if (cuenta && n === 3 && !(P()[id] | 0)) { P()[id] = 2; Almacen.guardar(); } if (cuenta && n % 3 === 0) Esperanza.sube(3); if (cuenta && (H().cajasTorre || 0) >= 12) { var q = falta(id); if (q) setTimeout(function () { dar(q, 1, '🧺'); }, 1500); } pintar(); });
       setInterval(function () { var pa = document.querySelector('#pantalla-algoritmos'), ju = document.querySelector('#pantalla-juego'); if (pa && !pa.hidden) E.consume(1); else if (ju && !ju.hidden) E.consume(0.5); }, 1000);
       window.__energia = { tick: E.tick, dar: dar, llevar: llevar, falta: falta }; pintar();
     }

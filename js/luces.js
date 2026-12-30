@@ -112,7 +112,7 @@
   function abiertas() { return Object.keys(ZONAS).map(function (z) { return abierta(z) ? 1 : 0; }).join(''); }
   function contador() {
     if (!btn) { var ref = $('#saludBarra'); if (!ref) return; btn = crear('button', 'progreso-texto secretos finales-btn'); btn.id = 'textoLuces'; btn.type = 'button'; btn.addEventListener('click', libro); ref.parentNode.insertBefore(btn, ref); }
-    btn.hidden = !Ciudad.creada(); btn.textContent = '🏮 Luces: ' + total() + ' de ' + TOTAL;
+    btn.hidden = !Ciudad.creada(); var opc = total() - (window.Salud ? Salud.estrellas() : 0); btn.textContent = '✦ ' + opc + '/' + (TOTAL - 30); btn.title = 'Opcional: misiones, retos y secretos'; btn.setAttribute('aria-label', 'Opcional: ' + opc + ' de ' + (TOTAL - 30) + ' misiones, retos y secretos');
   }
   // el registro de luces es la primera pestaña del cuaderno (js/cuaderno.js)
   function libro() { if (window.Cuaderno) Cuaderno.abrir('zonas'); }

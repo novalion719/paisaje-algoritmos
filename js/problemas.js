@@ -10,7 +10,7 @@
 (function () {
   'use strict';
   var IDS = ['piano', 'receta', 'robot', 'arbol', 'robots', 'libro'], NOM = { piano: 'Artes', receta: 'Cultura', robot: 'Ingeniería', arbol: 'Biología', robots: 'Ética', libro: 'Lenguaje' };
-  var MAXS = 3, abiertos = {}, capa = null, franja = null, senales = [], tAviso = {}, ultima = 0, vivo = false;
+  var vistaP = null, MAXS = 3, abiertos = {}, capa = null, franja = null, senales = [], tAviso = {}, ultima = 0, vivo = false;
   function $(s) { return document.querySelector(s); }
   function H() { return Almacen.estado.historia; }
   function est(id) { return Almacen.estado.actividades[id].estrellas; }
@@ -149,6 +149,8 @@
   function cuadro() { if (vivo && senales.length) mover(); requestAnimationFrame(cuadro); }
 
   window.Problemas = {
+    // la pista del problema más urgente; cada vez, una más clara
+    pista: function () { var q = orden()[0]; if (!q) return; if (vistaP === q.id) otra(q.id); vistaP = q.id; tarjeta(q, true); },
     P: P, revisar: revisar, activos: function () { return orden().map(function (q) { var L = pistas(q); return { id: q.id, ic: q.ic, u: q.u, t: seguro(q.t, null, ''), por: seguro(q.por, null, ''), pistas: L, queda: Math.max(0, (seguro(q.p, null, []) || []).length - L.length), donde: (q.id === 'bomba' && est('robots') < 3 ? (function () { var e = Carros.EDIF().robots; return { x: e.cx, y: e.cy }; })() : (seguro(q.donde, null, []) || [])[0]) || null }; }); },
     resueltos: function () { var g = G(); return P.filter(function (q) { return g[q.id] && g[q.id].r > 0; }).map(function (q) { return { id: q.id, ic: q.ic, n: g[q.id].r, t: RES[q.id] || q.id }; }); }, otra: otra,
     urgente: function () { return orden().some(function (q) { return q.u >= 2; }); },

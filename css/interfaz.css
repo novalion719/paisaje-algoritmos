@@ -1,0 +1,47 @@
+/* v52 · la interfaz del mapa. Se carga al final: manda sobre lo anterior */
+body.modo-algo .panel-progreso { left: 8px; top: 8px; width: 84px; max-width: 84px; padding: .35em .3em .5em; display: flex; flex-direction: column; align-items: stretch; gap: .2em; background: rgba(8, 14, 34, .62); border: 1.5px solid rgba(150, 190, 255, .35); border-radius: 14px; backdrop-filter: blur(3px); transition: opacity .2s; }
+body.modo-algo .panel-progreso h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+body.modo-algo .panel-progreso h2 + .progreso-texto, body.modo-algo .panel-progreso .progreso-texto { display: block; text-align: center; font-size: .78rem; line-height: 1.15; } body.modo-algo .panel-progreso .progreso-texto[hidden] { display: none; }
+#metaPrincipal { border: 0; background: transparent; color: #ffd95e; font: inherit; cursor: pointer; padding: .1em 0; text-shadow: 0 0 10px rgba(255, 190, 40, .5); } #metaPrincipal b { font-size: 1.35rem; } #metaPrincipal small { font-size: .8rem; opacity: .8; }
+body.modo-algo .panel-progreso .finales-btn { width: 100%; padding: .1em 0; margin: 0; border: 0; background: transparent; color: #bcd4ff; font-size: .8rem !important; border-bottom: 1px solid rgba(150, 190, 255, .22); border-radius: 0; }
+#saludBarra { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 5px; margin: 4px 0 0; }
+#saludBarra .medidor { display: grid; grid-template-columns: 1.45em 1fr auto; align-items: center; gap: 0 4px; padding: 1px 2px; border-radius: 8px; position: relative; } #saludBarra .medidor em { font-size: 1.02rem; line-height: 1; grid-row: 1 / 3; } #saludBarra .medidor small { display: block !important; font-size: .66rem; line-height: 1; opacity: .85; } #saludBarra .medidor b { font-size: .84rem; line-height: 1; min-width: 0; } #saludBarra .medidor u { grid-column: 2 / 4; width: 100%; height: 5px; margin-top: 2px; }
+#saludBarra .torre i { background: linear-gradient(90deg, #9c8a66, #ffe3a0); }
+#saludBarra .medidor[data-va]::after { position: absolute; right: -5px; top: 50%; translate: 0 -50%; font-size: .62rem; } #saludBarra .medidor[data-va="sube"]::after { content: "▲"; color: #8dffb4; } #saludBarra .medidor[data-va="baja"]::after { content: "▼"; color: #ff9a8a; }
+#probFranja { display: none !important; }
+.plega { border: 0; background: rgba(150, 190, 255, .16); color: #dfe9ff; border-radius: 8px; cursor: pointer; font: 700 .9rem/1.2 inherit; padding: 0 .5em; } .plega:hover, .plega:focus-visible { background: rgba(150, 190, 255, .38); } #plega_panel { margin-top: 4px; }
+body.modo-algo.sin-panel .panel-progreso { width: 34px; padding: 3px; } body.sin-panel .panel-progreso > :not(#plega_panel) { display: none !important; } body.sin-panel #plega_panel { margin: 0; }
+/* arriba: la guía o una tarjeta */
+#guiaAhora { left: 104px !important; right: auto !important; top: 8px; bottom: auto; margin: 0 !important; width: fit-content; max-width: min(620px, calc(56vw - 110px)); padding: .35em .5em .35em .9em; border-radius: 14px; background: rgba(8, 14, 34, .55); border: 1.5px solid rgba(150, 190, 255, .28); box-shadow: none; font-size: clamp(.82rem, 1.05vw, 1.02rem) !important; align-items: center; pointer-events: auto; transition: background .2s; } #guiaAhora:hover { background: rgba(8, 14, 34, .85); } #guiaAhora strong { display: none; } #guiaAhora.urge { border-color: #ff7a6a; background: rgba(60, 10, 14, .7); }
+#guiaAhora .pista { border: 0; border-radius: 99px; background: #ffb52e; color: #2b1a02; font: inherit; font-weight: 700; padding: .05em .8em; cursor: pointer; } #guiaAhora .pista[hidden] { display: none; }
+body.sin-guia #guiaAhora { padding: 3px; } body.sin-guia #guiaAhora > :not(#plega_guia) { display: none; }
+.saber-tar { left: 104px !important; right: auto !important; top: 8px !important; bottom: auto !important; margin: 0 !important; max-width: min(600px, calc(56vw - 110px)); font-size: clamp(.8rem, 1vw, .98rem); opacity: .96; border-width: 2px; } @keyframes tar-entra { from { opacity: 0; translate: 0 -14px; } }
+.hist-banner { top: auto; bottom: 1.4vmin; }
+/* Melo habla más bajito: también se le puede oír */
+.algo-melo .mascota-boton svg { width: clamp(64px, 11vmin, 120px); } .algo-melo .burbuja { font-size: clamp(.78rem, 1vw, .96rem); max-width: min(24vw, 270px); padding: .5em .8em; border-width: 3px; margin-bottom: 3vmin; background: rgba(255, 255, 255, .93); font-weight: 600; } .algo-melo .burbuja::after { bottom: 12px; }
+.algo-botones .redondo { width: clamp(46px, 8.4vmin, 84px); height: clamp(46px, 8.4vmin, 84px); font-size: clamp(1.2rem, 4vmin, 2.2rem); border-width: 4px; } .algo-botones { gap: 1vmin; } .algo-botones .ojo { background: #56617f; }
+body.modo-algo .leyenda { background: rgba(8, 14, 34, .5); } body.modo-algo .leyenda .insignia { font-size: clamp(.62rem, 1.3vmin, .85rem); } body.ya-obligatorias .leyenda { display: none; }
+/* letreros: el nombre y las estrellas, que son la meta. Lo demás aparece al pasar el ratón */
+#escena .cartel { border-width: 2px; padding: .06em .6em; font-size: max(9.5px, calc(var(--u, .9) * 15.5px)); opacity: .93; } #escena .cartel .zona-av { display: none; } #escena .ficha .cartel.completa .zona-av { display: none; }
+#escena .ficha:hover .cartel, #escena .ficha:focus-visible .cartel { opacity: 1; scale: 1.12; }
+.zl-cartel { display: none; }
+.comida-ed { font-size: max(9px, calc(var(--u, .9) * 13px)); padding: 0 .4em; border-width: 1.5px; } .comida-ed.bien { display: none; } #escena .ficha:hover .comida-ed.bien { display: block; }
+.mision-boton { width: clamp(28px, 2.9vw, 52px); border-width: 2px; opacity: .85; } .mision-boton.hecha { width: clamp(20px, 1.9vw, 34px); opacity: .55; animation: none; } .mision-boton:hover { opacity: 1; }
+.mina-boton { font-size: clamp(.72rem, 1vw, .98rem) !important; padding: .15em .8em !important; border-width: 2px !important; }
+.taller-cont { border-width: 2px; padding: 0 .5em; } .senal { font-size: clamp(.78rem, 1.25vw, 1.35rem); } .senal.chica { font-size: clamp(.62rem, .9vw, 1rem); }
+body.sin-letreros #escena .cartel, body.sin-letreros .comida-ed, body.sin-letreros .mision-boton, body.sin-letreros .senal, body.sin-letreros .taller-cont, body.sin-letreros .mina-boton, body.sin-letreros .oficio { opacity: 0; } body.sin-letreros #escena .ficha:hover .cartel, body.sin-letreros .mision-boton:hover, body.sin-letreros .mina-boton:hover { opacity: 1; } body.sin-letreros .senal.urge { opacity: 1; }
+@media (orientation: portrait), (max-width: 760px) {
+  body.modo-algo .panel-progreso { width: auto; max-width: calc(100vw - 16px); flex-direction: row; flex-wrap: wrap; align-items: center; } #saludBarra { flex-direction: row; gap: 3px; margin: 0; } #saludBarra .medidor { grid-template-columns: 1.3em auto; } #saludBarra .medidor small, #saludBarra .medidor u { display: none !important; }
+  body.modo-algo .panel-progreso .finales-btn { width: auto; border: 0; padding: 0 .4em; }
+  #guiaAhora, .saber-tar { left: 8px !important; right: 8px !important; top: 54px !important; max-width: none; width: auto; } body.sin-guia #guiaAhora { width: fit-content; right: auto !important; } .algo-melo .burbuja { max-width: 52vw; margin-bottom: 17vw; } #plega_panel { margin: 0; }
+}
+#saludBarra .medidor em { grid-area: 1 / 1 / 3 / 2; } #saludBarra .medidor small { grid-area: 1 / 2; } #saludBarra .medidor b { grid-area: 1 / 3; } #saludBarra .medidor u { grid-area: 2 / 2 / 3 / 4; }
+@media (orientation: portrait), (max-width: 760px) { #saludBarra .medidor em { grid-area: auto; } #saludBarra .medidor b { grid-area: auto; } }
+/* panel de pruebas */
+.panel-pruebas { position: fixed; right: 6px; top: 6px; bottom: 6px; width: min(340px, 92vw); z-index: 200; display: flex; flex-direction: column; border-radius: 14px; border: 2px solid #7fa8ff; background: rgba(10, 16, 38, .94); color: #e8efff; font-size: .84rem; } .panel-pruebas header { display: flex; align-items: center; gap: .5em; padding: .5em .7em; border-bottom: 1px solid #3a4a78; } .panel-pruebas header b { flex: 1; } .pr-c { overflow-y: auto; padding: .2em .7em .8em; }
+.panel-pruebas button { border: 1px solid #5b74b8; border-radius: 8px; background: #1c2a55; color: #fff; font: inherit; padding: .15em .5em; cursor: pointer; } .panel-pruebas button:hover { background: #2f458a; } .panel-pruebas button.si { background: #1f7a4a; border-color: #57d694; } .panel-pruebas h3 { margin: .7em 0 .3em; font-size: .92rem; color: #ffd95e; } .panel-pruebas h3 small { color: #a9bbe8; font-weight: 400; }
+.pr-e { display: flex; align-items: center; gap: .25em; margin: .15em 0; } .pr-e b { width: 5.2em; } .pr-es { width: 3.8em; color: #ffd95e; font-size: .72rem; } .pr-e i { min-width: 1.4em; text-align: center; font-style: normal; } .pr-b { display: flex; flex-wrap: wrap; gap: .3em; margin: .3em 0; } .pr-f { display: grid; grid-template-columns: 4.6em 1fr 2em; align-items: center; gap: .4em; } .pr-l { margin: .3em 0; color: #bcd0ff; }
+body:has(.panel-pruebas) .algo-melo { right: 350px; }
+body.modo-algo:has(.panel-pruebas) #ciudadScroll { left: 0; right: auto; width: calc(100vw - 352px); }
+body.modo-algo .panel-progreso { width: 90px; max-width: 90px; } #saludBarra .medidor { padding-right: 9px; } #saludBarra .medidor[data-va]::after { right: 0; } #guiaAhora, .saber-tar { left: 108px !important; }
+@media (orientation: portrait), (max-width: 760px) { body.modo-algo .panel-progreso { width: auto; max-width: calc(100vw - 16px); } #guiaAhora, .saber-tar { left: 8px !important; } }

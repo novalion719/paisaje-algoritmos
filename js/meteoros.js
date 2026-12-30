@@ -72,10 +72,10 @@
      en un fuego artificial suave. Los drones de Ingeniería desvían algunos solos. Con el Observatorio terminado, su láser los destruye.
      Si nadie lo detiene cae y deja un agujero (−15 Cielo). No hay marca en el suelo. */
   function caidaSeg() { return window.__avisoSeg !== undefined ? window.__avisoSeg : (3.7 + Math.random() * 0.8) * (window.Luces && Luces.hay('cielo') ? 1.5 : 1) * (window.Defensa && Defensa.sabe(2) ? 1.25 : 1); }
-  function lanzar() {
+  function lanzar(forzado) {
     if (window.Mundo && Mundo.muerto()) return false;
     if (agujeros.length + meteoros.length >= 11) return false;
-    var b = elegirBlanco(); var vel = H().observatorio < 4 && window.Salud && Salud.estrellas() >= 10 && Math.random() < 0.3; soltar({ tx: b[0], ty: b[1] }, H().observatorio >= 4 ? 'laser' : 'clic', vel); despertar(); return true;
+    var b = elegirBlanco(); var vel = forzado !== undefined && typeof forzado === 'boolean' ? forzado : H().observatorio < 4 && window.Salud && Salud.estrellas() >= 10 && Math.random() < 0.3; soltar({ tx: b[0], ty: b[1] }, H().observatorio >= 4 ? 'laser' : 'clic', vel); despertar(); return true;
   }
   /* Los veloces caen en 2,6 s y no se pueden tocar: solo los alcanzan el Cañón sonoro y los cohetes. Un aro marca dónde caerán. */
   function soltar(a, modo, veloz) {

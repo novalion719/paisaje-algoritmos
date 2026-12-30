@@ -268,7 +268,7 @@
     if (window.Torre) Torre.actualizar();
     if (window.Aves) Aves.actualizar();
     $('#meloAlgo').innerHTML = Marco.mascotaSVG(Almacen.obligatoriasHechas() >= Almacen.IDS_OBLIGATORIAS.length ? 'feliz' : 'normal');
-    var fal = Almacen.IDS_OBLIGATORIAS.length - Almacen.obligatoriasHechas(), tp = $('#textoProgreso'); tp.textContent = fal > 0 ? 'Edificios verdes: ' + Almacen.obligatoriasHechas() + ' de ' + Almacen.IDS_OBLIGATORIAS.length : ''; tp.hidden = !fal;
+    var fal = Almacen.IDS_OBLIGATORIAS.length - Almacen.obligatoriasHechas(), tp = $('#textoProgreso'); tp.textContent = fal > 0 ? 'Verdes: ' + Almacen.obligatoriasHechas() + ' de ' + Almacen.IDS_OBLIGATORIAS.length : ''; tp.hidden = !fal; document.body.classList.toggle('ya-obligatorias', !fal);
   }
 
   /* ---------- Actividades ---------- */
@@ -379,7 +379,7 @@
     Torre.iniciar({ melo: meloAlgo });
     Explosion.iniciar(); Cristal.iniciar(); Hojas.iniciar(); Ancestral.iniciar(); Retos2.iniciar(); Tutorial.iniciar();
     Aves.iniciar();
-    Escenarios.iniciar();
+    Escenarios.iniciar(); Interfaz.iniciar(); Pruebas.iniciar();
     document.body.classList.add('modo-menu');
     $('#btnInicio').addEventListener('click', function () { mostrar('inicio'); });
     $('#btnLeer').addEventListener('click', function () { hablar(textoDePantalla(), true); });
