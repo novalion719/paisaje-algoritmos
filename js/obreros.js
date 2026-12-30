@@ -32,8 +32,10 @@
   function crearCaja() {
     caja = document.createElement('div'); caja.className = 'caja-reparto'; caja.style.left = pct(CAJA.x, AN); caja.style.top = pct(CAJA.y, AL);
     caja.innerHTML = '<img alt="" src="assets/ciudad/obs-caja.webp"><span class="pila"></span><b></b>'; caja.id = 'granero'; caja.setAttribute('aria-label', 'Granero: comida lista para repartir'); capa.appendChild(caja);
-    pintarCaja();
+    caja.addEventListener('pointerdown', function (e) { e.stopPropagation(); e.preventDefault(); aMano(); }); pintarCaja();
   }
+  // tocar el granero: se manda comida a donde más falta
+  function aMano() { var n = G(), id = window.Energia && Energia.falta(); if (!n) { fx.melo('El granero está vacío.'); return; } if (!id) { fx.melo('Ningún edificio necesita comida ahora.'); return; } Sonidos.efecto('semilla', cfg()); Energia.llevar(id, 2, '🧺'); }
   // el granero: lo que hay para repartir (js/energia.js)
   function G() { return window.Energia ? Energia.granero() : 0; }
   function pintarCaja() { if (!caja) return; var n = G(); caja.querySelector('b').textContent = '🍎 ' + n; caja.querySelector('.pila').textContent = n ? FRUTAS.slice(0, Math.min(4, 1 + Math.floor(n / 6))).join('') : ''; caja.hidden = !activo && !n; }

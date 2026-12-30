@@ -44,3 +44,15 @@ body.modo-algo .panel-progreso { max-width: min(47vw, 860px); } body.modo-algo .
 @media (orientation: portrait) { .saber-tar { left: 1.5vmin; width: auto; } body.modo-algo .panel-progreso { max-width: 97vw; } #algoEsc { bottom: calc(100% + 100px); } body.modo-algo .leyenda { bottom: calc(17vw + 64px); } .cu-tit h2 { font-size: 1.15em; } .cu-x { white-space: nowrap; } }
 @media (max-width: 640px) { #saludBarra { flex-wrap: wrap; } #guiaAhora { left: 2vw; right: 2vw; bottom: 17vw; max-width: none; transform: none; justify-content: center; } .algo-melo { bottom: 0; } .algo-melo .burbuja { margin-bottom: calc(17vw + 58px); } }
 @media (prefers-reduced-motion: reduce) { .senal, .saber-mira, .saber-tar { animation: none !important; } } body.sin-animaciones .senal { animation: none; }
+
+/* cuántos problemas esperan en el cuaderno */
+#algoLibro { position: relative; } #algoLibro[data-n]::after { content: attr(data-n); position: absolute; right: -4%; top: -6%; min-width: 1.5em; line-height: 1.5; border-radius: 99px; background: #d9822b; border: 2px solid #fff; color: #fff; font: 700 .42em/1.5 'Trebuchet MS', sans-serif; text-align: center; }
+
+.saber-tar.sale { opacity: 0; transition: opacity .25s; } .saber-tar.sale * { pointer-events: none; }
+/* una sola voz abajo: mientras hay tarjeta, ocupa el lugar de la guía */
+body:has(.saber-tar) #guiaAhora { visibility: hidden; }
+.saber-tar { left: calc(4 * clamp(62px, 11.5vmin, 112px) + 9vmin); right: calc(clamp(84px, 15vmin, 170px) + 5vmin); top: auto; bottom: 10px; width: fit-content; max-width: 760px; min-width: 0; margin: 0 auto; padding: .45em .6em .5em .8em; align-items: center; } @keyframes tar-entra { from { opacity: 0; translate: 0 18px; } }
+.saber-tar > div { display: grid; grid-template-columns: 1fr auto; column-gap: .9em; align-items: center; } .saber-tar b, .saber-tar p { grid-column: 1; } .saber-tar .pie { grid-column: 2; grid-row: 1 / 3; } .saber-tar .pie button { margin: 0; white-space: nowrap; }
+@media (orientation: portrait), (max-width: 760px) { .saber-tar { left: 2vw; right: 2vw; width: auto; bottom: calc(17vw + 6px); } }
+.senal .rombo { background: #2b1a02; border-color: #ffb52e; box-shadow: 0 0 0 2px #2b1a02; } .senal .rombo b { font-size: .78em; } .senal:hover .rombo, .senal:focus-visible .rombo { background: #5a3a08; } .senal.urge .rombo { background: #ff4b3a; border-color: #fff; } .senal.urge .rombo b { font-size: .95em; }
+.cu-como { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: .4em .8em; } .cu-como p { display: flex; align-items: center; gap: .7em; margin: 0; padding: .45em .8em; border-radius: 12px; background: rgba(255, 252, 240, .62); } .cu-como i { font-style: normal; font-size: 1.5em; line-height: 1; } .cu-como .senal-m { font-size: .72em; display: inline-block; padding: .15em; } .cu-cielo, .cu-vas { margin-bottom: .7em; }

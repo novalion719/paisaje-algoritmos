@@ -120,7 +120,7 @@
     if (!el) return; var m = M(), h = H(), hay = explorar() || (!m.agotada || grande() || faltan() > 0) && !luz() && !libre() && h.blanco !== 'carro' && h.bomba !== 'cargada' && h.bomba !== 'descontrolada';
     el.classList.toggle('sellada', !!h.sellada);
     el.classList.toggle('agotada', !!m.agotada && !grande() && faltan() <= 0 && !explorar()); el.classList.toggle('activa', hay && carroAqui() && (m.carga < MAX || constante()));
-    badge.hidden = !(hay && carroAqui() && (m.carga < MAX || constante() || explorar()) && !(!Ciudad.creada() && m.carga + m.torre >= nec())); badge.textContent = explorar() ? '🔎 Explorar el fondo' : grande() ? '⛏️ Sacar el gran cristal' : m.torre < nec() && !Ciudad.creada() ? '⛏️ Sacar cristal ' + (m.carga + m.torre) + '/3' : (constante() ? '⛏️ Seguir cavando' : '⛏️ Sacar cristal (quedan ' + faltan() + ')');
+    badge.hidden = !(hay && carroAqui() && (m.carga < MAX || constante() || explorar()) && !(!Ciudad.creada() && m.carga + m.torre >= nec())); badge.textContent = explorar() ? '🔎 Explorar el fondo' : grande() ? '⛏️ Sacar el gran cristal' : m.torre < nec() && !Ciudad.creada() ? '⛏️ Sacar cristal ' + (m.carga + m.torre) + '/3' : (constante() ? '⛏️ Seguir cavando' : '⛏️ Sacar cristal ('+ faltan() + ')');
     if (h.sellada && !luz()) { badge.hidden = false; badge.textContent = '✋ Mina sellada'; }
     el.setAttribute('aria-label', h.sellada ? 'Mina sellada' : m.agotada ? 'Mina del Éter, vacía' : 'Mina del Éter: haz clic para sacar cristal');
   }

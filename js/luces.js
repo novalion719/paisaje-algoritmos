@@ -112,7 +112,7 @@
   function abiertas() { return Object.keys(ZONAS).map(function (z) { return abierta(z) ? 1 : 0; }).join(''); }
   function contador() {
     if (!btn) { var ref = $('#saludBarra'); if (!ref) return; btn = crear('button', 'progreso-texto secretos finales-btn'); btn.id = 'textoLuces'; btn.type = 'button'; btn.addEventListener('click', libro); ref.parentNode.insertBefore(btn, ref); }
-    btn.hidden = !Ciudad.creada(); btn.textContent = '🏮 Luces de la ciudad: ' + total() + ' de ' + TOTAL;
+    btn.hidden = !Ciudad.creada(); btn.textContent = '🏮 Luces: ' + total() + ' de ' + TOTAL;
   }
   // el registro de luces es la primera pestaña del cuaderno (js/cuaderno.js)
   function libro() { if (window.Cuaderno) Cuaderno.abrir('zonas'); }
@@ -184,8 +184,8 @@
     // con el don de un edificio (su misión y su secreto), en su juego hay dos pistas por nivel: lo usa marco.js
     perdona: function (id) { return !!(A(id) && don(id)); }, secretos: function () { var o = {}; Object.keys(ZONAS).forEach(function (z) { if (secreto(z)) o[ZONAS[z].s] = 1; }); return o; }, marcar: marcar, libro: libro, jugar: function (id) { app.abrir(id); }, conCristal: conCristal,
     info: function (id) { return MIS[id] ? { id: id, titulo: MIS[id].t, icono: '🧭', tipo: 'voluntaria', campo: '', bloom: '', inteligencia: 'Misión' } : null; },
-    // la primera misión pendiente que ya se asomó (la guía la sugiere)
-    pendiente: function () { var z = Object.keys(ZONAS).filter(function (k) { return abierta(k) && !mision(k); })[0]; return z ? { zona: ZONAS[z].n, t: MIS[ZONAS[z].m].t, que: MIS[ZONAS[z].m].que } : null; },
+    // la primera misión pendiente que ya se asomó (la guía la sugiere). Sellar la mina es una decisión: no se sugiere
+    pendiente: function () { var z = Object.keys(ZONAS).filter(function (k) { return k !== 'mina' && abierta(k) && !mision(k); })[0]; return z ? { zona: ZONAS[z].n, t: MIS[ZONAS[z].m].t, que: MIS[ZONAS[z].m].que } : null; },
     paso: function () {
       var pa = $('#pantalla-algoritmos'); if (!pa || pa.hidden) return; pintar(); if (!Ciudad.creada()) return;
       var l = L(); if (!l.r) { l.r = {}; Object.keys(ZONAS).forEach(function (k) { if (reto(k)) l.r[k] = 1; if (don(k)) l.r['d_' + k] = 1; }); }

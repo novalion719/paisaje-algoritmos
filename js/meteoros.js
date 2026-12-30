@@ -52,7 +52,7 @@
   /* ---------- meteoros ---------- */
   function elegirBlanco() {
     // si nadie cuida el Cielo (o el cristal está corrupto), algunos vienen hacia un edificio
-    var C0 = window.Salud ? Salud.cielo() : 50, E0 = window.Carros ? Carros.EDIF() : null; if (E0 && Math.random() < (lluviaOn ? 0.35 : (C0 < 40 ? 0.45 : 0.15))) { var ids = Object.keys(E0).filter(function (id) { return Almacen.niveles(id) > 0 && (H().destruidos || []).indexOf(id) < 0; }); if (ids.length) { var e0 = E0[ids[Math.floor(Math.random() * ids.length)]]; return [e0.cx + (Math.random() - 0.5) * 30, e0.cy + e0.w * 0.1]; } }
+    var C0 = window.Salud ? Salud.cielo() : 50, E0 = window.Carros ? Carros.EDIF() : null; if (E0 && Math.random() < (lluviaOn ? 0.35 : (C0 < 40 ? 0.45 : 0.15))) { var ids = (window.Salud ? Salud.estrellas() : 9) < 6 ? [] : Object.keys(E0).filter(function (id) { return Almacen.niveles(id) > 3 && (H().destruidos || []).indexOf(id) < 0; }); if (ids.length) { var e0 = E0[ids[Math.floor(Math.random() * ids.length)]]; return [e0.cx + (Math.random() - 0.5) * 30, e0.cy + e0.w * 0.1]; } }
     for (var i = 0; i < 60; i++) {
       var x = 70 + Math.random() * 1200, y = 230 + Math.random() * 470;
       if (x < 310 && y > 630) continue; if (x > 1190 && y > 600) continue;                                           // botones y Melo
@@ -232,7 +232,7 @@
       // de vez en cuando cae un meteoro suelto aunque no haya corrupción: así el Cielo se puede cuidar siempre
       var tSuelto = 50; setInterval(function () {
         var pa = $('#pantalla-algoritmos'), h = H(); if (!pa || pa.hidden || !window.Mina || !Mina.encendida() || Almacen.hechas() < 2 || h.observatorio >= 4 || h.corrupcion || (h.apoc && h.apoc.fase) || cfg().animaciones === false || document.querySelector('.ret-aviso, .bomba-ov')) return;
-        if (--tSuelto <= 0) { tSuelto = 55 + Math.random() * 50; lanzar(); }
+        if (--tSuelto <= 0) { tSuelto = (55 + Math.random() * 50) * (window.Salud && Salud.cielo() < 40 ? 0.65 : 1); lanzar(); }
       }, 1000);
       var tAmb = 25; setInterval(function () { var pa = $('#pantalla-algoritmos'); if (!pa || pa.hidden || !H() || H().observatorio < 4 || cfg().animaciones === false) return; if (--tAmb <= 0) { tAmb = 45 + Math.random() * 45; lanzar(); } }, 1000);
       window.__meteoros = { agujeros: function () { return agujeros; }, extras: function () { return extras; }, meteoros: function () { return meteoros; }, avisos: function () { return []; } };
@@ -248,6 +248,6 @@
     // el agujero más cercano (para el carro que los tapa) y taparlo
     cercano: function (x, y) { return agujeros.slice().sort(function (a, b) { return Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y); })[0]; },
     tapar: function (g) { var i = agujeros.indexOf(g); if (i < 0) return; agujeros.splice(i, 1); g.el.classList.add('tapado'); setTimeout(function () { g.el.remove(); }, 900); H().agujeros = agujeros.map(function (q) { return [Math.round(q.x), Math.round(q.y)]; }); Almacen.guardar(); },
-    cuantos: function () { return agujeros.length + avisos.length; }
+    cuantos: function () { return agujeros.length + avisos.length; }, cayendo: function () { return meteoros.some(function (m) { return !!m.hit && !m.muerto; }); }
   };
 })();

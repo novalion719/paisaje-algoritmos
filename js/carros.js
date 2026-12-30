@@ -24,7 +24,7 @@
   var TIPO_OBST = { caja: { ancho: 46, img: 'obs-caja' }, bloque: { ancho: 40, img: 'obs-bloque' }, valla: { ancho: 60, img: 'obs-valla' } };
   // Carros que tapan las vías al empezar (en el ángulo de la rotonda o en un punto de una calle)
   var INICIO = [
-    { id: 'rojo', ang: 110 }, { id: 'azul', ang: 20 }, { id: 'morado', ang: 290 },
+    { id: 'rojo', ang: 110 }, { id: 'azul', ang: 20 }, { id: 'morado', ang: 158 },
     { id: 'verde', x: 722, y: 655 }, { id: 'naranja', x: 945, y: 472 }
   ];
 
@@ -266,7 +266,9 @@
     if (!ctl.movido) { if (Math.hypot(e.clientX - ctl.toque[0], e.clientY - ctl.toque[1]) < 5) return; ctl.movido = true; ctl.varOff = null; }
     ctl.puntero = aBase(e); planear(ctl);
   }
-  function suelta(e) { if (!ctl) return; if (e && e.type === 'pointerup' && ctl === car && window.Mina && Mina.enInicio() && ctl.toque && Math.hypot(e.clientX - ctl.toque[0], e.clientY - ctl.toque[1]) < 6) { var q0 = ctl.id; ctl.el.classList.remove('lleva'); ctl.hit.classList.remove('lleva'); ctl.puntero = null; ctl = null; enviar(q0); return; }   // en el comienzo, tocar la vagoneta también la hace avanzar
+  // tocar sin mover un carro averiado (o la vagoneta) dice qué hacer y señala adónde
+  function explica(v) { if (window.Saber) Saber.quitar(); v.el.classList.remove('sacude'); void v.el.offsetWidth; v.el.classList.add('sacude'); var E1 = EDIF.robots; if (v !== car && !v.reparado) { if (Ciudad.creada('robots')) { fx.melo('Está averiado. Arrástralo por la calle hasta el Taller de Ética.'); Salud.senala(E1.cx, E1.cy, 190); } else fx.melo('Está averiado, y todavía no hay taller.'); } else if (v === car && !conBomba() && !(window.Mina && Mina.enInicio())) { if (window.Mina && Mina.carga() > 0) fx.melo('Lleva cristal. Arrástrala por la calle hasta la torre o un edificio.'); else { fx.melo('La vagoneta trae cristal. Arrástrala hasta la mina.'); var z = Zonas.get('minaBoton'); Salud.senala(z.x, z.y + 40, 170); } } }
+  function suelta(e) { if (!ctl) return; if (e && e.type === 'pointerup' && !ctl.movido && ctl.toque && !(window.Mina && Mina.enInicio())) explica(ctl); if (e && e.type === 'pointerup' && ctl === car && window.Mina && Mina.enInicio() && ctl.toque && Math.hypot(e.clientX - ctl.toque[0], e.clientY - ctl.toque[1]) < 6) { var q0 = ctl.id; ctl.el.classList.remove('lleva'); ctl.hit.classList.remove('lleva'); ctl.puntero = null; ctl = null; enviar(q0); return; }   // en el comienzo, tocar la vagoneta también la hace avanzar
     if (ctl.movido && ctl.tipo === 'coche' && ctl !== car && !ctl.reparado && !ctl.dentro) { var hd0 = dirV(ctl); ctl.varOff = { x: -hd0.y * 30, y: hd0.x * 24 }; } ctl.el.classList.remove('lleva'); ctl.hit.classList.remove('lleva'); ctl.puntero = null; ctl.camino = []; ctl = null; }
 
   /* ---------- obstáculos fijos ---------- */
@@ -929,7 +931,6 @@
       var h = H();
       if (!car || (!car.roto && (h.objetos === false) !== (car.el.style.display === 'none') || (Object.keys(cristales).length !== (sinCristales() ? 0 : h.energizados.length)) || (h.bomba === 'no' && car.spr.indexOf('carrito') !== 0))) montar();
       else refrescarSprite();
-      if (sinConsejo && h.energizados.length === 0 && !taller().dentro.length && h.objetos !== false && !(window.Mina && Mina.enInicio()) && !ciudad.classList.contains('plazas') && Almacen.estado.actividades.robots.estrellas > 0) { sinConsejo = false; setTimeout(function () { fx.melo('Los carros grises están averiados. Cada uno tiene un oficio que la ciudad necesita: hay que llevarlos al Taller de Ética.'); }, 1200); }
       despertar();
     },
     // deja listo un escenario para el panel de pruebas

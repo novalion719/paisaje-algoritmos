@@ -36,7 +36,7 @@
 .pzr .comp div { display:grid;grid-template-columns:130px 1fr 48px;gap:10px;align-items:center;text-align:left;font-weight:700 }
 .pzr .comp u { height:18px;border-radius:9px;background:#5b78c9 }
 .pzr .comp .yo u { background:#ffd23c }
-@keyframes pz-pul { 50%{opacity:.35} }
+@keyframes pz-pul { 50% { filter: brightness(1.45); } }
 @keyframes pz-tem { 25%{transform:translateX(-5px)}75%{transform:translateX(5px)} }
 .pzr .tiembla { animation:pz-tem .16s 3 }
 .pzr .pz { transition:transform .34s cubic-bezier(.3,.8,.3,1),filter .2s }

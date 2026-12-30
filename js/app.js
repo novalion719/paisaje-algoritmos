@@ -179,7 +179,7 @@
     $('#btnInicio').hidden = (nombre === 'inicio');
     document.body.classList.toggle('modo-juego', nombre === 'juego' && pantallaCompletaActual);
     document.body.classList.toggle('modo-menu', nombre === 'inicio');
-    document.body.classList.toggle('modo-algo', nombre === 'algoritmos');
+    document.body.classList.toggle('modo-algo', nombre === 'algoritmos'); var gu = $('#guiaAhora'); if (gu && nombre !== 'algoritmos') gu.hidden = true;
     window.scrollTo(0, 0);
     refrescar();
     if (nombre === 'inicio') hablar('Menú inicial. Elige la unidad uno: Algoritmos.');
@@ -226,7 +226,7 @@
   /* ---------- Melo en el menú de Algoritmos ---------- */
   var temporizadorAlgo = null;
   function meloAlgo(texto) {
-    var b = $('#burbujaAlgo');
+    var b = $('#burbujaAlgo'); if ($('.saber-tar')) return;   // una voz a la vez: si hay una tarjeta abierta, Melo espera
     b.textContent = texto; b.hidden = false;
     clearTimeout(temporizadorAlgo);
     temporizadorAlgo = setTimeout(function () { b.hidden = true; }, Math.max(4500, texto.split(' ').length * 420));   // tiempo según lo largo del texto
@@ -268,9 +268,7 @@
     if (window.Torre) Torre.actualizar();
     if (window.Aves) Aves.actualizar();
     $('#meloAlgo').innerHTML = Marco.mascotaSVG(Almacen.obligatoriasHechas() >= Almacen.IDS_OBLIGATORIAS.length ? 'feliz' : 'normal');
-    $('#textoProgreso').textContent =
-      'Obligatorias: ' + Almacen.obligatoriasHechas() + ' de ' + Almacen.IDS_OBLIGATORIAS.length +
-      ' · Total: ' + Almacen.hechas() + ' de ' + Almacen.IDS_TODAS.length;
+    var fal = Almacen.IDS_OBLIGATORIAS.length - Almacen.obligatoriasHechas(), tp = $('#textoProgreso'); tp.textContent = fal > 0 ? 'Edificios verdes: ' + Almacen.obligatoriasHechas() + ' de ' + Almacen.IDS_OBLIGATORIAS.length : ''; tp.hidden = !fal;
   }
 
   /* ---------- Actividades ---------- */
@@ -367,7 +365,7 @@
       if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(function () {});
     });
     $('#meloAlgo').addEventListener('click', function () { meloAlgo(consejoAlgo()); });
-    $('#algoAyuda').addEventListener('click', function () { meloAlgo((Ciudad.creada() ? 'Cada edificio es un juego. Verde: necesarios. Azul y amarillo: extra. ' : '') + consejoAlgo()); });
+    $('#algoAyuda').addEventListener('click', function () { if (window.Saber) Saber.quitar(); if (Ciudad.creada() && window.Cuaderno) { Cuaderno.abrir('hoy'); return; } meloAlgo(consejoAlgo()); });
     $('#algoCasa').addEventListener('click', function () { mostrar('inicio'); });
     $('#algoAjustes').addEventListener('click', function () { $('#btnAjustes').click(); });
     Flujo.preparar();

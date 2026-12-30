@@ -143,7 +143,7 @@
       M = Marco.crear(cont, ctx, {
         quince: true, izquierda: selector, iconosFx: ['⭐', '✨', '🎵', '🌟'],
         alCambiarNivel: function () { reiniciar(); },
-        ayuda: { lineas: ['👂 Escucha las notas.', '🎹 Toca las mismas notas, en el mismo orden.', '⏪ En algunos niveles se tocan al revés.', '▶ Puedes escuchar otra vez cuando quieras.', '💡 La pista enciende las próximas 3 notas.'] },
+        ayuda: { lineas: ['👂 Escucha las notas. Con ▶ suenan otra vez.', '🎹 Repítelas en el mismo orden.', '⏪ Si el nivel dice «al revés», empieza por la última.'] },
         textoAyuda: function () {
           if (!estado || estado.fin) return 'Pulsa ? para ver cómo se juega.';
           if (estado.entrada) return (p.modo === 'reves' ? 'Empieza por la última nota y termina en la primera.' : 'Toca las teclas en el mismo orden en que sonaron.') + ' Si te pierdes, pulsa ▶ para escuchar otra vez.';

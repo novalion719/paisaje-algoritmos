@@ -35,7 +35,7 @@
     if (!c.length) { if (window.Luces) Luces.marcar('estrellita'); tiembla(); fx.melo('El cristal no tiene nada que darte: ya lo lograste todo.'); return; }
     insiste = 0; espera = carga(); h.grietas++; h.descuido = Math.min(15, (h.descuido || 0) + 8); if (window.Luces) Luces.marcar('estrellita'); var id = c[0], e = Torre.puntos().top[id]; volar(P.cx, P.cy + 20, e[0], e[1] + 40, function () { Almacen.regalar(id, 3); fx.estallido(e[0], e[1] + 40, '#ffe680', 30); Sonidos.efecto('estrella', cfg()); if (window.Ciudad) Ciudad.actualizar(); if (window.Energia) Energia.pintar(); if (window.Salud) Salud.actualizar(); });
     Almacen.guardar(); Sonidos.efecto('moneda', cfg()); setTimeout(function () { Sonidos.efecto('barrera', cfg()); tiembla(); fx.temblor(150 + h.grietas * 150); fx.estallido(P.cx, P.cy + 20, '#ffffff', 14); pintar(); }, 700);
-    setTimeout(function () { fx.melo(h.grietas === 1 ? '¡Un secreto! El cristal soltó una estrellita… ¡crac! ¿Oíste eso?' : (h.grietas === 2 ? 'Otra estrellita… y otra grieta. El cristal se está poniendo rojo.' : 'La tercera estrellita. El cristal casi no aguanta: si insistes, se romperá.')); }, 1100);
+    setTimeout(function () { fx.melo(h.grietas === 1 ? 'El cristal regaló una estrella a ' + ({ piano: 'Artes', receta: 'Cultura', robot: 'Ingeniería', arbol: 'Biología', robots: 'Ética', libro: 'Lenguaje' })[id] + '. Pero algo crujió: se agrietó.' : (h.grietas === 2 ? 'Otra estrellita… y otra grieta. El cristal se está poniendo rojo.' : 'La tercera estrellita. El cristal casi no aguanta: si insistes, se romperá.')); }, 1100);
   }
   /* ---------- el poder del transparente: luz de arcoíris ---------- */
   function clicBlanco() {

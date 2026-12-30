@@ -60,7 +60,7 @@
       M = Marco.crear(cont, ctx, {
         quince: true, iconosFx: ['⭐', '✨', '🍎', '🌟'],
         alCambiarNivel: function () { empezar(); },
-        ayuda: { lineas: ['⬆️ Arma el camino con las flechas.', '▶ Pulsa ▶ y el robot hace tus órdenes.', '🍎 Recoge todas las frutas sin chocar.', '🏠 Y llévalas a la casita.', '↩ Toca una orden de la lista para quitarla.', '💡 La pista dibuja el camino.'] },
+        ayuda: { lineas: ['⬆️ Arma el camino con las flechas y pulsa ▶.', '🍎 Recoge las frutas sin chocar y llévalas a la casita.', '↩ Toca una orden de la lista para quitarla.'] },
         textoAyuda: function () { return 'El robot debe recoger todas las frutas y terminar en la casita. ' + avisoDe(nivel) + ' Puedes probar las veces que quieras.'; }
       });
 

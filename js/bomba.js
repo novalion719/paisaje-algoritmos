@@ -164,10 +164,10 @@
   }
   function radiar(dt) {
     var ids = Object.keys(Carros.EDIF()), p = Carros.posCar(), a = Almacen.estado.actividades; if (!p) return;
-    if (!aviso3) { aviso3 = true; fx.melo('☢️ ¡La bomba irradia! Mientras la muevas, la ciudad pierde niveles y la mecha corre más rápido. Muévela lo justo.'); }
+    if (!aviso3) { aviso3 = true; fx.melo('☢️ ¡La bomba irradia! Mientras la muevas, el edificio más cercano pierde niveles. Muévela lo justo.'); }
     if (activo) reloj -= dt * 1.4; else espera += dt * 3;
     tRad -= dt; if (tRad <= 0) { tRad = 0.8; var id = ids[rnd(ids.length)]; fx.onda(p.x, p.y, 70, 0.8, '#9dff6a', 2); }
-    tEst -= dt; if (tEst <= 0) { tEst = 4.5; var con = ids.filter(function (i) { return a[i].estrellas > 0; }); if (con.length) { var q = con[rnd(con.length)], e = Carros.EDIF()[q]; Energia.perder(q, 1, '☢️'); Sonidos.efecto('error', cfg()); if (window.Ciudad) Ciudad.actualizar(); if (window.Salud) Salud.actualizar(); } }
+    tEst -= dt; if (tEst <= 0) { tEst = 4.5; var con = ids.filter(function (i) { return a[i].estrellas > 0; }); if (con.length) { var q = con.sort(function (i, j) { var A = Carros.EDIF()[i], B = Carros.EDIF()[j]; return Math.hypot(A.cx - p.x, A.cy - p.y) - Math.hypot(B.cx - p.x, B.cy - p.y); })[0]; Energia.perder(q, 1, '☢️'); Sonidos.efecto('error', cfg()); if (window.Ciudad) Ciudad.actualizar(); if (window.Salud) Salud.actualizar(); } }
   }
   function flota(t, x, y) { var f = crear('span', 'mas-uno', t); f.style.left = pct(x, AN); f.style.top = pct(y, AL); $('#torreCapa').appendChild(f); setTimeout(function () { f.remove(); }, 1500); }
 

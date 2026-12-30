@@ -48,7 +48,7 @@
   }
 
   /* ---------- Biología: fragmentos y laboratorio ---------- */
-  function soltar(x, y) { if (est('arbol') < 2 || frags.length >= 5) return; var d = D(); x = Math.max(60, Math.min(1290, x)); y = Math.max(190, Math.min(690, y)); d.suelo.push([Math.round(x), Math.round(y)]); Almacen.guardar(); pinta1(x, y, true); una('frag', 'Quedó un pedazo del meteoro. En Biología sabrían qué hacer con él: recógelo.'); }
+  function soltar(x, y) { if (est('arbol') < 2 || frags.length >= 5) return; var d = D(); x = Math.max(60, Math.min(1290, x)); y = Math.max(190, Math.min(690, y)); y = Math.min(715, Ciudad.bajoLetrero(x, y, 22) || y); d.suelo.push([Math.round(x), Math.round(y)]); Almacen.guardar(); pinta1(x, y, true); una('frag', 'Quedó un pedazo del meteoro. En Biología sabrían qué hacer con él: recógelo.'); }
   function pinta1(x, y, nace) {
     var b = crear('button', 'fragmento' + (nace ? ' nace' : ''), '<img alt="" src="assets/ciudad/fragmento.webp">'); b.type = 'button'; b.setAttribute('aria-label', 'Fragmento de meteoro: recógelo para estudiarlo'); en(b, x, y); capa.appendChild(b); var f = { x: x, y: y, el: b }; frags.push(f);
     b.addEventListener('pointerdown', function (e) { e.stopPropagation(); e.preventDefault(); recoger(f); });
@@ -96,7 +96,7 @@
   function puesto(el, clase, html, zona, lab, f) { if (el) return el; var z = Zonas.get(zona), b = crear(f ? 'button' : 'div', 'puesto ' + clase, html); if (f) { b.type = 'button'; b.addEventListener('click', function (e) { e.stopPropagation(); f(); }); } b.setAttribute('aria-label', lab); en(b, z.x, z.y); $('#torreCapa').appendChild(b); return b; }
   function pintar() {
     if (!capa) return; var ok = calma(), d = D();
-    if (ok && est('piano') >= 2) { campEl = puesto(campEl, 'campana', '<i>🔔</i>', 'campana', 'La campana de Artes'); campEl.classList.toggle('descansa', tCamp > 0); } else if (campEl) { campEl.remove(); campEl = null; }
+    if (ok && est('piano') >= 2) { campEl = puesto(campEl, 'campana', '<i>🔔</i>', 'campana', 'La campana de Artes', function () { Sonidos.efecto('campana', cfg()); campEl.classList.remove('suena'); void campEl.offsetWidth; campEl.classList.add('suena'); fx.melo(tCamp > 0 ? 'La campana descansa. Vuelve a estar lista en ' + tCamp + ' segundos.' : 'La campana está lista: si un meteoro va hacia un edificio, todos se refugiarán.'); }); campEl.classList.toggle('descansa', tCamp > 0); } else if (campEl) { campEl.remove(); campEl = null; }
     if (ok && est('arbol') >= 2) { labEl = puesto(labEl, 'laboratorio', '', 'laboratorio', 'Laboratorio de Biología'); var t = d.frag >= 12 ? '🔬 ✓' : '🔬 ' + (d.frag % 3) + '/3'; if (labEl.textContent !== t) labEl.textContent = t; } else if (labEl) { labEl.remove(); labEl = null; }
     if (ok && est('robot') >= 4) lanzEl = puesto(lanzEl, 'lanzador', '🚀', 'lanzador', 'Lanzador de cohetes'); else if (lanzEl) { lanzEl.remove(); lanzEl = null; } if (lanzEl) lanzEl.classList.toggle('descansa', tCohete > 0);
     if (ok && est('libro') >= 3) { radioEl = puesto(radioEl, 'radio', '📡<span>Hablar con los visitantes</span>', 'radio', 'Radio: hablar con los visitantes', radio); radioEl.classList.toggle('descansa', tRadio > 0); radioEl.disabled = tRadio > 0; } else if (radioEl) { radioEl.remove(); radioEl = null; }

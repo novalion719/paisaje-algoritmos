@@ -195,6 +195,9 @@
 
   /* ================= TALLER: los robots que bailan ================= */
   var pasosBaile = [], tBaile = 0;
+  // cada cierto tiempo los tres tararean en su orden: quien mira, lo descubre
+  var tTarareo = 25;
+  function tararea(dt) { if (R().baile || pasosBaile.length) return; tTarareo -= dt; if (tTarareo > 0 || !window.__carros) return; tTarareo = 28; ['rojo', 'azul', 'amarillo'].forEach(function (id, k) { var r = __carros.robots().filter(function (q) { return q.id === id; })[0]; if (!r || !r.toca || r.toca.hidden) return; setTimeout(function () { r.toca.classList.remove('sigue'); void r.toca.offsetWidth; r.toca.classList.add('sigue'); }, k * 900); }); }
   function tocarRobot(id) {
     var n = performance.now(), O = ['rojo', 'azul', 'amarillo'], L = window.__carros ? __carros.robots() : []; if (n - tBaile > 8000) pasosBaile = []; tBaile = n; if (O[pasosBaile.length] !== id) pasosBaile = O[0] === id ? ['rojo'] : []; else pasosBaile.push(id);
     var r = L.filter(function (q) { return q.id === id; })[0]; if (r) { fx.estallido(r.x, r.y - 18, { rojo: '#ff8a5a', azul: '#7fc8ff', amarillo: '#ffe45a' }[id], 10); Sonidos.efecto('chispa', cfg()); } if (pasosBaile.length < 3) return; pasosBaile = [];
@@ -224,7 +227,7 @@
     piedra: piedra, sinCristal: sinCristal, noche: noche, excavar: excavar, museo: museo, constelacion: constelacion, engranajes: engranajes, ovni: ovni, zanahoria: zanahoria, tocarRobot: tocarRobot, golpe: golpe, pintar: pintar, el: function (k) { return els[k]; },
     DIBUJOS: DIBUJOS, FRAGMENTO: FRAGMENTO,
     paso: function (dt) {
-      pintar(); robotsTocables(); memoria(dt); if (!calma() || cfg().animaciones === false || $('.bomba-ov, .ret-aviso')) return;
+      pintar(); robotsTocables(); tararea(dt); memoria(dt); if (!calma() || cfg().animaciones === false || $('.bomba-ov, .ret-aviso')) return;
       if (!els.ovni && Almacen.estado.retos.cielo && !window.__sinSorpresas) { tOvni -= dt; if (tOvni <= 0) ovni(); }
       if (!els.zana && window.__obreros && __obreros.lista().length >= 2 && !window.__sinSorpresas) { tZana -= dt; if (tZana <= 0) zanahoria(); }
     },

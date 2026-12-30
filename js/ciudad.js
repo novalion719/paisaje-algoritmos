@@ -228,5 +228,8 @@
     }
   }
 
-  window.Ciudad = { iniciar: iniciar, actualizar: actualizar, centrar: centrar, creada: creada, crear: crear, crearPar: crearPar, asomar: asomar, entrar: entrar };
+  var letr = [], tLetr = 0;
+  window.Ciudad = {
+    // ¿ese punto del mapa queda tapado por un letrero? Devuelve el borde de abajo (y) o 0. Nada que se toque debe nacer ahí
+    bajoLetrero: function (x, y, m) { var c = document.querySelector('#ciudad'); if (!c) return 0; m = m === undefined ? 18 : m; if (performance.now() - tLetr > 4000) { tLetr = performance.now(); var r = c.getBoundingClientRect(); letr = r.width ? Array.prototype.map.call(document.querySelectorAll('#escena .cartel, .zl-cartel'), function (e) { var q = e.getBoundingClientRect(); return [(q.left - r.left) / r.width * 1344, (q.top - r.top) / r.height * 756, (q.right - r.left) / r.width * 1344, (q.bottom - r.top) / r.height * 756]; }).filter(function (q) { return q[2] > q[0]; }) : []; } var h = letr.filter(function (q) { return x > q[0] - m && x < q[2] + m && y > q[1] - m && y < q[3] + m; })[0]; return h ? h[3] + m : 0; }, iniciar: iniciar, actualizar: actualizar, centrar: centrar, creada: creada, crear: crear, crearPar: crearPar, asomar: asomar, entrar: entrar };
 })();

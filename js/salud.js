@@ -7,7 +7,7 @@
   'use strict';
   var NOMBRES = { tierra: ['🌱', 'Tierra', 'Plantas vivas del campo. De aquí sale la comida que necesitan los edificios.'], cielo: ['🌌', 'Cielo', 'El clima. Con 70 o más llueve y el campo crece más rápido; con menos de 40 cae ceniza, crece despacio y llegan más meteoros. Toca los meteoros antes de que caigan.'], estudio: ['📖', 'Estudio', 'Lo aprendido en Biología, Ingeniería, Ética y Lenguaje. Hace más hábiles a los robots, drones y carros.'], fe: ['🔮', 'Éter', 'La energía inmaterial de la torre. Sube cuando se repite la tradición (Artes y Cultura) sin estudiar, con los fallos y si se descuidan la Tierra y el Cielo. Cuidarlos lo baja.'] };
   var ESTUDIO = ['arbol', 'robot', 'robots', 'libro'], TRADICION = ['piano', 'receta'];
-  var tOlv = 0, capaClima = null;
+  var tOlv = 0, tSuelo = 0, capaClima = null;
   var barra = null, guia = null, t = 0, ultFallo = 0, dañoT = 0, haloEl = null;
   function $(s) { return document.querySelector(s); }
   function H() { return Almacen.estado.historia; }
@@ -21,7 +21,9 @@
     haloEl.hidden = false; haloEl.style.left = (x / 1344 * 100) + '%'; haloEl.style.top = (y / 756 * 100) + '%'; haloEl.style.width = (w / 1344 * 100) + '%';
   }
   var S = window.Salud = {
-    tierra: function () { return window.Cosecha ? acota(Cosecha.vivas() / Cosecha.capacidad * 100 + Math.min(15, 3 * (H().premios || 0)) + (window.Ancestral ? Ancestral.bono() : 0) + (H().sellada ? 10 : 0) + (window.Luces && Luces.don('mina') ? 5 : 0)) : 0; },
+    // un aro en el lugar al que hay que llevar lo que se acaba de tocar
+    senala: function (x, y, w) { if (window.Luces && Luces.senalar) Luces.senalar(x, y, w || 110, 5); },
+    tierra: function () { return window.Cosecha ? acota(Cosecha.vivas() / Cosecha.capacidad * 72 + (H().suelo || 0) + Math.min(15, 3 * (H().premios || 0)) + (window.Ancestral ? Ancestral.bono() : 0) + (H().sellada ? 10 : 0) + (window.Luces && Luces.don('mina') ? 5 : 0)) : 0; },
     cielo: function () { var h = H(); return acota(h.observatorio >= 4 ? 100 : (h.cieloVal === undefined ? 50 : h.cieloVal)); },
     estudio: function () { return acota(prom(ESTUDIO) * 20 + Math.min(15, (H().mejoras || 0) * 0.25)); },   // + lo que arreglan los robots del taller
     tradicion: function () { return acota(prom(TRADICION) * 20); },
@@ -38,6 +40,8 @@
     clima: function () { var c = S.cielo(); return c >= 70 ? 'lluvia' : (c < 40 ? 'ceniza' : 'nubes'); },
     destreza: function () { return Math.round((0.7 + S.estudio() / 100 * 0.8) * (window.Defensa && Defensa.sabe(3) ? 1.15 : 1) * (S.fe() >= 60 ? 0.5 : (S.fe() >= 45 ? 0.75 : 1)) * 100) / 100; },
     // el Cielo se olvida solo: si nadie mira hacia arriba baja despacio, hasta que vuelve la ceniza. El Observatorio y los drones lo evitan
+    // cosechar a tiempo abona el suelo (hasta 28); si nadie trabaja el campo, se va gastando
+    abona: function () { var h = H(); h.suelo = Math.min(28, (h.suelo || 0) + 6); }, gasta: function () { var h = H(); if ((h.suelo || 0) > 0 && ++tSuelo >= 25) { tSuelo = 0; h.suelo--; } },
     olvido: function (dt) { var h = H(), c = h.cieloVal === undefined ? 50 : h.cieloVal; if (h.observatorio >= 4 || h.finales.bueno || Almacen.hechas() < 2 || c <= 30) return; tOlv += dt; if (tOlv >= (window.Seres && Seres.nivel('robot') ? 60 : 40)) { tOlv = 0; h.cieloVal = c - 1; } },
     pintarClima: function () { var c = document.querySelector('#ciudad'); if (!c) return; var k = window.Ciudad && Ciudad.creada() ? S.clima() : ''; ['lluvia', 'nubes', 'ceniza'].forEach(function (q) { c.classList.toggle('clima-' + q, q === k); }); c.classList.toggle('eter-alto', !!k && S.fe() >= 45 && !(H().observatorio >= 4 || H().finales.bueno)); if (!capaClima) { capaClima = document.createElement('div'); capaClima.id = 'climaCampo'; capaClima.setAttribute('aria-hidden', 'true'); capaClima.innerHTML = '<i></i><i></i>'; var ref = document.querySelector('#seresCapa') || document.querySelector('#carrosCapa'); if (ref) ref.parentNode.insertBefore(capaClima, ref); } },
     // cada segundo: olvidar el Cielo pesa un poco más que olvidar la Tierra (así perdieron su ciudad los fundadores). Empieza tras 3 actividades
@@ -107,6 +111,7 @@
       if (h.corrupcion === 'critica') return '🔮 ¡El cristal va a caer! Toca las alertas o juega para calmarlo.';
       if (h.corrupcion === 'curso') return '🔮 El cristal se corrompe: calma su latido, toca las alertas o estudia.';
       if (window.Mina && Mina.enInicio()) return Mina.carga() + Mina.M().torre >= 3 ? '🔷 Arrastra la vagoneta por el camino de luz hasta la torre.' : (Mina.carroAqui() ? (3 - Mina.carga() - Mina.M().torre === 1 ? '⛏️ Haz clic en la mina: falta 1 cristal.' : '⛏️ Haz clic en la mina: faltan ' + (3 - Mina.carga() - Mina.M().torre) + ' cristales.') : '⛏️ Lleva la vagoneta a la mina.');
+      if (window.Meteoros && Meteoros.cayendo() && !viva) return '☄️ ¡Cae un meteoro! Tócalo antes de que llegue al suelo.';
       if (S.estrellas() < 1 && h.bomba === 'no') return '🏙️ Entra al edificio que quieras, juega y gana tu primera estrella.';
       if (h.bomba === 'cargada') return est('robots') < 3 ? '💣 La ciudad todavía no tiene los avances para detener algo así. ¿Dónde se podría aprender a construirlos?' : (S.desactivadorListo() ? '💣 Hay alguien que entiende lo que hace y no teme acercarse a la bomba. Está esperando que lo llames.' : '💣 Ya hay máquinas que aprendieron a pensar antes de obedecer. Quizá con ellas, y con paciencia, se pueda desarmar.');
       var NOM = { piano: 'Artes', receta: 'Cultura', robot: 'Ingeniería', arbol: 'Biología', robots: 'Ética', libro: 'Lenguaje' };
@@ -116,15 +121,15 @@
       if (S.fe() >= 45 && !viva) return '📖 El Éter sube: juega Biología, Ingeniería, Ética o Lenguaje' + (S.cielo() < 40 ? ', y cuida el Cielo.' : (S.tierra() < 25 ? ', y cuida la Tierra.' : '.'));
       // la cadena: un edificio que ya pide comida y no tiene
       var hambre = window.Energia ? Object.keys(NOM).filter(function (i) { return Energia.pide(i, Almacen.siguiente(i)) && Almacen.niveles(i) < Almacen.NIVELES && !Energia.comida(i) && (h.destruidos || []).indexOf(i) < 0; })[0] : null;
-      if (hambre && !viva) { if (window.Cosecha && Cosecha.maduras()) return '🍎 ' + NOM[hambre] + ' necesita comida. Hay plantas maduras en el campo: tócalas para cosechar.'; if (Energia.granero()) return '🍎 ' + NOM[hambre] + ' necesita comida y en el granero hay. Toca un ayudante para que la lleve.'; if (window.Cosecha && Cosecha.vivas() >= 3) return '🌿 ' + NOM[hambre] + ' necesita comida. Las plantas ya crecen: mientras tanto, juega en otro edificio.'; return '🌱 ' + NOM[hambre] + ' necesita comida para seguir. Lleva la caja de semillas al campo del invernadero y sacúdela.'; }
+      if (hambre && !viva) { if (window.Cosecha && Cosecha.maduras()) return '🍎 ' + NOM[hambre] + ' necesita comida. Hay plantas maduras en el campo: tócalas para cosechar.'; if (Energia.granero()) return '🍎 ' + NOM[hambre] + ' necesita comida y en el granero hay. Toca el granero para mandarla.'; if (window.Cosecha && Cosecha.vivas() >= 3) return '🌿 ' + NOM[hambre] + ' necesita comida. Las plantas ya crecen: mientras tanto, juega en otro edificio.'; return '🌱 ' + NOM[hambre] + ' necesita comida para seguir. Lleva la caja de semillas al campo del invernadero y sacúdela.'; }
       var gol = Almacen.golpeados()[0]; if (gol) return '🔨 ' + NOM[gol] + ' perdió niveles. Vuelve a jugar allí para recuperarlos.';
       if (h.torreRota && window.Torre && !Torre.hayCristal() && !viva && S.estrellas() < 30) return '🕯️ La torre no tiene cristal. Lo que sigue encendido lo encendiste tú: enciende más zonas.';
       if (h.semilla) return '🌱 La semilla espera un campo cuidado: sube la Tierra a 50 (llevas ' + S.tierra() + ').';
       if (h.nunca && window.Ancestral) return Ancestral.objetivo();
       if (est('robots') > 0 && window.__carros && Object.keys(__carros.vehiculos()).some(function (k) { var v = __carros.vehiculos()[k]; return v.varOff && !v.reparado && tl.rep.length >= 5; })) return '🚗 Un carro se averió y espera en la orilla. Su oficio le hace falta a la ciudad.';
-      if (S.cielo() < 40 && !viva) return '🌌 Mira el cielo: toca los meteoros antes de que caigan.';
       if (S.tierra() < 25 && !viva) return '🌱 Siembra: lleva la caja de semillas al campo del invernadero y sacúdela.';
-      var mi = window.Luces && !viva ? Luces.pendiente() : null; if (mi) return '🧭 Misión en ' + mi.zona + ': ' + mi.que.toLowerCase() + '. Toca la imagen redonda que brilla en el mapa.';
+      var mi = window.Luces && !viva && S.estrellas() < 30 ? Luces.pendiente() : null; if (mi) return '🧭 Misión en ' + mi.zona + ': ' + mi.que.toLowerCase() + '. Toca la imagen redonda que brilla en el mapa.';
+      if (S.cielo() < 40 && !viva) return '🌌 Cae ceniza y el campo crece despacio. Atiende el cielo: toca lo que baja ardiendo y lo que cruza brillando.';
       if (h.objetos !== false && tl.rep.length < 5 && est('robots') > 0 && !viva && S.estrellas() < 30) return est('robots') < 3 ? '🤖 Cada estrella de Ética enciende un robot del taller (' + est('robots') + ' de 3). Ellos reparan los carros.' : '🚗 Lleva los carros grises al Taller de Ética para que los reparen (' + tl.rep.length + ' de 5).';
       if (S.estrellas() < 30) return '⭐ Sube de nivel en los edificios: cada 3 niveles son una estrella (llevas ' + S.estrellas() + ' de 30).';
       if (!h.pagina && window.Hojas) return Hojas.cuantas() < 5 ? '📜 Busca las hojas perdidas de los fundadores (llevas ' + Hojas.cuantas() + ' de 5).' : '🧩 ¡Tienes las 5 hojas! Arma el rompecabezas.';
@@ -158,7 +163,7 @@
         t++; if (t % 45 === 0 && (H().fallos || 0) > 0) { H().fallos--; Almacen.guardar(); }
         if (window.Observatorio) Observatorio.actualizar();
         if (window.Energia) Energia.tick(1);
-        S.cuidado(1); S.olvido(1); S.pintarClima(); S.combos(); if (window.Hojas) Hojas.paso(); if (window.Ancestral) Ancestral.paso(1); if (window.Retos2) Retos2.paso(1);
+        S.cuidado(1); S.olvido(1); S.gasta(); S.pintarClima(); S.combos(); if (window.Hojas) Hojas.paso(); if (window.Ancestral) Ancestral.paso(1); if (window.Retos2) Retos2.paso(1);
         var hh = H(); if (hh.corrupcion === 'curso' || hh.corrupcion === 'critica') { dañoT++; if (dañoT % 25 === 0 && window.Cosecha) Cosecha.dañar(1); }   // la corrupción daña las plantas
         S.actualizar();
       }, 1000);

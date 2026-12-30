@@ -19,15 +19,17 @@
   function puntos() { return window.Torre && Torre.puntos ? Torre.puntos() : null; }
   function flota(x, y, txt) { var cap = document.querySelector('#torreCapa'); if (!cap) return; var s = document.createElement('span'); s.className = 'fruta-sube'; s.textContent = txt; s.style.left = (x / 1344 * 100) + '%'; s.style.top = (y / 756 * 100) + '%'; cap.appendChild(s); setTimeout(function () { s.remove(); }, 1900); }
   function brillo(id) { var f = document.querySelector('#escena .ficha[data-id="' + id + '"]'); if (!f || cfg().animaciones === false) return; f.classList.remove('recibe'); void f.offsetWidth; f.classList.add('recibe'); clearTimeout(f.__rec); f.__rec = setTimeout(function () { f.classList.remove('recibe'); }, 1300); }
+  // ante un peligro grande todos comparten: mientras dure, aprender en Ética no gasta comida
+  function emergencia() { var h = H(); return h.bomba === 'cargada' || h.bomba === 'descontrolada' || !!(h.apoc && (h.apoc.fase === 'construye' || h.apoc.fase === 'bombas')); }
   // ¿el nivel n de este edificio pide comida?
-  function pide(id, n) { var a = Almacen.estado.actividades[id]; return !!a && n > LIBRES && n > (a.max | 0); }
+  function pide(id, n) { var a = Almacen.estado.actividades[id]; if (id === 'robots' && emergencia()) return false; return !!a && n > LIBRES && n > (a.max | 0); }
 
   function pintar() {
     IDS.forEach(function (id) {
       var f = document.querySelector('#escena .ficha[data-id="' + id + '"]'), c = f && f.querySelector('.cartel'); if (!c) return; var a = Almacen.estado.actividades[id], ne = a.estrellas, av = ne >= 5 ? 0 : (a.avance | 0), se = c.querySelector('.estrellas'), clave = ne + '.' + av;
       if (se && se.dataset.n !== clave) { var antes = parseFloat(se.dataset.n); se.dataset.n = clave; se.innerHTML = [0, 1, 2, 3, 4].map(function (k) { return k < ne ? '<i class="llena">★</i>' : (k === ne && av ? '<i class="parte p' + av + '">☆</i>' : '<i>☆</i>'); }).join(''); if (!isNaN(antes) && parseFloat(clave) < antes) { se.classList.remove('pierde'); void se.offsetWidth; se.classList.add('pierde'); } }
       var b = f.querySelector('.comida-ed'), n = P()[id] | 0, ver = !lleno(id) && vivo(id) && (n > 0 || Almacen.niveles(id) >= LIBRES), k = ver ? n + '/' + max() + (pide(id, Almacen.siguiente(id)) && !n ? '!' : '') : ''; if (!b) { b = document.createElement('span'); b.className = 'comida-ed'; b.setAttribute('aria-hidden', 'true'); f.appendChild(b); }
-      if (b.dataset.n !== k) { b.dataset.n = k; b.hidden = !ver; b.textContent = '🍎 ' + n + '/' + max(); b.classList.toggle('vacia', k.indexOf('!') >= 0); }
+      if (b.dataset.n !== k) { b.dataset.n = k; b.hidden = !ver; b.textContent = '🍎 ' + n; b.classList.toggle('vacia', k.indexOf('!') >= 0); }
       f.classList.toggle('propia', ne >= 5); f.classList.remove('apagado', 'baja');
     });
     if (window.Obreros && Obreros.pintar) Obreros.pintar();
@@ -51,11 +53,11 @@
     if (!activo(id) || lleno(id)) return 0; var h = H(), k = Math.min(n, granero(), max() - (P()[id] | 0)); if (k <= 0) return 0; h.granero = granero() - k; dar(id, k + (h.cristal === 'blanco' && !h.corrupcion ? 1 : 0), quien); if (window.Obreros && Obreros.pintar) Obreros.pintar(); return k;
   }
   function perder(id, k, quien) {
-    if (!vivo(id)) return 0; var n = Almacen.perder(id, k); if (!n) return 0; pintar(); if (window.Ciudad) Ciudad.actualizar(); if (window.Salud) Salud.actualizar(); var T = puntos(), t = T && T.top[id]; if (t) flota(t[0], t[1] + 10, (quien ? quien + ' ' : '') + '−' + n + (n === 1 ? ' nivel' : ' niveles')); return n;
+    if (!vivo(id)) return 0; var n = Almacen.perder(id, k); if (!n) return 0; var hc = H(); hc.causa = hc.causa || {}; hc.causa[id] = quien || '💥'; pintar(); if (window.Ciudad) Ciudad.actualizar(); if (window.Salud) Salud.actualizar(); var T = puntos(), t = T && T.top[id]; if (t) flota(t[0], t[1] + 10, (quien ? quien + ' ' : '') + '−' + n + (n === 1 ? ' nivel' : ' niveles')); return n;
   }
 
   var E = window.Energia = {
-    get MAX() { return max(); }, TOPE_GRANERO: TOPE_GRANERO, CAMPOS: CAMPOS, pintar: pintar, brillo: brillo, pide: pide, falta: falta, dar: dar, llevar: llevar, guardar: guardar, granero: granero, perder: perder,
+    get MAX() { return max(); }, TOPE_GRANERO: TOPE_GRANERO, CAMPOS: CAMPOS, pintar: pintar, brillo: brillo, pide: pide, falta: falta, dar: dar, llevar: llevar, guardar: guardar, granero: granero, perder: perder, emergencia: emergencia,
     comida: function (id) { return P()[id] | 0; },
     gastar: function (id) { var p = P(); if (!(p[id] | 0)) return false; p[id]--; Almacen.guardar(); pintar(); return true; },
     // el cristal se rompió: nadie se apaga; cuántos siguen encendidos por lo que se jugó en ellos

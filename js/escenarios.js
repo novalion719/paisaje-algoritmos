@@ -116,6 +116,8 @@
       var cont = $('.algo-botones'); if (!cont) return;
       var b = document.createElement('button'); b.type = 'button'; b.id = 'algoEsc'; b.className = 'redondo-esc'; b.title = 'Escenarios de prueba'; b.setAttribute('aria-label', 'Abrir el panel de escenarios'); b.textContent = '🎬';
       b.addEventListener('click', function () { alternar(); }); cont.appendChild(b);
+      // es para revisar escenas: aparece al descubrir el primer final, o con ?pruebas en la dirección
+      var ver = function () { var f = Almacen.estado.finalesVistos || {}; b.classList.toggle('oculto', !(/[?&](pruebas|escena)/.test(location.search) || Object.keys(f).some(function (k) { return f[k]; }))); }; ver(); setInterval(ver, 3000);
     },
     cerrar: function () { if (panel) { panel.hidden = true; document.body.classList.remove('con-panel-esc'); } }
   };

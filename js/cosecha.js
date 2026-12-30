@@ -61,12 +61,12 @@
     e.preventDefault();
     var p = puntero(e), rx = p.x - s.x, ry = (p.y - s.y) / Q, ca = Math.cos(s.ang), sa = Math.sin(s.ang);
     var lx = ca * rx + sa * ry, ly = -sa * rx + ca * ry;           // punto de agarre en el sistema de la caja
-    s.arr = { lx: Math.max(-HWg * 1.15, Math.min(HWg * 1.15, lx)), ly: Math.max(-HDg * 1.15, Math.min(HDg * 1.15, ly)) };
+    s.toque = [e.clientX, e.clientY]; s.arr = { lx: Math.max(-HWg * 1.15, Math.min(HWg * 1.15, lx)), ly: Math.max(-HDg * 1.15, Math.min(HDg * 1.15, ly)) };
     var q = limitar(p); s.tx = q.x; s.ty = q.y;
     s.el.classList.add('lleva'); try { s.el.setPointerCapture(e.pointerId); } catch (er) {}
   }
   function mueve(e) { if (!s.arr) return; var q = limitar(puntero(e)); s.tx = q.x; s.ty = q.y; }
-  function suelta() { if (!s.arr) return; s.arr = null; s.el.classList.remove('lleva'); }
+  function suelta(e) { if (!s.arr) return; s.arr = null; s.el.classList.remove('lleva'); if (e && e.type === 'pointerup' && s.toque && Math.hypot(e.clientX - s.toque[0], e.clientY - s.toque[1]) < 6) { s.el.classList.remove('sacude'); void s.el.offsetWidth; s.el.classList.add('sacude'); if (window.Saber) Saber.quitar(); fx.melo('Arrástrala hasta el campo del invernadero y sacúdela.'); if (window.Salud) Salud.senala(1190, 300, 220); } }
   function agarre() {                                              // posición del punto de agarre en el suelo y su palanca
     if (!s.arr) return null;
     var ca = Math.cos(s.ang), sa = Math.sin(s.ang), rx = ca * s.arr.lx - sa * s.arr.ly, ry = sa * s.arr.lx + ca * s.arr.ly;
@@ -74,7 +74,7 @@
   }
 
   /* ---------- física ---------- */
-  function lugarLibre(x, y) { return plantas.length < CAP && !plantas.some(function (p) { return Math.hypot(p.x - x, (p.y - y) / 0.8) < DIST_PLANTAS; }); }
+  function lugarLibre(x, y) { return !(window.Ciudad && Ciudad.bajoLetrero(x, y, 14)) && plantas.length < CAP && !plantas.some(function (p) { return Math.hypot(p.x - x, (p.y - y) / 0.8) < DIST_PLANTAS; }); }
   function lugarCercano(x, y) {
     for (var r = 0; r <= 110; r += 11) for (var k = 0; k < (r ? 10 : 1); k++) { var a = k * 0.628 + r, px = x + Math.cos(a) * r, py = y + Math.sin(a) * r * 0.8; if (enCampo(px, py) && lugarLibre(px, py)) return [px, py]; }
     return null;
@@ -262,7 +262,7 @@
   function cosechar(p) {
     var i = plantas.indexOf(p); if (i < 0) return null; var e = etapa(p);
     plantas.splice(i, 1); if (p.el) { p.el.classList.add('cosechada'); var el = p.el; setTimeout(function () { el.remove(); }, 500); }
-    guardarPlantas(); if (window.Salud) Salud.actualizar(); return e === 'madura' ? p.tipo : null;
+    if (e === 'madura' && window.Salud) Salud.abona(); guardarPlantas(); if (window.Salud) Salud.actualizar(); return e === 'madura' ? p.tipo : null;
   }
 
   /* ---------- dibujo ---------- */

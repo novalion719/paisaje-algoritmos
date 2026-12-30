@@ -212,7 +212,7 @@ function mural(n, j) {
   window.__mural = () => ya ? (PR.find(q => !q.hecha) ? `[data-r="${PR.find(q => !q.hecha).ops.indexOf(PR.find(q => !q.hecha).q.ok)}"]` : null) : `#tb [data-i="${t.plan()[0]}"]`;
 }
 
-window.JUEGOS.receta = { pantallaCompleta: true, tablero, niveles: TAM, textos: TEXTOS, iniciar: (cont, ctx) => Z.montar(cont, ctx, { id: 'mural', clase: 'z-mural', titulo: 'El mural de los fundadores', meta: 'Arma la imagen y descubre qué cuenta.', consejo: 'Las losas de la misma fila o columna del hueco se pueden empujar. Si te pierdes, vuelve a como estaba al inicio.', logro: 'Ahora sabes qué pasó, y por qué.', jugar: mural,
+window.JUEGOS.receta = { pantallaCompleta: true, tablero, niveles: TAM, textos: TEXTOS, iniciar: (cont, ctx) => Z.montar(cont, ctx, { id: 'mural', clase: 'z-mural', titulo: 'El mural de los fundadores', corta: 'Desliza las losas hasta armar el dibujo', meta: 'Arma la imagen y descubre qué cuenta.', consejo: 'Las losas de la misma fila o columna del hueco se pueden empujar. Si te pierdes, vuelve a como estaba al inicio.', logro: 'Ahora sabes qué pasó, y por qué.', jugar: mural,
   historia: [['muro', 'Los fundadores no escribían para presumir. Tallaban lo que les había pasado.'], ['ini_ceniza', 'Después vino la caída. El viento y los años desordenaron las piedras.'], ['historia', 'Quien arma el mural puede leerlo. Quien lo lee, entiende por qué ocurrió.']],
-  ayuda: [['assets/ciudad/lore-1', 'Mira la imagen completa: así debe quedar.'], ['assets/ciudad/fondo-ciudad', 'Toca una losa, o arrástrala: empuja toda la fila hacia el hueco.'], ['assets/ciudad/lore-2', 'Al final, léelo: qué pasó, por qué y qué nos enseña.']] }) };
+  ayuda: [['assets/ciudad/lore-1', 'Así debe quedar el dibujo.'], ['assets/ciudad/fondo-ciudad', 'Toca una losa: se desliza hacia el hueco.'], ['assets/ciudad/lore-2', 'Cuando esté completo, léelo.']] }) };
 })();

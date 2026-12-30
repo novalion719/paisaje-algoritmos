@@ -262,7 +262,7 @@ const portada = sigue => {
 };
 window.__lluvia = { LLV, TODAS, elige, reparte, largo, pon: p => { ult = p; } };
 
-window.JUEGOS.libro = { pantallaCompleta: true, iniciar: (cont, ctx) => Z.montar(cont, ctx, { id: 'lluvia', clase: 'z-lluvia', titulo: 'Lluvia de palabras', meta: 'Salva las palabras que caen y escribe con ellas una página del libro de los fundadores.', consejo: 'Escribe la palabra que está más cerca del suelo. Después, piensa qué tuvo que pasar primero.', logro: 'Escribiste una página del libro de los fundadores.', jugar: lluvia, portada,
+window.JUEGOS.libro = { pantallaCompleta: true, iniciar: (cont, ctx) => Z.montar(cont, ctx, { id: 'lluvia', clase: 'z-lluvia', titulo: 'Lluvia de palabras', corta: 'Escribe, ordena y firma tu página', meta: 'Salva las palabras que caen y escribe con ellas una página del libro de los fundadores.', consejo: 'Escribe la palabra que está más cerca del suelo. Después, piensa qué tuvo que pasar primero.', logro: 'Escribiste una página del libro de los fundadores.', jugar: lluvia, portada,
   historia: [['fuego', 'Junto al fuego, los fundadores contaban lo que habían vivido.'], ['ini_libro', 'Una tormenta deshizo su libro. Sus palabras siguen cayendo del cielo.'], ['historia', 'Sálvalas y vuelve a escribirlo, página por página.']],
-  ayuda: [['ini_libro', 'Escribe con el teclado la palabra que cae. Con la tecla de borrar cambias de palabra. Desde el nivel 7, si toca el suelo se quema.'], ['paginas', 'Junto al fuego, toca o arrastra las escenas y ponlas en orden. Si algo no tiene sentido, el fuego se debilita.'], ['muro', 'Firma tu página y escúchala de principio a fin. Quedará en el libro.']] }) };
+  ayuda: [['ini_libro', 'Escribe la palabra que cae.'], ['paginas', 'Ordena las escenas junto al fuego.'], ['muro', 'Firma tu página: queda en el libro.']] }) };
 })();
