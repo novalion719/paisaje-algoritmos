@@ -66,3 +66,4 @@
 .oficio.apunta { border-color: #fff; background: #1c6fb8; animation: apunta .3s ease-in-out infinite alternate; } @keyframes apunta { to { scale: 1.5; box-shadow: 0 0 16px #8fd0ff; } }
 #escena .ficha .vista-vieja { position: absolute; left: 0; bottom: 0; z-index: 3; pointer-events: none; animation: vista-sale 1.6s ease-in-out forwards; } @keyframes vista-sale { to { opacity: 0; } }
 #escena .ficha[data-vista="1"] img { filter: brightness(.78) saturate(.85) drop-shadow(0 0 10px rgba(255, 110, 40, .45)) !important; } #escena .ficha[data-vista="2"] img, #escena .ficha[data-vista="3"] img { filter: brightness(.85) saturate(.9); }
+.planta[data-etapa="podrida"] { pointer-events: auto !important; cursor: pointer; }

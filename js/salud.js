@@ -7,7 +7,7 @@
   'use strict';
   var NOMBRES = { tierra: ['🌱', 'Tierra', 'Plantas vivas del campo. De aquí sale la comida que necesitan los edificios.'], cielo: ['🌌', 'Cielo', 'El clima. Baja solo si nadie mira hacia arriba. Sube al unir constelaciones y al detener meteoros.'], estudio: ['📖', 'Estudio', 'Lo aprendido y lo que se sigue pensando: cada edificio con comida produce conocimiento.'], torre: ['🏛️', 'Torre', 'La esperanza de todo el pueblo. Dañada, todo se gasta más rápido.'], fe: ['🔮', 'Éter', 'La energía inmaterial de la torre. Sube cuando se repite la tradición (Artes y Cultura) sin estudiar, con los fallos y si se descuidan la Tierra y el Cielo. Cuidarlos lo baja.'] };
   var ESTUDIO = ['arbol', 'robot', 'robots', 'libro'], TRADICION = ['piano', 'receta'];
-  var tOlv = 0, tSuelo = 0, capaClima = null;
+  var tDes = 0, tOlv = 0, tSuelo = 0, capaClima = null;
   var barra = null, guia = null, t = 0, ultFallo = 0, dañoT = 0, haloEl = null;
   function $(s) { return document.querySelector(s); }
   function H() { return Almacen.estado.historia; }
@@ -23,7 +23,7 @@
   var S = window.Salud = {
     // un aro en el lugar al que hay que llevar lo que se acaba de tocar
     senala: function (x, y, w) { if (window.Luces && Luces.senalar) Luces.senalar(x, y, w || 110, 5); },
-    tierra: function () { return window.Cosecha ? acota(Cosecha.vivas() / Cosecha.capacidad * 72 + (H().suelo || 0) + Math.min(15, 3 * (H().premios || 0)) + (window.Ancestral ? Ancestral.bono() : 0) + (H().sellada ? 10 : 0) + (window.Luces && Luces.don('mina') ? 5 : 0)) : 0; },
+    tierra: function () { return window.Cosecha ? acota(Cosecha.vivas() / Cosecha.capacidad * 50 + (H().suelo || 0) + Math.min(15, 3 * (H().premios || 0)) + (window.Ancestral ? Ancestral.bono() : 0) + (H().sellada ? 10 : 0) + (window.Luces && Luces.don('mina') ? 5 : 0)) : 0; },
     cielo: function () { var h = H(); return acota(h.observatorio >= 4 ? 100 : (h.cieloVal === undefined ? 50 : h.cieloVal)); },
     estudio: function () { var pr = window.Energia ? Energia.producen() : 0; return acota(prom(ESTUDIO) * 12 + pr * 6.7 + Math.min(10, (H().mejoras || 0) * 0.2)); },   // + lo que arreglan los robots del taller
     tradicion: function () { return acota(prom(TRADICION) * 20); },
@@ -40,12 +40,12 @@
     clima: function () { var c = S.cielo(); return c >= 70 ? 'lluvia' : (c < 40 ? 'ceniza' : 'nubes'); },
     destreza: function () { return Math.round((0.7 + S.estudio() / 100 * 0.8) * (window.Defensa && Defensa.sabe(3) ? 1.15 : 1) * (S.fe() >= 60 ? 0.5 : (S.fe() >= 45 ? 0.75 : 1)) * 100) / 100; },
     // el Cielo se olvida solo: 1 cada 20 s (cada 12 s si pasa de 70). Resolver una constelación lo detiene 90 s; el Observatorio, para siempre
-    // cosechar a tiempo abona el suelo (hasta 28); si nadie trabaja el campo, se va gastando
-    abona: function () { var h = H(); h.suelo = Math.min(28, (h.suelo || 0) + 6); }, gasta: function () { var h = H(); if ((h.suelo || 0) > 0 && (tSuelo += Esperanza.gasto()) >= 14) { tSuelo = 0; h.suelo--; } },
+    // cosechar a tiempo abona el suelo (hasta 50); si nadie trabaja el campo, se va gastando
+    abona: function () { var h = H(); h.suelo = Math.min(50, (h.suelo || 0) + 8); }, gasta: function () { var h = H(); if ((h.suelo || 0) > 0 && (tSuelo += Esperanza.gasto()) >= 10) { tSuelo = 0; h.suelo--; } },
     olvido: function (dt) { var h = H(), c = h.cieloVal === undefined ? 50 : h.cieloVal; if (h.observatorio >= 4 || h.finales.bueno || Almacen.hechas() < 2 || c <= 15) return; if (h.cons && h.cons.calma > 0) { h.cons.calma -= dt; return; } tOlv += dt * Esperanza.gasto(); if (tOlv >= (c > 70 ? 12 : 20)) { tOlv = 0; h.cieloVal = c - 1; } },
     pintarClima: function () { var c = document.querySelector('#ciudad'); if (!c) return; var k = window.Ciudad && Ciudad.creada() ? S.clima() : ''; ['lluvia', 'nubes', 'ceniza'].forEach(function (q) { c.classList.toggle('clima-' + q, q === k); }); c.classList.toggle('eter-alto', !!k && S.fe() >= 45 && !(H().observatorio >= 4 || H().finales.bueno)); if (!capaClima) { capaClima = document.createElement('div'); capaClima.id = 'climaCampo'; capaClima.setAttribute('aria-hidden', 'true'); capaClima.innerHTML = '<i></i><i></i>'; var ref = document.querySelector('#seresCapa') || document.querySelector('#carrosCapa'); if (ref) ref.parentNode.insertBefore(capaClima, ref); } },
     // cada segundo: olvidar el Cielo pesa un poco más que olvidar la Tierra (así perdieron su ciudad los fundadores). Empieza tras 3 actividades
-    cuidado: function (dt) { var h = H(); if (Almacen.hechas() < 3) return; var T = S.tierra(), C = S.cielo(), d = (T < 25 ? 0.04 : (T >= 50 ? -0.06 : 0)) + (C < 40 ? 0.07 : (C >= 60 ? -0.06 : 0)); h.descuido = Math.max(-15, Math.min(15, (h.descuido || 0) + d * dt)); },
+    cuidado: function (dt) { var h = H(); if (Almacen.hechas() < 3) return; var T = S.tierra(), C = S.cielo(), d = (T < 25 ? 0.04 : (T >= 50 ? -0.06 : 0)) + (C < 40 ? 0.07 : (C >= 60 ? -0.06 : 0)); h.descuido = Math.max(-15, Math.min(25, (h.descuido || 0) + d * dt)); },
     masFallos: function (n) { var h = H(); h.fallos = Math.min(10, (h.fallos || 0) + n); Almacen.guardar(); S.actualizar(); },
     // robot de Ética: despierta con 5 estrellas en Ética y desactiva las bombas atómicas de los robots corruptos (y la de la mina si se descontrola)
     desactivadorListo: function () { return est('robots') >= 5 || H().etica === 'listo'; },
@@ -94,6 +94,8 @@
       if (!sig) { if (haloEl) haloEl.hidden = true; return; }
       var e = Carros.EDIF()[sig]; if (e) ponHalo(e.cx, e.cy + e.w * 0.12, e.w * 0.95);
     },
+    // con tres edificios o más sin comida, el pueblo se desanima: la torre pierde 1 cada minuto
+    desanimo: function () { if (window.Energia && Almacen.IDS_TODAS.filter(function (i) { return Energia.hambre(i); }).length >= 3) { if (++tDes >= 60) { tDes = 0; Esperanza.baja(1, true); } } else tDes = 0; },
     subeCielo: function (d) { var h = H(); h.cieloVal = acota((h.cieloVal === undefined ? 50 : h.cieloVal) + (d > 0 && window.Cristal ? d * Cristal.factor('cielo') : d)); Almacen.guardar(); S.actualizar(); },
     equilibrio: function () { return !(H().apoc && H().apoc.fase) && ESTUDIO.concat(TRADICION).every(function (i) { return est(i) >= 5; }) && S.tierra() >= 70 && S.cielo() >= 80 && !!H().pagina; },
     estrellas: function () { return ESTUDIO.concat(TRADICION).reduce(function (a, i) { return a + est(i); }, 0); },
@@ -164,7 +166,7 @@
         t++; if (t % 45 === 0 && (H().fallos || 0) > 0) { H().fallos--; Almacen.guardar(); }
         if (window.Observatorio) Observatorio.actualizar();
         if (window.Energia) Energia.tick(1);
-        S.cuidado(1); S.olvido(1); S.gasta(); S.pintarClima(); S.combos(); if (window.Hojas) Hojas.paso(); if (window.Ancestral) Ancestral.paso(1); if (window.Retos2) Retos2.paso(1);
+        S.cuidado(1); S.olvido(1); S.gasta(); S.desanimo(); S.pintarClima(); S.combos(); if (window.Hojas) Hojas.paso(); if (window.Ancestral) Ancestral.paso(1); if (window.Retos2) Retos2.paso(1);
         var hh = H(); if (hh.corrupcion === 'curso' || hh.corrupcion === 'critica') { dañoT++; if (dañoT % 25 === 0 && window.Cosecha) Cosecha.dañar(1); }   // la corrupción daña las plantas
         S.actualizar();
       }, 1000);

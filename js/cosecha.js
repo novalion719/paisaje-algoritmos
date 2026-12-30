@@ -74,7 +74,7 @@
   }
 
   /* ---------- física ---------- */
-  function lugarLibre(x, y) { return x < 1262 && !(window.Ciudad && Ciudad.bajoLetrero(x, y, 26)) && plantas.length < CAP && !plantas.some(function (p) { return Math.hypot(p.x - x, (p.y - y) / 0.8) < DIST_PLANTAS; }); }
+  function lugarLibre(x, y) { return x < 1262 && !(window.Ciudad && Ciudad.bajoLetrero(x, y, 26)) && vivas() < CAP && !plantas.some(function (p) { return etapa(p) !== 'podrida' && Math.hypot(p.x - x, (p.y - y) / 0.8) < DIST_PLANTAS; }); }
   function lugarCercano(x, y) {
     for (var r = 0; r <= 110; r += 11) for (var k = 0; k < (r ? 10 : 1); k++) { var a = k * 0.628 + r, px = x + Math.cos(a) * r, py = y + Math.sin(a) * r * 0.8; if (enCampo(px, py) && lugarLibre(px, py)) return [px, py]; }
     return null;
@@ -82,7 +82,7 @@
   function aterrizar(f) {
     if (f.aterrizo) return; f.aterrizo = true;
     var lp = (enPoligono(f.x, f.y) || enCampo(f.x, f.y)) ? lugarCercano(f.x, f.y) : null;   // si cae muy pegada a otra planta, se corre un poco
-    if (lp) { f.x = lp[0]; f.y = lp[1]; f.estado = 'planta'; f.t = 0; Sonidos.efecto('semilla', cfg()); }
+    if (lp) { f.x = lp[0]; f.y = lp[1]; f.estado = 'planta'; f.t = 0; if (s.caja) s.caja.cayeron = (s.caja.cayeron || 0) + 1; Sonidos.efecto('semilla', cfg()); }
     else {
       f.estado = 'perdida'; f.t = 0;
       if (!s.avisoCampo && !enCampo(f.x, f.y) && f.y > 150 && f.x > 850) { s.avisoCampo = true; fx.melo('Las semillas solo crecen en el campo de cultivo del invernadero.'); }
@@ -194,7 +194,7 @@
   }
   function etapa(p) { return p.t < T_BROTE ? 'brote' : (p.t < T_MADURA ? 'crece' : (p.t < T_PODRIDA ? 'madura' : 'podrida')); }
   function pintaPlanta(p) {
-    var e = etapa(p); if (!p.el) { p.el = document.createElement('span'); p.el.className = 'planta' + (p.oro ? ' de-visitantes' : ''); p.el.style.left = pct(p.x, AN); p.el.style.top = pct(p.y, AL); capa.appendChild(p.el); p.el.addEventListener('pointerdown', function (ev) { if (etapa(p) !== 'madura' || p.tomada) return; ev.stopPropagation(); ev.preventDefault(); recoger(p); }); }
+    var e = etapa(p); if (!p.el) { p.el = document.createElement('span'); p.el.className = 'planta' + (p.oro ? ' de-visitantes' : ''); p.el.style.left = pct(p.x, AN); p.el.style.top = pct(p.y, AL); capa.appendChild(p.el); p.el.addEventListener('pointerdown', function (ev) { var q = etapa(p); if (q === 'podrida' && !p.tomada) { ev.stopPropagation(); ev.preventDefault(); p.tomada = true; limpiar(p); return; } if (q !== 'madura' || p.tomada) return; ev.stopPropagation(); ev.preventDefault(); recoger(p); }); }
     if (p.e !== e) { p.e = e; p.el.dataset.etapa = e; p.el.textContent = e === 'brote' ? '🌱' : (e === 'crece' ? '🌿' : (e === 'madura' ? EMOJI[p.tipo] : '🥀')); }
   }
   function guardarPlantas() { H().plantas = plantas.map(function (p) { return { x: Math.round(p.x), y: Math.round(p.y), tipo: p.tipo, t: Math.round(p.t), oro: p.oro ? 1 : 0 }; }); Almacen.guardar(); }
@@ -241,6 +241,7 @@
     var c = s.caja; c.vacia = true; suelta();
     if (c.plantadas >= 3 && window.Apoc) Apoc.ayudar('siembra');
     if (c.plantadas >= 3) fx.melo('¡Sembrado! Cuando las plantas den fruto, tócalas: la comida irá al granero.');
+    else if ((c.cayeron || 0) >= 3) { if (!Almacen.estado.vistas.pocas || Math.random() < 0.25) { Almacen.estado.vistas.pocas = true; fx.melo('De ' + c.cayeron + ' semillas nacieron ' + c.plantadas + '. A mano se pierden muchas: una máquina lo haría mejor.'); } }
     else {
       s.derrames++;
       if (s.derrames === 1 || s.derrames % 3 === 0) fx.melo(c.plantadas ? 'Cayeron pocas semillas en el campo. Más tarde llega otra caja: sacúdela sobre el cultivo.' : '¡Las semillas cayeron fuera del campo! Llegará otra caja: llévala despacio hasta el cultivo del invernadero.');
@@ -258,6 +259,8 @@
     p.tomada = true; var tipo = p.tipo, x = p.x, y = p.y, da = fruta() + (p.oro ? 2 : 0); if (!cosechar(p)) return; H().primera = true; Sonidos.efecto('planta', cfg()); fx.estallido(x, y, '#9dff8a', 12); var z = Zonas.get('obrerosCaja'), X = z.x, Y = z.y;
     volarFruta(EMOJI[tipo], x, y, X, Y, function () { if (window.Energia) Energia.guardar(da); });
   }
+  // una planta podrida se quita con un toque y vuelve a la tierra como abono
+  function limpiar(p) { var x = p.x, y = p.y; cosechar(p); H().suelo = Math.min(50, (H().suelo || 0) + 2); fx.humo(x, y, 0, -10, 8, 1); Sonidos.efecto('semilla', cfg()); if (window.Salud) Salud.actualizar(); }
   function volarFruta(em, x0, y0, x1, y1, f) { if (cfg().animaciones === false) { f(); return; } var e = document.createElement('span'); e.className = 'fruta-vuela'; e.textContent = em; document.querySelector('#torreCapa').appendChild(e); var a = performance.now(), my = Math.min(y0, y1) - 110; (function q(n) { var k = Math.min(1, (n - a) / 1100), u = 1 - k; e.style.left = pct(u * u * x0 + 2 * u * k * (x0 + x1) / 2 + k * k * x1, AN); e.style.top = pct(u * u * y0 + 2 * u * k * my + k * k * y1, AL); if (k < 1) requestAnimationFrame(q); else { e.remove(); f(); } })(a); }
   function cosechar(p) {
     var i = plantas.indexOf(p); if (i < 0) return null; var e = etapa(p);
@@ -349,7 +352,7 @@
     // refleja el estado guardado
     estado: function () {
       if (!ciudad) return;
-      if (!s.cargado) { s.cargado = true; (H().plantas || []).forEach(function (q) { var p = { x: q.x, y: q.y, tipo: q.tipo, t: q.t, e: '' }; plantas.push(p); pintaPlanta(p); }); if (window.Salud) Salud.actualizar(); }
+      if (!s.cargado) { s.cargado = true; (H().plantas || []).forEach(function (q) { var p = { x: q.x, y: q.y, tipo: q.tipo, t: q.t, e: '', oro: q.oro ? 1 : 0 }; plantas.push(p); pintaPlanta(p); }); if (window.Salud) Salud.actualizar(); }
       if (!s.caja) programarCaja(1200); else despertar();
     }
   };

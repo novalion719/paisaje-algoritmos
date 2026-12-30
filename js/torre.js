@@ -10,7 +10,7 @@
   var AN = 1344, AL = 756;
   /* Cuántas veces puede salvarse el mismo cristal: la 1.ª se calma con atención, la 2.ª es muy difícil y la 3.ª ya no tiene remedio.
      s = segundos hasta caer · meta = aciertos que lo calman · ciclo = segundos de cada latido · ajuste = cuánto se perdona · resta = fallar quita un acierto */
-  var VEZ = [null, { s: 45, meta: 5, ciclo: 1.8, ajuste: [0.82, 1.4] }, { s: 32, meta: 9, ciclo: 1.15, ajuste: [0.86, 1.24], resta: true }, { s: 20, meta: 999, ciclo: 0.7, ajuste: [0, 0], perdido: true }];
+  var VEZ = [null, { s: 45, meta: 5, ciclo: 1.8, ajuste: [0.9, 1.32] }, { s: 32, meta: 11, ciclo: 1.15, ajuste: [0.93, 1.19], resta: true }, { s: 20, meta: 999, ciclo: 0.7, ajuste: [0, 0], perdido: true }];
   function vez() { return VEZ[Math.max(1, Math.min(3, H().corrVeces | 0))]; }
   var ciudad = null, capa = null, nuc = null, fx = null, activo = false, ultimo = 0;
   var cristT = 0, cristal = null, banner = null, humoT = 0, rayoT = 0, monedaT = 0, guardaT = 0;
@@ -42,7 +42,7 @@
   }
   function corromper(porFe) {
     var h = H(); if (viva() || h.torreRota || h.corrupcion || (window.Mundo && Mundo.muerto())) return; if (h.cristal === 'blanco') return;   // el transparente no se corrompe: se desestabiliza (js/cristal.js)
-    porFeCorr = !!porFe; feAltaT = 0; h.corrupcion = 'curso'; h.corrVeces = Math.min(3, (h.corrVeces | 0) + 1); Almacen.guardar(); tCorr = 0; cogidas = 0; iniciarMeteoros(); iniciarVortice();
+    porFeCorr = !!porFe; feAltaT = 0; h.tCorr = 0; h.corrupcion = 'curso'; h.corrVeces = Math.min(3, (h.corrVeces | 0) + 1); Almacen.guardar(); tCorr = 0; cogidas = 0; iniciarMeteoros(); iniciarVortice();
     fx.destello('#ff2a3a', 700); fx.temblor(900); Sonidos.efecto('explosion', cfg());
     for (var i = 0; i < 7; i++) setTimeout(function () { fx.rayo(CRISTAL_X, CRISTAL_Y, CRISTAL_X + (Math.random() - 0.5) * 460, CRISTAL_Y + 60 + Math.random() * 300, '#ff3a3a'); }, i * 110);
     estado();
@@ -50,7 +50,7 @@
   }
   function iniciarMeteoros() { metTotal = Math.max(0, Math.min(7 + Math.floor(Math.random() * 5), 11 - (window.Meteoros ? Meteoros.cuantos() : 0))); metT = 3; metIniciado = true; }
   function detener() {
-    var h = H(); h.corrupcion = null; if (window.Meteoros) Meteoros.sanar(20000);
+    var h = H(); h.corrupcion = null; h.tCorr = 0; if (window.Meteoros) Meteoros.sanar(20000);
     h.premios += 2; Almacen.guardar();
     cogidas = 0; tCorr = 0; monedas.forEach(function (m) { m.el.remove(); }); monedas = [];
     fx.destello('#bfffd0', 900); Sonidos.efecto('carga', cfg()); fx.estallido(CRISTAL_X, CRISTAL_Y, '#7ff5ff', 60);
@@ -69,7 +69,7 @@
   /* ---------- la caída del cristal ---------- */
   function caer() {
     var h = H(); if (h.corrupcion !== 'critica' || enFinal || viva() || (window.Mundo && Mundo.muerto())) return;
-    h.torreRota = true; h.corrVeces = 0; if (window.Mina && !Mina.libre()) Mina.apagarTorre(); Almacen.guardar(); enFinal = true; setTimeout(function () { Esperanza.baja(45); }, 1200);   // queda guardado desde ya: recargar no devuelve el cristal
+    h.torreRota = true; h.corrVeces = 0; h.tCorr = 0; if (window.Mina && !Mina.libre()) Mina.apagarTorre(); Almacen.guardar(); enFinal = true; setTimeout(function () { Esperanza.baja(45); }, 1200);   // queda guardado desde ya: recargar no devuelve el cristal
     banner.hidden = true;
     cristal.classList.add('cae'); Sonidos.efecto('barrera', cfg()); if (window.Meteoros) Meteoros.objetos(0);
     setTimeout(function () {
@@ -208,7 +208,7 @@
     var f = document.createElement('span'); f.className = 'mas-uno'; f.textContent = '+1'; f.style.left = pct(p[0], AN); f.style.top = pct(p[1] - 10, AL); capa.appendChild(f); setTimeout(function () { f.remove(); }, 1200);
     if (h.monedas % 3 === 0) { h.premios++; plantarPremios(true); }
     Almacen.guardar();
-    if (h.corrupcion && !calma && !enFinal) { cogidas++; if (cogidas >= vez().meta) detener(); }
+    if (h.corrupcion && !calma && !enFinal) { cogidas += h.corrVeces >= 2 ? 0.5 : 1; if (cogidas >= vez().meta) detener(); }
   }
   // premios: cada 3 alertas crece una planta o árbol en el mapa
   var plantados = [];
@@ -286,8 +286,8 @@
     aridoAct += (aridoObj - aridoAct) * Math.min(1, dt * 0.5); if (window.Meteoros) Meteoros.arido(aridoAct);
     if (h.corrupcion && (viva() || (h.apoc && h.apoc.fase === 'fin'))) { h.corrupcion = null; Almacen.guardar(); estado(); }
     if (h.corrupcion && !enFinal) {
-      if (!document.querySelector('.ret-aviso, .bomba-ov')) tCorr += dt; var tot = total(), resto = Math.max(0, Math.ceil(tot - tCorr));
-      if (resto * 10 + cogidas !== bannerS) { bannerS = resto * 10 + cogidas; banner.textContent = h.corrupcion === 'critica' ? '⚠️ ¡El cristal cae en ' + resto + ' s!' : vez().perdido ? 'Ya no se puede calmar · cae en ' + resto + ' s' : 'Sigue el latido del cristal: ' + Math.max(0, Math.min(vez().meta, cogidas)) + '/' + vez().meta + ' · cae en ' + resto + ' s'; }
+      if (tCorr === 0 && h.tCorr > 0) tCorr = h.tCorr; if (!document.querySelector('.ret-aviso')) tCorr += dt; if (Math.abs(tCorr - (h.tCorr || 0)) > 2) { h.tCorr = tCorr; Almacen.guardar(); } var tot = total(), resto = Math.max(0, Math.ceil(tot - tCorr));
+      if (resto * 10 + cogidas !== bannerS) { bannerS = resto * 10 + cogidas; banner.textContent = h.corrupcion === 'critica' ? '⚠️ ¡El cristal cae en ' + resto + ' s!' : vez().perdido ? 'Ya no se puede calmar · cae en ' + resto + ' s' : 'Sigue el latido del cristal: ' + Math.max(0, Math.min(vez().meta, Math.floor(cogidas))) + '/' + vez().meta + ' · cae en ' + resto + ' s'; }
       calma = tCorr >= tot - 4;   // justo antes de caer todo se calma de golpe
       if (tCorr >= tot) { if (h.corrupcion === 'curso') critica(); calma = false; caer(); }
     } else calma = false;

@@ -64,10 +64,10 @@
     ov.__resolver = function () { cam.forEach(function (p, k) { var ds = bocas(k).sort().join(), z = G[p[1]][p[0]]; for (var g = 0; g < 4; g++) { z.g = g; if (abre(z).sort().join() === ds) break; } }); return pinta(); }; return ov;
   }
 
-  /* ---------- la fruta dorada: cada árbol da una cada 2 a 3 minutos (máximo una por árbol) ----------
+  /* ---------- la fruta dorada: cada árbol da una cada 4 a 6 minutos (máximo una por árbol) ----------
      Es para compartir: al tocarla llega 1 🍎 a cada uno de los seis edificios a la vez, y la torre recupera esperanza. a.fr = árboles con fruta lista */
   var  tFr = {}, colgadas = {};
-  function plazo() { return 120 + Math.random() * 60; }
+  function plazo() { return 240 + Math.random() * 120; }
   function frutos() { var a = A(); a.fr = (a.fr || []).filter(function (i) { return a.arboles.indexOf(i) >= 0; }); return a.fr; }
   function calma() { var h = H(); return Ciudad.creada() && !(h.apoc && h.apoc.fase) && !(window.Mundo && Mundo.muerto()); }
   function madurar(dt) { var a = A(), L = frutos(); a.arboles.forEach(function (i) { if (L.indexOf(i) >= 0) return; if (tFr[i] === undefined) tFr[i] = plazo(); tFr[i] -= dt; if (tFr[i] <= 0) { delete tFr[i]; L.push(i); Almacen.guardar(); var p = Zonas.get('majestuosos')[i]; fx.estallido(p[0], p[1] - 78, '#ffd23c', 14); if (!a.vioFruta) { a.vioFruta = 1; Almacen.guardar(); fx.melo('Un árbol majestuoso dio una fruta dorada. Tócala.'); } } }); }

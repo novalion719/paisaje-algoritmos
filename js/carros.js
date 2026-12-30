@@ -433,7 +433,7 @@
     var a = v.auto; if (v.id === 'frutas') { v.roto = true; v.el.style.display = 'none'; v.hit.style.display = 'none'; soltarReservas(v, -2); a.reaparece = 0; carroF = null; veh.frutas && delete veh.frutas; v.el.remove(); v.hit.remove(); if (window.Obreros) Obreros.repartoTerminado(); return; }
     if (!salida) contRetiros++; v.roto = true; v.el.style.display = 'none'; v.hit.style.display = 'none'; soltarReservas(v, -2);
     if (!salida) fx.humo(v.x, v.y - 8, 0, -10, 10, 1.2);
-    a.reaparece = reloj + (salida ? 6 : 3) + Math.random() * 6; a.noSalir = reloj + 25; v.sig = null; a.vel = 0; a.atasco = 0; a.desde = null;
+    a.reaparece = reloj + (salida ? 6 : 3) + Math.random() * 6; a.noSalir = OFICIO[v.id] ? 1e7 : reloj + 25; v.sig = null; a.vel = 0; a.atasco = 0; a.desde = null;
   }
   // en las salidas de la ciudad el carro se aleja y se desvanece (y al entrar aparece poco a poco)
   function desvanecer(v) {
@@ -461,6 +461,7 @@
     var a = v.auto, t = a.programa[0];
     if (t && v.n === t.n) {
       a.programa.shift(); if (t.accion) t.accion(v); a.pausa = 1.6;
+      if (!a.programa.length && OFICIO[v.id]) { a.programa = null; nuevaRuta(v); return; }   // las máquinas se quedan en la ciudad
       if (!a.programa.length) { a.programa = null; a.salir = true; a.ruta = (SAL_E !== null && rutaHacia(v, SAL_E)) || []; a.i = 0; return; }
     }
     nuevaRuta(v);
@@ -568,15 +569,18 @@
   }
   function sube(x, y, t) { var s = document.createElement('span'); s.className = 'fruta-sube'; s.textContent = t; s.style.left = pct(x, AN); s.style.top = pct(y, AL); capa.appendChild(s); setTimeout(function () { s.remove(); }, 1500); }
   /* El Cañón sonoro: alcanza a los meteoros que pasan o van a caer cerca. Tras disparar descansa unos segundos. */
-  var ALCANCE = 330, tCanon = 0;
+  var ALCANCE = 450, tCanon = 0;
   function blanco(v) { if (!window.__meteoros || v.roto) return null; return __meteoros.meteoros().filter(function (m) { return !m.muerto && !m.modoLaser && Math.min(Math.hypot(m.x - v.x, m.y - v.y), Math.hypot(m.tx - v.x, m.ty - v.y)) < ALCANCE; }).sort(function (a, b) { return a.T - a.t - (b.T - b.t); })[0]; }
   function canon(v) {
     if (tCanon > reloj) { fx.melo('El cañón se está recargando.'); return; } var m = blanco(v); if (!m) { fx.onda(v.x, v.y - 10, ALCANCE, 1.1, '#8fd0ff', 2); fx.melo('Destruye los meteoros que caen dentro de este círculo. Tócalo cuando uno se acerque.'); return; }
     tCanon = reloj + 9 / destreza(); Sonidos.efecto('pulso', cfg()); for (var i = 0; i < 3; i++) setTimeout(function () { fx.onda(v.x, v.y - 14, 130, 0.5, '#8fd0ff', 4); }, i * 90); fx.rayoGrueso(v.x, v.y - 14, m.x, m.y, '#8fd0ff'); setTimeout(function () { Meteoros.desviar(m, false); }, 90);
   }
+  // ¿el carro de reparto está entrando o va a entrar ahora a la misma calle sin salida?
+  function estorba(w) { if (!carroF || !carroF.auto || carroF.roto && !carroF.auto.reaparece) return false; var t = carroF.auto.programa && carroF.auto.programa[0], p = t ? red.n[t.n] : null; return w.L.slice(0, 1).some(function (q) { var d = red.n[q.n]; return p && Math.hypot(d.x - p.x, d.y - p.y) < 90 || Math.hypot(d.x - carroF.x, d.y - carroF.y) < 90 && !carroF.roto; }); }
   function visitar(v) {
-    var a = v.auto, llamado = !!v.llamado; v.proxVisita = reloj + (OFICIO[v.id] === 'siembra' ? 16 : (v.id === 'dorado' ? 40 : 32) + Math.random() * 28) / destreza(); if (OFICIO[v.id] === 'canon') return; if (carroF) return;   // mientras pasa el carro de frutas nadie le ocupa las calles sin salida
+    var a = v.auto, llamado = !!v.llamado; v.proxVisita = reloj + (OFICIO[v.id] === 'siembra' ? 16 : (v.id === 'dorado' ? 40 : 32) + Math.random() * 28) / destreza(); if (OFICIO[v.id] === 'canon') return;    // más abajo: solo espera si va a la misma calle que el carro de reparto
     var w = tarea(v); if (!w) { v.llamado = false; return; }
+    if (estorba(w)) { v.proxVisita = reloj + 4; if (llamado && !v.aviso) { v.aviso = true; fx.melo(Nom(v.id) + ' espera a que pase el carro de reparto.'); } return; } v.aviso = false;
     var dn = v.sig !== null ? v.sig : v.n; if (!rutaHacia(v, w.L[0].n, dn, v.sig !== null ? v.n : v.ante)) { v.proxVisita = reloj + (llamado ? 1 : 5); return; }   // tendría que darse la vuelta en plena calle: espera
     v.llamado = false; if (llamado) fx.melo(Nom(v.id) + ' ' + w.que + '.'); a.programa = w.L; a.salir = false; nuevaRuta(v);
   }
@@ -772,8 +776,9 @@
   function descargarTorre() {
     var h = H(); h.cajasTorre = h.cajasTorre || 0;
     h.torreT = h.torreT || [];
-    for (var i = 0; i < 4 && h.cajasTorre < 12; i++) { var p = posTorre(h.cajasTorre), e = cajaEn(p[0], p[1], EMOJIS[h.cajasTorre % EMOJIS.length]); e.classList.add('cae'); h.cajasTorre++; h.torreT.push(ahora()); fx.estallido(p[0], p[1] - 6, '#ffe9a0', 12); }
-    if (window.Apoc) Apoc.ayudar('fruta'); Almacen.guardar(); Sonidos.efecto('carga', cfg()); Esperanza.sube(5);
+    var pon = Math.min(4, 12 - h.cajasTorre, Energia.granero()); if (pon <= 0) return; h.granero -= pon;   // solo deja lo que de verdad lleva
+    for (var i = 0; i < pon; i++) { var p = posTorre(h.cajasTorre), e = cajaEn(p[0], p[1], EMOJIS[h.cajasTorre % EMOJIS.length]); e.classList.add('cae'); h.cajasTorre++; h.torreT.push(ahora()); fx.estallido(p[0], p[1] - 6, '#ffe9a0', 12); }
+    if (window.Apoc) Apoc.ayudar('fruta'); Almacen.guardar(); Sonidos.efecto('carga', cfg()); Esperanza.sube(pon + 1);
   }
   function dibujarEntregas() {
     entregasEl.forEach(function (e) { e.remove(); }); entregasEl = [];
