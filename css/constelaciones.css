@@ -1,0 +1,61 @@
+/* Constelaciones: la ventana del cielo, las estrellas del mapa y el matiz de la noche (js/constelaciones.js) */
+@property --matiz { syntax: '<color>'; inherits: true; initial-value: transparent; }
+.cielo-violeta { --matiz: #5b2fa8; } .cielo-aurora { --matiz: #12805f; } .cielo-hondo { --matiz: #1d4fc4; } .cielo-cobre { --matiz: #a04e24; } .cielo-turquesa { --matiz: #128a9c; }
+
+/* ---------- ventana ---------- */
+.bomba-caja.cst-caja { box-sizing: border-box; width: min(96vw, 900px, calc((96vh - 13.2em) * 1.2 + 2em)); max-height: 98vh; padding: .7em 1em .8em; background: linear-gradient(#0c1638, #060a1e); border: 3px solid #9fb8ff; box-shadow: 0 0 44px rgba(120, 160, 255, .3); font-size: clamp(.95rem, 1.35vw, 1.12rem); outline: none; }
+.cst-caja h2 { margin: 0 0 .15em; font-size: 1.45em; }
+.cst-caja p { margin: 0; }
+.cst-regla { display: flex; flex-wrap: wrap; gap: .1em .6em; align-items: center; justify-content: center; font-size: 1.1em; min-height: 1.7em; color: #ffe9a8; }
+.cst-ico { width: 4.6em; height: 1.5em; flex: none; } .cst-ico path { stroke: #8fa6e0; stroke-width: 1.2; stroke-dasharray: 2 2; } .cst-ico circle { fill: #fff; } .cst-ico .oro { fill: #ffd257; } .cst-ico .azul { fill: #7cc8ff; }
+.cst-frase { font-style: italic; color: #fff2cf; }
+.cst-dice { min-height: 2.7em; display: grid; place-items: center; line-height: 1.3; }
+.cst-marco { position: relative; border-radius: 14px; overflow: hidden; background: radial-gradient(ellipse at 50% 115%, color-mix(in srgb, var(--matiz) 62%, transparent), transparent 72%), linear-gradient(160deg, transparent 34%, rgba(170, 190, 255, .1) 47%, rgba(200, 180, 255, .07) 54%, transparent 66%), linear-gradient(#03061a, #0a1236); }
+.cst-cielo { display: block; width: 100%; aspect-ratio: 1.2; touch-action: none; user-select: none; -webkit-user-select: none; cursor: crosshair; }
+.cst-cielo .polvo { fill: #a9bcf0; opacity: .55; }
+.cst-marcas { position: absolute; right: .6em; top: .5em; display: flex; gap: .3em; pointer-events: none; }
+.cst-marcas i { width: .6em; height: .6em; border-radius: 50%; border: 2px solid #8fa0d0; box-sizing: border-box; } .cst-marcas i.x { background: #ff9d7a; border-color: #ff9d7a; }
+
+.cst-cielo .es { cursor: pointer; outline: none; }
+.cst-cielo .toca { fill: transparent; }
+.cst-cielo .nuc { fill: #fff; } .cst-cielo .pun { fill: #dfe8ff; opacity: .5; } .cst-cielo .halo { fill: url(#cstHa); opacity: .7; }
+.cst-cielo .oro .nuc { fill: #ffd257; } .cst-cielo .oro .pun { fill: #ffd257; opacity: .85; } .cst-cielo .oro .halo { fill: url(#cstHo); opacity: .6; }
+.cst-cielo .azul .nuc { fill: #7cc8ff; }
+.cst-cielo .hueco { fill: rgba(120, 135, 180, .1); stroke: #7683ab; stroke-width: .5; stroke-dasharray: 1.4 1; }
+.cst-cielo .foco { fill: none; stroke: none; }
+.cst-cielo .es:hover .halo { opacity: 1; }
+.cst-cielo .es:focus-visible .foco { stroke: #fff; stroke-width: .8; }
+.cst-cielo .ya .halo { fill: url(#cstHo); opacity: 1; } .cst-cielo .va .foco { stroke: #ffe680; stroke-width: .4; opacity: .7; }
+.cst-cielo .tit .lat { animation: cst-titila 3.6s ease-in-out infinite; } .cst-cielo .tit.ya .lat { animation: none; }
+@keyframes cst-titila { 0%, 62%, 100% { transform: scale(1); } 78%, 84% { transform: scale(.6); } }
+.cst-cielo .mal .lat, .cst-cielo .mal .hueco { animation: cst-no .45s; } @keyframes cst-no { 25% { transform: translateX(-1.4px); } 50% { transform: translateX(1.4px); } 75% { transform: translateX(-.8px); } }
+.cst-cielo .aro { fill: none; stroke: #ffb27a; stroke-width: .35; pointer-events: none; }
+.cst-cielo .aro.dos { stroke: #ffb27a; stroke-width: .9; stroke-dasharray: 2.4 1.5; animation: cst-brilla 1.6s ease-in-out infinite; }
+.cst-cielo.gira .es { transition: transform .8s ease-in-out; } .cst-cielo.gira .lat { animation: none !important; }
+
+.cst-cielo .une { fill: none; stroke: #ffe9a8; stroke-width: .75; stroke-linecap: round; stroke-dasharray: 1; }
+.cst-cielo .salto { fill: none; stroke: #8fa6e0; stroke-width: .3; stroke-dasharray: .02 .03; opacity: .55; }
+.cst-cielo .une.nueva { animation: cst-traza .4s ease-out; } @keyframes cst-traza { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.cst-cielo .rota { stroke: #ff9d7a; stroke-width: .8; stroke-dasharray: 2 2; opacity: 0; animation: cst-rompe .6s ease-out; } @keyframes cst-rompe { from { opacity: 1; } }
+.cst-cielo .goma { stroke: #ffe9a8; stroke-width: .5; opacity: 0; pointer-events: none; } .cst-cielo .goma.ve { opacity: .22; } .cst-cielo .goma.tira { opacity: .75; }
+
+/* la figura terminada */
+.cst-cielo.fin .es { cursor: default; } .cst-cielo.fin .foco { stroke: none !important; } .cst-cielo.fin .lin, .cst-cielo.fin .es-hueca { opacity: 0; transition: opacity .8s; } .cst-cielo.fin .lat { animation: none; }
+.cst-cielo .fig { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.cst-cielo .luz { fill: color-mix(in srgb, var(--matiz) 35%, #ffeeb8); opacity: .3; animation: cst-llena 2.2s ease-out; } @keyframes cst-llena { from { opacity: 0; } }
+.cst-cielo .tra { stroke: #ffe9a8; stroke-width: .95; stroke-dasharray: 1; animation: cst-traza 1.4s ease-out; filter: drop-shadow(0 0 1.4px #ffd98a); }
+.cst-cielo .det { stroke: #fff2cf; stroke-width: .6; stroke-dasharray: 1; opacity: .75; animation: cst-traza 2.2s .5s ease-out backwards; }
+
+/* ---------- en el mapa ---------- */
+.cst-boton { position: absolute; z-index: 6; width: 7%; min-width: 46px; min-height: 44px; translate: -50% -50%; padding: .3%; border: 0; border-radius: 40%; background: radial-gradient(rgba(150, 180, 255, .2), transparent 68%); cursor: pointer; pointer-events: auto !important; animation: none; }
+.cst-boton svg { display: block; width: 100%; overflow: visible; filter: drop-shadow(0 0 4px #cfe2ff) drop-shadow(0 0 2px #fff); } .cst-boton circle { fill: #fff; animation: cst-brilla 3s ease-in-out infinite; } @keyframes cst-brilla { 50% { opacity: .35; } }
+.cst-boton:hover, .cst-boton:focus-visible { background: radial-gradient(rgba(170, 200, 255, .42), transparent 70%); }
+.cst-fig { position: absolute; z-index: 1; width: 7%; translate: -50% -50%; pointer-events: none !important; opacity: .62; animation: cst-llega 3s ease-out; } @keyframes cst-llega { from { opacity: 0; } }
+.cst-fig svg { display: block; width: 100%; fill: none; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 3px #9fc0ff); } .cst-fig .luz { fill: #cfe0ff; opacity: .16; } .cst-fig .tra { stroke: #dfeaff; stroke-width: 1.7; } .cst-fig .det { stroke: #bcd0ff; stroke-width: 1; opacity: .6; } .cst-fig circle { fill: #fff; }
+/* el matiz: solo arriba, suave y siempre de noche */
+.cst-tinte { position: absolute; inset: 0 0 auto; height: 36%; pointer-events: none; background: linear-gradient(var(--matiz), transparent); opacity: 0; mix-blend-mode: screen; transition: opacity 5s ease, --matiz 5s ease; }
+#ciudad:is(.cielo-violeta, .cielo-aurora, .cielo-hondo, .cielo-cobre, .cielo-turquesa) .cst-tinte { opacity: .26; }
+#ciudad.amanecer .cst-tinte { opacity: 0; }
+
+@media (max-width: 560px) { .bomba-caja.cst-caja { width: 98vw; padding: .6em .4em .7em; } .cst-dice { min-height: 4em; padding: 0 .4em; } }
+@media (prefers-reduced-motion: reduce) { .cst-caja *, .cst-boton *, .cst-fig { animation: none !important; transition: none !important; } .cst-tinte { transition: none; } }

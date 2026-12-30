@@ -159,6 +159,7 @@
       var o = Almacen.registrar; Almacen.registrar = function (id, r) { var res = o.apply(this, arguments); if (!(r && r.aprobado)) { var h = H(); h.fallos = Math.min(10, (h.fallos || 0) + 1); Almacen.guardar(); } S.actualizar(); return res; };
       setInterval(function () {
         var pa = $('#pantalla-algoritmos'); if (!pa || pa.hidden) { if (guia) guia.hidden = true; return; } if (guia) guia.hidden = false;
+        if (window.Constelaciones) Constelaciones.paso(1);
         if (window.Mundo && Mundo.muerto()) { if (haloEl) haloEl.hidden = true; S.actualizar(); return; }   // en el desierto no corre nada de la ciudad
         t++; if (t % 45 === 0 && (H().fallos || 0) > 0) { H().fallos--; Almacen.guardar(); }
         if (window.Observatorio) Observatorio.actualizar();

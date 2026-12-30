@@ -1,5 +1,5 @@
 /* Desafíos y secretos de cada rama (ninguno bloquea nada):
-   Cielo   – la constelación (unir las estrellas como en la losa de los fundadores) · saludar 5 veces al ovni deja un regalo
+   Cielo   – la constelación (está en constelaciones.js) · saludar 5 veces al ovni deja un regalo
    Taller  – el carro de los fundadores (poner los engranajes que encajan) · tocar los robots rojo → azul → amarillo los hace bailar
    Torre   – la noche sin cristal (traer otro, o esperar y mirar) · (la estrellita secreta está en cristal.js)
    Mina    – los dibujos de la piedra (historia de los fundadores) · tres golpes seguidos: alguien contesta
@@ -113,41 +113,6 @@
     }, seg * 1000);
   }
 
-  /* ================= CIELO: la constelación =================
-     Una losa de los fundadores muestra un dibujo. En el cielo están las mismas estrellas (y cuatro que no son del dibujo): hay que unirlas igual. */
-  // un telescopio: pata, centro, ocular (2), lente (2), otra pata
-  var TEL = [[34, 92], [54, 56], [20, 74], [13, 60], [76, 18], [88, 36], [76, 92]], UNE = [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 1], [1, 6]], OTRAS = [[30, 22], [52, 78], [93, 66], [50, 10]];
-  function constelacion() {
-    var ov = caja('cielo-caja', '<h2>✨ La losa de los fundadores</h2><p class="cons-dice" role="status">Une las estrellas del cielo hasta formar el dibujo de la losa. Toca una estrella y luego la siguiente.</p><div class="cons-dos"><figure><svg class="losa-svg" viewBox="0 0 104 104" role="img" aria-label="El dibujo de la losa: siete puntos unidos por siete líneas"><path d="M6 4L40 1L97 5L103 38L100 99L58 103L5 100L1 52Z" fill="#8b8271" stroke="#4d463a" stroke-width="2"/><g class="mod"></g></svg><figcaption>La losa</figcaption></figure><figure><svg class="cons" viewBox="0 0 104 104" role="group" aria-label="El cielo"><g class="lin"></g><g class="est"></g></svg><figcaption>El cielo</figcaption></figure></div><div class="bomba-pie"><button type="button" class="bomba-sec" data-x="no">Después</button></div>'), hechas = {}, sel = null, fallos = 0, fin = false;
-    var ge = ov.q('.est'), gl = ov.q('.lin'), pol = '', todas = TEL.concat(OTRAS), dice = ov.q('.cons-dice'), clave = function (a, b) { return Math.min(a, b) + '-' + Math.max(a, b); }, V = {}; UNE.forEach(function (u) { V[clave(u[0], u[1])] = u; });
-    for (var i = 0; i < 46; i++) pol += '<circle cx="' + (Math.random() * 104).toFixed(1) + '" cy="' + (Math.random() * 104).toFixed(1) + '" r=".35" fill="#8fb4ff"/>';
-    function linea(u, c) { var a = todas[u[0]], b = todas[u[1]]; return '<line class="' + c + '" x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '"/>'; }
-    function pinta() {
-      gl.innerHTML = pol + Object.keys(hechas).map(function (k) { return linea(V[k], 'une'); }).join('');
-      // tras dos errores, la losa señala un trazo que falta
-      var falta = UNE.filter(function (u) { return !hechas[clave(u[0], u[1])]; }), ay = fallos >= 2 ? (falta.filter(function (u) { return u.indexOf(sel) >= 0; })[0] || falta[0]) : null;
-      ov.q('.mod').innerHTML = UNE.map(function (u) { return linea(u, (hechas[clave(u[0], u[1])] ? 'ya' : '') + (u === ay ? ' ayuda' : '')); }).join('') + TEL.map(function (p) { return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="3.4"/>'; }).join('');
-      Array.prototype.forEach.call(ge.children, function (e, i) { e.classList.toggle('va', i === sel); e.classList.toggle('si', UNE.some(function (u) { return u.indexOf(i) >= 0 && hechas[clave(u[0], u[1])]; })); });
-    }
-    todas.forEach(function (p, i) { var g = document.createElementNS(NS, 'g'), r = i < 7 ? 2.7 : 2.1; g.setAttribute('class', 'es'); g.setAttribute('data-i', i); g.setAttribute('role', 'button'); g.setAttribute('tabindex', '0'); g.setAttribute('aria-label', 'Estrella ' + (i + 1)); g.innerHTML = '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="8" fill="transparent"/><circle class="hal" cx="' + p[0] + '" cy="' + p[1] + '" r="' + r * 1.7 + '"/><circle class="nuc" cx="' + p[0] + '" cy="' + p[1] + '" r="' + r + '"/>'; ge.appendChild(g); });
-    function cual(e) { var g = e && e.closest && e.closest('.es'); return g && ge.contains(g) ? +g.getAttribute('data-i') : -1; }
-    // también se puede arrastrar de una estrella a otra
-    ge.addEventListener('pointerdown', function (e) { var a = cual(e.target); if (a < 0) return; e.preventDefault(); if (e.target.releasePointerCapture) try { e.target.releasePointerCapture(e.pointerId); } catch (z) { /* prueba */ } tocar(a); });
-    ov.addEventListener('pointerup', function (e) { var b = cual(document.elementFromPoint(e.clientX, e.clientY)); if (b >= 0 && sel !== null && b !== sel) tocar(b); });
-    ge.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); var a = cual(e.target); if (a >= 0) tocar(a); } });
-    function tocar(i) {
-      if (fin) return; if (i >= 7) { fallos++; Sonidos.efecto('error', cfg()); dice.textContent = 'Esa estrella no está en la losa. Compara los dos dibujos.'; pinta(); return; }
-      if (sel === null) { sel = i; Sonidos.efecto('chispa', cfg()); dice.textContent = 'Ahora toca la estrella con la que se une en la losa.'; pinta(); return; }
-      if (sel === i) return;
-      var k = clave(sel, i); if (!V[k]) { fallos++; sel = i; Sonidos.efecto('chispa', cfg()); dice.textContent = 'En la losa esas dos no están unidas. Sigues desde la última que tocaste.'; pinta(); return; }
-      sel = i; if (hechas[k]) { pinta(); return; } hechas[k] = 1; fallos = 0; var n = Object.keys(hechas).length; Sonidos.efecto('estrella', cfg()); dice.textContent = 'Bien: ' + n + ' de 7 líneas.'; pinta(); if (n === 7) gana();
-    }
-    function gana() { fin = true; sel = null; pinta(); ov.q('h2').textContent = '🔭 ¡Es un telescopio!'; dice.textContent = 'Los fundadores miraban el cielo con uno igual… antes de olvidarlo.'; ov.q('.bomba-pie').innerHTML = '<button type="button" class="bomba-prim">Volver al mapa</button>'; Sonidos.efecto('final', cfg()); listo('cons'); var b = ov.q('.bomba-pie button'); b.addEventListener('click', function () { ov.remove(); }); b.focus(); }
-    // el premio llega al cerrar, sea con el botón o con Escape
-    ov.alCerrar = function () { if (!fin) return; Salud.subeCielo(15); fx.melo('La constelación del telescopio cuida la ciudad: sube el Cielo.'); pintar(); };
-    ov.__resolver = function () { UNE.forEach(function (u) { sel = null; tocar(u[0]); tocar(u[1]); }); }; ov.__tocar = tocar; pinta(); return ov;
-  }
-
   /* ================= CIELO: el ovni amigo ================= */
   function ovni() {
     var b = els.ovni = boton('ovni-amigo', '<img alt="" src="assets/ciudad/ovni.webp">', 'Un ovni: salúdalo', function () {
@@ -214,9 +179,7 @@
   /* ================= lo que se dibuja en el mapa ================= */
   function quitar(k) { if (els[k]) { els[k].remove(); els[k] = null; } }
   function pintar() {
-    if (!Ciudad.creada()) { ['consB', 'cons', 'tapado', 'museo'].forEach(quitar); return; } var r = R(), h = H(), q = calma(), t = h.taller || {};
-    if (!r.cons && q && Almacen.estado.hallazgos.cielo.length >= 3) { if (!els.consB) { els.consB = en(boton('cons-boton', '✨', 'Unas estrellas que parecen un dibujo', constelacion), 1015, 52); $('#torreCapa').appendChild(els.consB); } } else quitar('consB');
-    if (r.cons && !els.cons) { els.cons = en(crear('div', 'cons-cielo', '<svg viewBox="0 0 104 104" aria-hidden="true">' + UNE.map(function (u) { var a = TEL[u[0]], b = TEL[u[1]]; return '<line x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '"/>'; }).join('') + TEL.map(function (p, i) { return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + (2 + i % 3) + '"/>'; }).join('') + '</svg>'), 1015, 52); $('#torreCapa').appendChild(els.cons); }
+    if (!Ciudad.creada()) { ['tapado', 'museo'].forEach(quitar); return; } var r = R(), h = H(), q = calma(), t = h.taller || {};
     if (!r.dorado && q && Almacen.estado.actividades.robot.estrellas >= 3 && (h.destruidos || []).indexOf('robot') < 0) { if (!els.tapado) { var z = Zonas.get('carroFundadores'); els.tapado = en(boton('carro-tapado', '<svg viewBox="0 0 90 60" aria-hidden="true"><ellipse cx="45" cy="53" rx="40" ry="6" fill="rgba(0,0,0,.4)"/><path d="M6 50Q8 34 20 32Q28 14 44 14Q62 14 68 30Q82 32 84 50Q76 46 70 51Q60 46 52 51Q42 46 34 51Q24 46 16 51Q10 47 6 50z" fill="#a58d6a"/><path d="M20 32Q30 34 34 51M44 14Q46 32 52 51M68 30Q62 38 70 51" stroke="#7d6849" stroke-width="2.4" fill="none"/><path d="M26 25Q34 18 44 18" stroke="#cbb58f" stroke-width="3" fill="none"/></svg><b>?</b>', 'Algo tapado con una lona', engranajes), z.x, z.y); $('#torreCapa').appendChild(els.tapado); } } else quitar('tapado');
     if ((h.patrimonio && h.patrimonio !== 'carro') || (h.fragmento && !h.patrimonio)) museo(true); else if (!h.patrimonio) quitar('museo');
   }
@@ -224,7 +187,7 @@
     __carros.robots().forEach(function (r) { if (!r.toca) { r.toca = boton('toca-robot', '', 'Robot ' + r.id, function () { tocarRobot(r.id); }); $('#torreCapa').appendChild(r.toca); } r.toca.hidden = !!r.chatarra || bomba || carroCerca(r) || !r.el.isConnected || $('#ciudad').classList.contains('plazas'); en(r.toca, r.x, r.y - 14); }); document.querySelectorAll('.toca-robot').forEach(function (b) { if (!__carros.robots().some(function (r) { return r.toca === b; })) b.remove(); }); }
 
   window.Retos2 = {
-    piedra: piedra, sinCristal: sinCristal, noche: noche, excavar: excavar, museo: museo, constelacion: constelacion, engranajes: engranajes, ovni: ovni, zanahoria: zanahoria, tocarRobot: tocarRobot, golpe: golpe, pintar: pintar, el: function (k) { return els[k]; },
+    piedra: piedra, sinCristal: sinCristal, noche: noche, excavar: excavar, museo: museo, constelacion: function (k) { return Constelaciones.abrir(k); }, engranajes: engranajes, ovni: ovni, zanahoria: zanahoria, tocarRobot: tocarRobot, golpe: golpe, pintar: pintar, el: function (k) { return els[k]; },
     DIBUJOS: DIBUJOS, FRAGMENTO: FRAGMENTO,
     paso: function (dt) {
       pintar(); robotsTocables(); tararea(dt); memoria(dt); if (!calma() || cfg().animaciones === false || $('.bomba-ov, .ret-aviso')) return;
