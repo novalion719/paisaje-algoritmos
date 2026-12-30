@@ -150,7 +150,7 @@ function lluvia(n, j) {
       $('#ma').innerHTML = mazo.filter(e => !fila.includes(e.k)).map(e => '<button type="button" class="esce ' + (e.ok ? '' : 'falta') + (sel !== null && !e.ok ? ' pide' : '') + (selE === e.k ? ' elegida' : '') + '" data-e="' + e.k + '">' + mini(e.id) + '<span>' + frase(e) + '</span></button>').join('');
       $('#pa').innerHTML = FI.map((f, i) => f.u ? '' : '<button type="button" class="ficha3 ' + (sel === i ? 'on ' : '') + (f.q ? 'quem' : '') + '" data-f="' + i + '">' + ver(f) + '</button>').join('');
       const pu = llena().length, sin = mazo.some(e => !e.ok); $('#con').disabled = pu < minimo || oc;
-      $('#ayu').innerHTML = sin ? 'Lleva cada <b>palabra</b> a la <b>escena</b> donde encaja.' : pu < minimo ? 'Pon las escenas en <b>orden</b>. Elige solo las que sirven.' : '¿Llega a su final? <b>Cuéntala</b> y lo sabrás.';
+      $('#ayu').innerHTML = sin ? 'Lleva cada <b>palabra</b> a la <b>escena</b> donde encaja.' : pu < minimo ? 'Pon las escenas en <b>orden</b>.' + (mazo.length > minimo ? ' Alguna sobra.' : '') : '¿Llega a su final? <b>Cuéntala</b> y lo sabrás.';
       if (gr) { const L = $$('#' + gr + '>button', j), b = L[Math.min(cual, L.length - 1)] || $$('.mazo>button,.palq>button,#con:not(:disabled)', j)[0]; if (b) b.focus({ preventScroll: true }); }
     };
     const falla = t => {

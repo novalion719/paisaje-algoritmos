@@ -28,7 +28,7 @@
     IDS.forEach(function (id) {
       var f = document.querySelector('#escena .ficha[data-id="' + id + '"]'), c = f && f.querySelector('.cartel'); if (!c) return; var a = Almacen.estado.actividades[id], ne = a.estrellas, av = ne >= 5 ? 0 : (a.avance | 0), se = c.querySelector('.estrellas'), clave = ne + '.' + av;
       if (se && se.dataset.n !== clave) { var antes = parseFloat(se.dataset.n); se.dataset.n = clave; se.innerHTML = [0, 1, 2, 3, 4].map(function (k) { return k < ne ? '<i class="llena">★</i>' : (k === ne && av ? '<i class="parte p' + av + '">☆</i>' : '<i>☆</i>'); }).join(''); if (!isNaN(antes) && parseFloat(clave) < antes) { se.classList.remove('pierde'); void se.offsetWidth; se.classList.add('pierde'); } }
-      var b = f.querySelector('.comida-ed'), n = P()[id] | 0, ver = !lleno(id) && vivo(id) && (n > 0 || Almacen.niveles(id) >= LIBRES), k = ver ? n + '/' + max() + (pide(id, Almacen.siguiente(id)) && !n ? '!' : '') : ''; if (!b) { b = document.createElement('span'); b.className = 'comida-ed'; b.setAttribute('aria-hidden', 'true'); f.appendChild(b); }
+      var b = f.querySelector('.comida-ed'), n = P()[id] | 0, ver = !lleno(id) && vivo(id) && (n > 0 || Almacen.niveles(id) >= LIBRES && !(id === 'robots' && emergencia())), k = ver ? n + '/' + max() + (pide(id, Almacen.siguiente(id)) && !n ? '!' : '') : ''; if (!b) { b = document.createElement('span'); b.className = 'comida-ed'; b.setAttribute('aria-hidden', 'true'); f.appendChild(b); }
       if (b.dataset.n !== k) { b.dataset.n = k; b.hidden = !ver; b.textContent = '🍎 ' + n; b.classList.toggle('vacia', k.indexOf('!') >= 0); }
       f.classList.toggle('propia', ne >= 5); f.classList.remove('apagado', 'baja');
     });

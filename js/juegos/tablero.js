@@ -425,6 +425,7 @@
             tmVuelta = setTimeout(volver, C.t(1500));
           }
           dibujar();
+          if (res.choque && res.pasos.length) { var mala = lista.querySelector('.chip[data-i="' + res.pasos[res.pasos.length - 1].b + '"]'); if (mala) mala.classList.add('fallo'); }   // la orden que hizo chocar queda marcada
           if (o.alTerminar) o.alTerminar(res, copia, corridas);
         }
       });

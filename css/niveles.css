@@ -54,3 +54,8 @@
 #pantalla-algoritmos, .pj { -webkit-user-select: none; user-select: none; } #pantalla-algoritmos img, .pj img { -webkit-user-drag: none; } .pj input, .pj textarea { -webkit-user-select: text; user-select: text; }
 /* los letreros quedan por encima de carros, robots y plantas */
 #escena .ficha { z-index: auto; } #escena .ficha img { position: relative; z-index: 2; } #escena .cartel { z-index: 8; } #escena .comida-ed { z-index: 7; }
+#escena .cartel { font-size: max(10px, calc(var(--u, .9) * 18.6px)); } .comida-ed { font-size: max(9px, calc(var(--u, .9) * 14.6px)); }
+#saludBarra[hidden] { display: none !important; }
+.pide-granero #granero { animation: granero-llama 1.2s ease-in-out infinite; } .pide-caja .ret-caja:not(.lleva):not(.sacude) { filter: drop-shadow(0 0 12px #ffe27a); } @keyframes granero-llama { 50% { filter: brightness(1.4) drop-shadow(0 0 10px #ffe27a); scale: 1.15; } }
+.pj .chip.fallo { border-color: #d62828; background: #ffc9c2; box-shadow: 0 0 0 3px #d62828; }
+.caja-reparto { z-index: 8; }

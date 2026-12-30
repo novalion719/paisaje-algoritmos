@@ -65,12 +65,12 @@
     const des = M.destruir; M.destruir = () => { Z.vida++; callar(); des(); };
     M.ayuda = () => ayuda();
     const pasos = L => `<div class="pasos">${L.map(p => `<div><img src="${/\//.test(p[0]) ? p[0] : ESC + p[0]}.webp" alt=""><span>${p[1]}</span></div>`).join('')}</div>`;
-    const portadilla = alFin => { const v = vent(`<h2>${op.titulo}</h2><p class="lema">${op.historia.map(a => a[1]).join(' ')}</p>${pasos(op.ayuda)}<button class="oro" id="ju">Comenzar</button>`); v.classList.add('ayu'); ctx.hablar(op.historia.map(a => a[1]).join(' ') + ' ' + op.ayuda.map(a => a[1]).join('. ')); $('#ju', v).onclick = () => { cristal(520); v.remove(); alFin(); }; $('#ju', v).focus(); };
-    const ayuda = alFin => { if ($('.cineP') || $('.ayu')) return; const v = vent(`<h2>${op.titulo}</h2><p>${op.meta}</p>${pasos(op.ayuda)}<button class="oro" id="ju">${alFin ? 'Comenzar' : 'Seguir jugando'}</button>`, !alFin); v.classList.add('ayu'); ctx.hablar(op.meta + ' ' + op.ayuda.map(a => a[1]).join('. ')); $('#ju', v).onclick = () => { cristal(520); v.remove(); if (alFin) alFin(); }; $('#ju', v).focus(); };
+    const portadilla = alFin => { const v = vent(`<h2>${op.titulo}</h2><p class="lema">${op.historia[op.frase === undefined ? 1 : op.frase][1]}</p>${pasos(op.ayuda)}<button class="oro" id="ju">Comenzar</button>`); v.classList.add('ayu'); ctx.hablar(op.ayuda.map(a => a[1]).join('. ')); $('#ju', v).onclick = () => { cristal(520); v.remove(); alFin(); }; $('#ju', v).focus(); };
+    const ayuda = alFin => { if ($('.cineP') || $('.ayu')) return; const v = vent(`<h2>${op.titulo}</h2>${pasos(op.ayuda)}<p class="lema">${op.historia.map(a => a[1]).join(' ')}</p><button class="oro" id="ju">${alFin ? 'Comenzar' : 'Seguir jugando'}</button>`, !alFin); v.classList.add('ayu'); ctx.hablar(op.meta + ' ' + op.ayuda.map(a => a[1]).join('. ')); $('#ju', v).onclick = () => { cristal(520); v.remove(); if (alFin) alFin(); }; $('#ju', v).focus(); };
     const ronda = ini => { Z.vida++; $$('.vent,.cinePP').forEach(x => x.remove()); const v = $('.juego-z'), q = v.cloneNode(false); v.replaceWith(q); j = q; di(''); M.cuenta(mis ? (i + 1) + ' / ' + R.length : 'Nivel ' + R[0] + ' de 15'); M.consigna(op.corta || op.titulo); window.__textoJuego = op.titulo + '. ' + op.meta; op.jugar(R[i], j, ini); if (!mis) M.pintaPistas(); };
     // siguiente ronda o cierre de la partida
     Z.sigue = e => { notas.push(e); i++; if (i < R.length) ronda(); else cerrar(); };
-    Z.pista = () => mis || M.pedirPista();   // antes de mostrar una pista: if (!Z.pista()) return;
+    Z.pista = () => mis || M.pedirPista();   // se llama antes de mostrar una pista; false si ya no quedan
     Z.esMision = () => mis; Z.resuelto = (mensaje, extra) => { $$('.vent').forEach(x => x.remove()); Z.vida++; M.resuelto({ mensaje, extra }); };
     Z.fallado = mensaje => { $$('.vent').forEach(x => x.remove()); Z.vida++; M.fallado({ mensaje }); };
     Z.repite = ini => ronda(ini);

@@ -113,14 +113,14 @@
       if (window.Mina && Mina.enInicio()) return Mina.carga() + Mina.M().torre >= 3 ? '🔷 Arrastra la vagoneta por el camino de luz hasta la torre.' : (Mina.carroAqui() ? (3 - Mina.carga() - Mina.M().torre === 1 ? '⛏️ Haz clic en la mina: falta 1 cristal.' : '⛏️ Haz clic en la mina: faltan ' + (3 - Mina.carga() - Mina.M().torre) + ' cristales.') : '⛏️ Lleva la vagoneta a la mina.');
       if (window.Meteoros && Meteoros.cayendo() && !viva) return '☄️ ¡Cae un meteoro! Tócalo antes de que llegue al suelo.';
       if (S.estrellas() < 1 && h.bomba === 'no') return '🏙️ Entra al edificio que quieras, juega y gana tu primera estrella.';
-      if (h.bomba === 'cargada') return est('robots') < 3 ? '💣 La ciudad todavía no tiene los avances para detener algo así. ¿Dónde se podría aprender a construirlos?' : (S.desactivadorListo() ? '💣 Hay alguien que entiende lo que hace y no teme acercarse a la bomba. Está esperando que lo llames.' : '💣 Ya hay máquinas que aprendieron a pensar antes de obedecer. Quizá con ellas, y con paciencia, se pueda desarmar.');
+      if (h.bomba === 'cargada') return est('robots') < 3 ? '💣 Hacen falta avances que la ciudad no tiene. Aprende donde se estudia para qué se usan las máquinas (' + est('robots') + ' de 3 ★). Hoy allí no se gasta comida.' : (S.desactivadorListo() ? '💣 Hay alguien que entiende lo que hace y no teme acercarse a la bomba. Está esperando que lo llames.' : '💣 Ya hay máquinas que aprendieron a pensar antes de obedecer. Quizá con ellas, y con paciencia, se pueda desarmar.');
       var NOM = { piano: 'Artes', receta: 'Cultura', robot: 'Ingeniería', arbol: 'Biología', robots: 'Ética', libro: 'Lenguaje' };
       // 1. lo necesario  2. lo que está en riesgo  3. cuidar la ciudad  4. misiones y luces  5. el camino al equilibrio
       var falta = Almacen.IDS_OBLIGATORIAS.filter(function (i) { return !e.actividades[i].hecha; });
       if (falta.length && !viva) return '📗 Juega en los edificios de letrero verde. ' + (falta.length === 1 ? 'Solo falta ' : 'Faltan ') + falta.map(function (i) { return NOM[i]; }).join(' y ').replace(/^(.*) y (.*) y /, '$1, $2 y ').replace(' y I', ' e I') + '.';
       if (S.fe() >= 45 && !viva) return '📖 El Éter sube: juega Biología, Ingeniería, Ética o Lenguaje' + (S.cielo() < 40 ? ', y cuida el Cielo.' : (S.tierra() < 25 ? ', y cuida la Tierra.' : '.'));
       // la cadena: un edificio que ya pide comida y no tiene
-      var hambre = window.Energia ? Object.keys(NOM).filter(function (i) { return Energia.pide(i, Almacen.siguiente(i)) && Almacen.niveles(i) < Almacen.NIVELES && !Energia.comida(i) && (h.destruidos || []).indexOf(i) < 0; })[0] : null;
+      var hambre = window.Energia ? Object.keys(NOM).filter(function (i) { return Energia.pide(i, Almacen.siguiente(i)) && Almacen.niveles(i) < Almacen.NIVELES && !Energia.comida(i) && (h.destruidos || []).indexOf(i) < 0; }) : [], prox = hambre.length ? Energia.falta() : null; hambre = hambre.indexOf(prox) >= 0 ? prox : hambre[0];
       if (hambre && !viva) { if (window.Cosecha && Cosecha.maduras()) return '🍎 ' + NOM[hambre] + ' necesita comida. Hay plantas maduras en el campo: tócalas para cosechar.'; if (Energia.granero()) return '🍎 ' + NOM[hambre] + ' necesita comida y en el granero hay. Toca el granero para mandarla.'; if (window.Cosecha && Cosecha.vivas() >= 3) return '🌿 ' + NOM[hambre] + ' necesita comida. Las plantas ya crecen: mientras tanto, juega en otro edificio.'; return '🌱 ' + NOM[hambre] + ' necesita comida para seguir. Lleva la caja de semillas al campo del invernadero y sacúdela.'; }
       var gol = Almacen.golpeados()[0]; if (gol) return '🔨 ' + NOM[gol] + ' perdió niveles. Vuelve a jugar allí para recuperarlos.';
       if (h.torreRota && window.Torre && !Torre.hayCristal() && !viva && S.estrellas() < 30) return '🕯️ La torre no tiene cristal. Lo que sigue encendido lo encendiste tú: enciende más zonas.';
@@ -140,13 +140,13 @@
       return '🌿 Mantén el equilibrio: siembra, cuida el cielo y sigue aprendiendo.';
     },
     actualizar: function () {
-      if (!barra) return;
+      if (!barra) return; barra.hidden = Almacen.hechas() < 2 && !H().finales.bueno;
       var v = { tierra: S.tierra(), cielo: S.cielo(), estudio: S.estudio(), fe: S.fe() };
       var viva = H().observatorio >= 4 || !!H().finales.bueno; if (viva) v.fe = 100;
       var le = barra.querySelector('[data-k=fe] small'); if (le) le.textContent = viva ? 'Esperanza' : 'Éter';
       barra.querySelector('[data-k=fe]').classList.toggle('esperanza', viva);
       Object.keys(v).forEach(function (k) { var el = barra.querySelector('[data-k=' + k + ']'); if (!el) return; el.querySelector('i').style.width = v[k] + '%'; el.querySelector('b').textContent = v[k]; el.classList.toggle('alerta', k === 'fe' ? (!viva && v[k] >= 60) : v[k] <= 20); });
-      if (guia) guia.querySelector('span').textContent = S.objetivo();
+      var ob = S.objetivo(); if (guia) guia.querySelector('span').textContent = ob; document.body.classList.toggle('pide-granero', /Toca el granero/.test(ob)); document.body.classList.toggle('pide-caja', /caja de semillas/.test(ob));
       S.halo();
     },
     iniciar: function () {

@@ -87,7 +87,7 @@
     var of = oficio(id);
     if (id === 'dorado') return ['El carro de los fundadores', 'El que más comida lleva: hasta 3 🍎 por edificio, y visita varios en cada viaje.', 'Tócalo para que salga ya.'];
     if (id === 'frutas') return ['El carro de frutas', 'Reparte la comida del granero por los edificios y deja cajas en la torre.', 'Sale solo cuando el granero se llena.'];
-    if (!v.reparado) return v.dentro ? ['Un carro en el patio', 'Espera a que un robot encendido lo repare.', est('robots') < 1 ? 'Los robots siguen apagados.' : ''] : ['Un carro averiado', 'Reparado, sabría ' + of + '.' + (hayOficio(id) ? '' : ' Hoy nadie lo hace en la ciudad.'), 'Arrástralo por la calle hasta donde sepan repararlo.'];
+    if (!v.reparado) return v.dentro ? ['Un carro en el patio', 'Espera a que un robot encendido lo repare.', est('robots') < 1 ? 'Los robots siguen apagados.' : ''] : ['Un carro averiado', 'Reparado, sabría ' + of + '.' + (hayOficio(id) ? '' : ' Hoy nadie lo hace en la ciudad.'), 'Arrástralo hasta el Taller de Ética.'];
     return ['El carro ' + id, 'Su oficio es ' + of + '. Si no hace falta, reparte comida.', 'Tócalo para que trabaje enseguida.'];
   }
   /* qué hace cada edificio por los demás: [qué, estrellas que pide]. Lo primero mueve la comida; lo segundo, el cielo */
@@ -144,14 +144,14 @@
 
   /* ---------- la tarjeta: una a la vez ---------- */
   // v = { icono, titulo, texto, clase: 'nueva' | 'problema' | 'logro', mira: elemento o función, botones: [[texto, función]], fija, alVer }
-  function avisar(v, primero) { if (v.id && (cola.some(function (q) { return q.id === v.id; }) || actual && actual.id === v.id)) return false; if (primero) { quitar(); cola.unshift(v); } else if (v.clase === 'logro') cola.unshift(v); else cola.push(v); turno(); return true; }
+  function avisar(v, primero) { if (v.pedida && actual && actual.id === v.id) quitar(); if (v.id && (cola.some(function (q) { return q.id === v.id; }) || actual && actual.id === v.id)) return false; if (primero) { quitar(); cola.unshift(v); } else if (v.clase === 'logro') cola.unshift(v); else cola.push(v); turno(); return true; }
   function puede() { return enMapa() && !tapado() && !(window.Carros && Carros.arrastrando()); }
   function turno() { if (actual || !cola.length || !puede()) return; mostrar(cola.shift()); }
   // al cerrarse deja por un momento su hueco protegido: un clic que iba a la tarjeta no cae en el mapa
   function quitar() { if (!actual) return; var d = tar; actual = null; tar = null; libreDesde = performance.now(); if (d) { d.classList.add('sale'); setTimeout(function () { d.remove(); }, 700); } }
   function colocar() { /* la tarjeta es la voz de Melo: su lugar está en css/cuaderno.css, junto a él */ }
   function mostrar(v) {
-    actual = v; v.t0 = performance.now(); v.dura = Math.max(9000, (v.titulo + ' ' + v.texto).split(' ').length * 520); v.visto = 0; if (v.alVer) v.alVer();
+    actual = v; v.t0 = performance.now(); v.dura = Math.max(6500, (v.titulo + ' ' + v.texto).split(' ').length * 400); v.visto = 0; if (v.alVer) v.alVer();
     tar = crear('div', 'saber-tar ' + (v.clase || 'nueva'), '<span class="ic"></span><div><b></b><p></p><div class="pie"></div></div><button type="button" class="x" aria-label="Cerrar">✕</button>'); tar.setAttribute('role', 'status');
     var ic = tar.querySelector('.ic'); if (/\.webp$/.test(v.icono)) { var im = new Image(); im.alt = ''; im.src = v.icono; ic.appendChild(im); } else ic.textContent = v.icono || '•'; tar.querySelector('b').textContent = v.titulo; tar.querySelector('p').textContent = v.texto;
     (v.botones || []).forEach(function (q) { var b = crear('button', ''); b.type = 'button'; b.textContent = q[0]; b.addEventListener('click', function (e) { e.stopPropagation(); quitar(); q[1](); }); tar.querySelector('.pie').appendChild(b); }); tar.querySelector('.x').addEventListener('click', quitar); tar.addEventListener('pointerdown', function (e) { e.stopPropagation(); });

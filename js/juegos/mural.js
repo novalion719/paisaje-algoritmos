@@ -174,7 +174,7 @@ function mural(n, j) {
   });
 
   /* ----- lado: armar ----- */
-  const armar = () => {
+  const armar = () => { Z.M.consigna('Desliza las losas hasta armar el dibujo');
     lado.innerHTML = `<h3>Así era</h3><img alt="El mural completo" src="${url}"><p class="ama lectu">${TEXTOS.lecturas[lectura(n)]}</p><p class="ama">Movimientos: <b id="mv">${mov}</b></p>${siempre ? '' : '<button id="nu">👁 Ver números</button>'}<button id="pi">💡 Pista</button><button id="ini">↺ Como al inicio</button>`;
     $('#pi', j).onclick = () => { if (ya || guia > 0) return; if (!Z.pista()) return; guia = 4; plan = null; señala(); di(TEXTOS.avisos.guia); };
     $('#ini', j).onclick = () => { if (ya) return; mov = 0; t.B = B0.slice(); t.h = h0; t.cam = cam0.slice(); plan = null; piedra(); di(TEXTOS.avisos.inicio); v(); señala(); };
@@ -188,7 +188,7 @@ function mural(n, j) {
     $('#pi', j).onclick = () => { const p = PR.find(q => !q.hecha); if (!p) return; const L = p.ops.filter(o => o !== p.q.ok && !p.fuera.has(o)); if (!L.length) { di(TEXTOS.avisos.unica); return; } if (!Z.pista()) return; p.fuera.add(el(L)); relata(); di(p.q.pista); };
     mesa.classList.add('leer'); if (!$('#rel', j)) mesa.insertAdjacentHTML('beforeend', '<div class="rel" id="rel"></div>'); di(TEXTOS.avisos.leer); relata(); const b = $('.ops button:not(:disabled)', j); if (b) b.focus({ preventScroll: true });
   };
-  const relata = () => {
+  const relata = () => { Z.M.consigna('Lee el mural: ¿qué cuenta?');
     const act = PR.find(q => !q.hecha); $('#an3', j).textContent = '🔥'.repeat(luz) + '·'.repeat(3 - luz); $('#an3', j).setAttribute('aria-label', luz + ' de 3 luces'); tb.style.filter = `brightness(${[.25, .5, .75, 1][luz]})`;
     const ficha = p => `<span class="${p.hecha ? 'ok' : p === act ? 'pide' : ''}"><b>${TEXTOS.preguntas[p.k][1]}</b> ${p.hecha ? p.q.ok : '…'}</span>`, es = `<span class="ok"><b>${M.nombre}</b></span>`;
     const L = []; const antes = p => p.k === 'porque' && cu !== 5; PR.forEach(p => { if (antes(p)) L.push(ficha(p)); }); L.push(es); PR.forEach(p => { if (!antes(p)) L.push(ficha(p)); });
@@ -204,7 +204,7 @@ function mural(n, j) {
     }
     p.hecha = true; cristal(560); di(''); relata(); if (PR.some(q => !q.hecha)) { const s = $('.ops button:not(:disabled)', j); if (s && document.activeElement === document.body) s.focus({ preventScroll: true }); return; }
     anota(cu); const L = leidos(), c = PR.map(q => `<b>${TEXTOS.preguntas[q.k][1]}</b> ${q.q.ok}`).join('<br>'); $('#pi', j).disabled = true;
-    fin(3, M.lema[cu === 5 ? 2 : lectura(n)], `<p>${c}</p><div class="tira">${MOM.map((q, i) => L.has(i) ? `<span><img alt="${q.nombre}" src="assets/ciudad/${q.img}.webp"></span>` : '<span class="vacio">?</span>').join('')}</div><p>El libro de piedra: ${L.size} de 6 momentos.${L.size === 5 && !L.has(5) && !bueno() ? ' ' + TEXTOS.falta : ''}</p>`);
+    const lem = M.lema[cu === 5 ? 2 : lectura(n)]; fin(3, c.includes(lem.replace(/\.$/, '')) ? '' : lem, `<p>${c}</p><div class="tira">${MOM.map((q, i) => L.has(i) ? `<span><img alt="${q.nombre}" src="assets/ciudad/${q.img}.webp"></span>` : '<span class="vacio">?</span>').join('')}</div><p>El libro de piedra: ${L.size} de 6 momentos.${L.size === 5 && !L.has(5) && !bueno() ? ' ' + TEXTOS.falta : ''}</p>`);
   });
 
   armar(); v(); mide(); new ResizeObserver(mide).observe(mesa); señala(); if (TEXTOS.inicio[n]) di(TEXTOS.inicio[n]);
