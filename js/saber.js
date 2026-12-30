@@ -23,13 +23,18 @@
      sel = selector · t = nombre · d = para qué sirve · q = qué se puede hacer · clic = responde a un clic. t, d y q pueden ser funciones. El primero que coincide gana. */
   var COSAS = [
     { sel: '.senal', clic: 1, t: function (e) { return window.Problemas ? Problemas.texto(e.dataset.p).t : ''; }, d: function (e) { return window.Problemas ? Problemas.texto(e.dataset.p).d : ''; }, q: 'Tócala para pensarlo mejor.' },
-    { sel: '.met-hit', clic: 1, t: 'Un meteoro', d: 'Si cae en un edificio le quita un nivel. Su agujero daña los carros que pasan.', q: 'Tócalo antes de que llegue: sube el Cielo.' },
+    { sel: '.met-hit', clic: 1, t: 'Un meteoro', d: 'Si cae en un edificio le quita un nivel. En el suelo deja un agujero que daña los carros.', q: 'Tócalo antes de que llegue: sube el Cielo.' },
+    { sel: '.fragmento', clic: 1, t: 'Un fragmento de meteoro', d: function () { var n = window.Defensa ? Defensa.estudiados() : 12; return n >= 12 ? 'El laboratorio ya aprendió de él todo lo que podía. Todavía sirve para abonar.' : 'En el laboratorio de Biología, cada tres fragmentos son un descubrimiento. Llevas ' + n % 3 + ' de 3.'; }, q: 'Tócalo para enviarlo.' },
+    { sel: '.puesto.radio', clic: 1, t: 'La radio de Lenguaje', d: 'Habla con los visitantes. A cambio de un cristal o de 4 🍎 dan un escudo, semillas o cielo limpio.', q: function (e) { return e.classList.contains('descansa') ? 'Todavía no hay señal.' : 'Tócala para llamarlos.'; } },
+    { sel: '.puesto.campana', t: 'La campana de Artes', d: 'Suena cuando un meteoro va hacia un edificio: todos se refugian y no se pierde nada.', q: function (e) { return e.classList.contains('descansa') ? 'Descansa un momento antes de volver a avisar.' : 'Está lista.'; } },
+    { sel: '.puesto.laboratorio', t: 'El laboratorio de Biología', d: function () { return 'Estudia fragmentos de meteoro. Descubrimientos: ' + Math.floor(Defensa.estudiados() / 3) + ' de ' + Defensa.DESC.length + '.'; }, q: 'El cuaderno dice qué se ha aprendido.' },
+    { sel: '.puesto.lanzador', t: 'El lanzador de Ingeniería', d: 'Destruye meteoros en el aire con sus cohetes.', q: function (e) { return e.classList.contains('descansa') ? 'Está preparando otro cohete.' : 'Está listo.'; } },
     { sel: '.moneda', clic: 1, t: 'Una alerta', d: 'Atenderlas calma el cristal corrupto. Cada tres, crece una planta.', q: 'Tócala antes de que se apague.' },
     { sel: '.estrella-caida', clic: 1, t: 'Una estrella fugaz', d: 'Trae un árbol nuevo o 10 puntos de Cielo.', q: 'Recógela pronto: se apaga.' },
-    { sel: '.fruta-dorada', clic: 1, t: 'Fruta dorada', d: 'La da un árbol majestuoso. Vale 3 🍎 para el edificio que menos tiene.', q: 'Tócala para recogerla.' },
+    { sel: '.fruta-oro', clic: 1, t: 'Fruta dorada', d: 'La da un árbol majestuoso. Vale 3 🍎 para el edificio que menos tiene.', q: 'Tócala para recogerla.' },
     { sel: '.ovni-amigo', clic: 1, t: 'Un visitante', d: 'No hace daño. Solo mira.', q: 'Salúdalo más de una vez.' },
     { sel: '.ret-cielo', clic: 1, t: function (e) { return e.classList.contains('ret-ovni') ? 'Un ovni' : (e.classList.contains('ret-globo') ? 'Un globo' : 'Una estrella fugaz'); }, d: 'Uno de los tres viajeros del cielo. Encontrarlos sube el Cielo.', q: 'Tócalo cuando pase.' },
-    { sel: '.sem-dorada', clic: 1, t: 'La semilla ancestral', d: 'Despertó porque la Tierra está cuidada. Sana un cráter o crece como árbol majestuoso.', q: 'Llévale agua: tócala.' },
+    { sel: '.sem-dorada', clic: 1, t: 'La semilla ancestral', d: 'Viene del primer árbol y despertó porque la Tierra está cuidada. Sana un cráter o crece como árbol majestuoso.', q: 'Llévale agua: tócala.' },
     { sel: '.hoja-perdida', clic: 1, t: 'Una hoja perdida', d: 'Una de las cinco páginas que dejaron los fundadores. Juntas forman una imagen.', q: 'Tócala para leerla.' },
     { sel: '.zana-gigante', clic: 1, t: 'Una zanahoria enorme', d: 'Los robots la cargan entre todos. Sus semillas harían crecer el campo.', q: 'Tócala.' },
     { sel: '.carro-tapado', clic: 1, t: 'Algo bajo una lona', d: 'Lleva siglos quieto. Alguien lo guardó con cuidado.', q: 'Mira debajo.' },
@@ -37,7 +42,7 @@
     { sel: '.latido-boton', clic: 1, t: 'El latido del cristal', d: 'Reto de Artes. Quien aprende su ritmo sabe calmarlo.', q: 'Tócalo y escucha.' },
     { sel: '.mision-boton', clic: 1, t: function (e) { var z = e.dataset.z; return 'Misión de ' + Luces.ZONAS[z].n + ': ' + Luces.MIS[Luces.ZONAS[z].m].t; }, d: function (e) { var m = Luces.MIS[Luces.ZONAS[e.dataset.z].m]; return Luces.mision(e.dataset.z) ? 'Cumplida. ' + m.efecto : m.que + '. Cambia algo en la ciudad para siempre.'; }, q: function (e) { return Luces.mision(e.dataset.z) ? 'Puedes repetirla.' : 'Tócala para jugarla.'; } },
     { sel: '.an-lugar', clic: 1, t: 'Tierra lista', d: 'Aquí puede crecer un árbol majestuoso: sube la Tierra y da fruta dorada.', q: 'Siembra la semilla ancestral.' },
-    { sel: '.nm-boton, .an-crater', clic: 1, t: 'El cráter', d: 'La herida que dejó una bomba. La tierra puede sanarla, con ayuda.', q: function () { return (H().ancestral || {}).semillas > 0 ? 'Llevas la semilla que lo cura.' : 'Falta algo que guardaron los fundadores.'; } },
+    { sel: '.nm-boton, .an-crater', clic: 1, t: 'El cráter', d: 'La herida que dejó una bomba. La tierra puede sanarla, con ayuda.', q: function () { return (H().ancestral || {}).semillas > 0 ? 'Llevas la semilla que lo cura.' : 'Falta algo que viene del primer árbol.'; } },
     { sel: '.ser-avion', clic: 1, t: 'Avión de papel', d: 'Sale de Lenguaje y lleva 1 🍎 del granero al edificio que más la necesita.', q: 'Atrápalo: llevará dos y trae un mensaje.' },
     { sel: '.ser-flota', clic: 1, t: 'Una nota de Artes', d: 'Cinco notas forman un acorde: las plantas crecen de golpe.', q: function () { var n = ((H().luces || {}).notas || 0) % 5; return 'Tócala' + (n ? ': llevas ' + n + ' de 5.' : '.'); } },
     { sel: '.ser-farol img', clic: 1, t: 'Un farol de Cultura', d: 'Alumbra la noche y descubre lo escondido.', q: 'Tócalo: su luz señalará algo cerca.' },
@@ -45,12 +50,13 @@
     { sel: '.ser-dron:not(.dron-sembrador) b', clic: 1, t: 'Un dron', d: 'Vigila desde el aire: desvía meteoros.', q: 'Tócalo: llevará 2 🍎 del granero a donde más falta.' },
     { sel: '.ave-vuelo', clic: 1, t: 'Aves de Biología', d: 'Llevan semillas: las plantas crecen más rápido.', q: 'Toca una y dejará caer algunas.' },
     { sel: '.bomba-suelta-robot', t: 'Una bomba', d: 'Cuando su cuenta llegue a cero, golpeará el edificio.', q: 'Solo una máquina que entienda lo que hace puede acercarse.' },
-    { sel: '.planta-nuclear', t: 'La planta nuclear', d: 'La construyen robots que olvidaron para qué fueron hechos.', q: 'Recuérdaselo: aprende, siembra y comparte.' },
+    { sel: '.planta-nuclear', t: 'La planta nuclear', d: 'La construyen robots que cumplen una orden sin preguntar para qué.', q: 'Aprende, siembra y comparte: eso los hace dudar.' },
     { sel: '.ret-caja', clic: 1, t: 'La caja de semillas', d: 'Aquí empieza todo: cada semilla que cae en el campo puede dar comida 🍎 y sube la Tierra.', q: 'Arrástrala por el centro hasta el campo del invernadero y sacúdela.' },
     { sel: '.comida-ed', t: function (e) { var id = e.closest('.ficha').dataset.id; return 'Despensa de ' + NOM[id] + ' · ' + comida(id) + ' de ' + tope(); }, d: 'Desde el nivel 4, cada nivel nuevo gasta 1 🍎.', q: 'Las estrellas de Cultura agrandan todas las despensas.' },
     { sel: '.car-hit, .car-obj.coche', clic: function (e) { var v = auto(e.dataset.id); return !!v && (v.id !== 'frutas') && !v.dentro; }, brilla: function (e) { var v = auto(e.dataset.id); return v && v.el; }, t: function (e) { return carro(e.dataset.id)[0]; }, d: function (e) { return carro(e.dataset.id)[1]; }, q: function (e) { return carro(e.dataset.id)[2]; } },
+    { sel: '.vecino', t: 'Un vecino de la brigada', d: 'Cultura los reúne: tapan los agujeros de las calles y limpian el campo.', q: 'Salen solos. Con más estrellas en Cultura, son dos.' },
     { sel: '.rob-obj.etica', t: 'El robot de Ética', d: 'Desarma bombas, levanta edificios y repara carros. Trabaja mejor si la ciudad está cuidada.', q: 'Sale solo cuando hace falta.' },
-    { sel: '.rob-obj.defectuoso', t: function (e) { return e.classList.contains('malo') ? 'Un robot perdido' : 'Un robot reparador'; }, d: function (e) { return e.classList.contains('malo') || e.classList.contains('falla') ? 'Olvidó para qué fue hecho.' : 'Levanta lo que la explosión tumbó.'; }, q: 'Lo bueno que haces en la ciudad lo ayuda a no confundirse.' },
+    { sel: '.rob-obj.defectuoso', t: function (e) { return e.classList.contains('malo') ? 'Un robot perdido' : 'Un robot reparador'; }, d: function (e) { return e.classList.contains('malo') || e.classList.contains('falla') ? 'Cumple órdenes que ya nadie da.' : 'Levanta lo que la explosión tumbó.'; }, q: 'Lo bueno que haces en la ciudad lo ayuda a no confundirse.' },
     { sel: '.rob-obj.obrero', t: 'Un robot de cosecha', d: 'Recoge solo lo que madura y lo guarda en el granero.', q: 'Trabaja solo si hay algo sembrado.' },
     { sel: '.toca-robot, .rob-obj', clic: function (e) { return e.classList.contains('toca-robot'); }, brilla: function (e) { var r = window.__carros && __carros.robots().filter(function (q) { return q.toca === e; })[0]; return r && r.el; }, t: function (e) { return e.classList.contains('chatarra') ? 'Un robot apagado' : 'Un robot del Taller'; }, d: function (e) { return e.classList.contains('chatarra') ? 'Se enciende con las estrellas de Ética: una por robot.' : 'Repara los carros que llegan al patio.'; }, q: function (e) { return e.classList.contains('chatarra') ? '' : 'Responde si lo tocas. El orden importa.'; } },
     { sel: '.caja-reparto', t: function () { return 'El granero' + (window.Energia && Energia.granero ? ' · ' + Energia.granero() + ' 🍎' : ''); }, d: 'Guarda lo que cosechan los robots. De aquí sacan los ayudantes la comida que llevan.', q: 'Cuando se llena, sale el carro de frutas.' },
@@ -59,10 +65,11 @@
     { sel: '.majestuoso', t: 'Un árbol majestuoso', d: 'Sube la Tierra y, cada cierto tiempo, da una fruta dorada que vale 3 🍎.', q: 'Vuelve a mirarlo de vez en cuando.' },
     { sel: '#mina, .mina-boton', clic: 1, brilla: function () { return $('#mina'); }, t: 'La Mina del Éter', d: function () { return H().sellada ? 'La cerraste. La tierra descansa: +10 de Tierra.' : (window.Mina && H().creados && Mina.constante() ? 'La ciudad ya tiene lo que necesita. Más abajo nadie sabe qué hay.' : 'De aquí sale el cristal que lleva la vagoneta.'); }, q: function () { return H().sellada ? 'Se puede volver a abrir. Es tu decisión.' : 'Tócala con la vagoneta al lado para cavar.'; } },
     { sel: '#toqueCristal', clic: 1, brilla: function () { return $('.tcristal'); }, t: function () { return H().corrupcion ? 'El cristal corrupto' : (H().cristal === 'blanco' ? 'El cristal transparente' : 'El cristal azul'); }, d: function () { return H().corrupcion ? 'Quita niveles a los edificios hasta que alguien lo calme.' : ($('#ciudad').classList.contains('cristal-listo') ? (H().cristal === 'blanco' ? 'Está cargado de luz.' : 'Está cargado: guarda una estrella prestada. Tomarla lo agrieta.') : 'Todos dicen que sostiene la ciudad. Se carga despacio.'); }, q: function () { return H().corrupcion ? 'Tócalo justo cuando el aro lo abrace.' : ($('#ciudad').classList.contains('cristal-listo') ? 'Puedes tocarlo… o dejarlo en paz.' : 'Cuando esté cargado, brillará y latirá.'); } },
+    { sel: '.domo', t: 'El escudo de los visitantes', d: 'Mientras dure, ningún meteoro toca esta zona, y una explosión le hace la mitad de daño.', q: 'Se apaga con el tiempo.' },
     { sel: '#observatorio', t: 'El Observatorio', d: 'Se levanta cuando la Tierra, el Cielo y el estudio están cuidados a la vez.', q: 'El cuaderno dice qué falta.' },
     { sel: '.museo', clic: 1, t: 'El gran cristal', d: 'Aquí no mueve nada: se mira y se estudia.', q: 'Tócalo para recordar.' },
     { sel: '.cons-cielo', t: 'La constelación', d: 'El telescopio de los fundadores. Cuida el Cielo.' },
-    { sel: '.agujero', t: 'Agujero de un meteorito', d: 'Daña a los carros que pasan por encima. Se cierra con el tiempo.', q: function () { return auto('rojo') && auto('rojo').reparado ? 'El carro rojo sabe taparlo.' : 'Hay un carro averiado que sabría taparlo.'; } },
+    { sel: '.agujero', t: 'Agujero de un meteorito', d: 'Daña a los carros que pasan por encima. Se cierra con el tiempo.', q: function () { return est('receta') >= 2 || rep('rojo') ? 'Ya hay quien lo repare.' : 'En la ciudad nadie sabe repararlo todavía.'; } },
     { sel: '.crater-fijo', t: 'El rastro de la explosión', d: 'El paisaje sana despacio, y más rápido cuando aprendes.' },
     { sel: '.cristal-edif', t: 'Un cristal en el tejado', d: 'Si la torre pierde el suyo, este edificio conserva el propio.' },
     { sel: '.cartel-paz', t: '«Nunca más»', d: 'La promesa de no repetir lo que pasó aquí.' },
@@ -76,15 +83,21 @@
   var TODOS = COSAS.map(function (c) { return c.sel; }).join(', ');
   function carro(id) {
     var v = auto(id) || {}, h = H(), b = h.bomba === 'cargada' || h.bomba === 'descontrolada';
-    if (id === 'principal') return b ? ['La vagoneta con la bomba', 'Irradia mientras se mueve: la ciudad pierde niveles.', 'Muévela poco, y solo si sabes adónde.'] : ['La vagoneta', 'Lleva los cristales de la mina a la torre o a un edificio.', 'Arrástrala por la calle.'];
+    if (id === 'principal') return b ? ['La vagoneta con la bomba', 'Irradia mientras se mueve: la ciudad pierde niveles.', 'Muévela poco, y solo si sabes adónde.'] : ['La vagoneta', 'Lleva los cristales de la mina. En un edificio, un cristal llena su despensa una vez.', 'Arrástrala por la calle.'];
     var of = oficio(id);
     if (id === 'dorado') return ['El carro de los fundadores', 'El que más comida lleva: hasta 3 🍎 por edificio, y visita varios en cada viaje.', 'Tócalo para que salga ya.'];
     if (id === 'frutas') return ['El carro de frutas', 'Reparte la comida del granero por los edificios y deja cajas en la torre.', 'Sale solo cuando el granero se llena.'];
     if (!v.reparado) return v.dentro ? ['Un carro en el patio', 'Espera a que un robot encendido lo repare.', est('robots') < 1 ? 'Los robots siguen apagados.' : ''] : ['Un carro averiado', 'Reparado, sabría ' + of + '.' + (hayOficio(id) ? '' : ' Hoy nadie lo hace en la ciudad.'), 'Arrástralo por la calle hasta donde sepan repararlo.'];
     return ['El carro ' + id, 'Su oficio es ' + of + '. Si no hace falta, reparte comida.', 'Tócalo para que trabaje enseguida.'];
   }
-  // qué hace cada edificio por los demás
-  var APORTE = { robot: 'Siembra para todos.', arbol: 'Hace crecer el campo.', robots: 'Enciende a los robots que trabajan.', receta: 'Agranda todas las despensas.', libro: 'Enseña: más pistas en todos los juegos.', piano: 'Sus notas hacen crecer el campo.' };
+  /* qué hace cada edificio por los demás: [qué, estrellas que pide]. Lo primero mueve la comida; lo segundo, el cielo */
+  var APORTES = {
+    piano: [['las notas hacen crecer el campo', 2], ['la campana avisa de los meteoros', 2]], receta: [['agranda todas las despensas', 1], ['los vecinos reparan las calles', 2]], robot: [['un dron siembra solo', 3], ['sus cohetes destruyen meteoros', 4]],
+    arbol: [['las plantas crecen más rápido', 1], ['el laboratorio estudia lo que cae del cielo', 2]], robots: [['los robots reparan los carros', 1], ['el carro rojo recoge fragmentos', 0]], libro: [['una pista más en todos los juegos', 2], ['la radio pide ayuda a los visitantes', 3]]
+  };
+  function rep(id) { var v = auto(id); return !!(v && v.reparado); }
+  // { t, ya, pide }: ya = hoy funciona
+  function aportes(id) { var vivo = (H().destruidos || []).indexOf(id) < 0; return APORTES[id].map(function (a) { return { t: a[0], ya: vivo && (a[1] ? est(id) >= a[1] : rep('rojo')), pide: a[1] }; }); }
   function tope() { return window.Energia && Energia.MAX || 6; }
   function oficio(id) { return window.Carros && Carros.OFICIO ? Carros.NOMOF[Carros.OFICIO[id]] : 'llevar comida'; }
   // ¿ya hay un carro reparado con ese oficio?
@@ -93,13 +106,13 @@
   function medidor(k) {
     var S = window.Salud, viva = H().observatorio >= 4 || H().finales.bueno; if (k === 'tierra') { var t = S.tierra(); return { n: 'Tierra', v: t, frena: t < 25, ef: t < 25 ? 'el campo da poca comida y muchas semillas no nacen' : (t < 50 ? 'nacen casi todas las semillas; en 50 despierta algo antiguo' : 'nacen casi todas las semillas y el campo alimenta bien') }; }
     if (k === 'cielo') { var c = S.cielo(), q = S.clima ? S.clima() : 'nubes'; return { n: 'Cielo', v: c, frena: q === 'ceniza', ef: q === 'ceniza' ? 'cae ceniza, el campo crece despacio y los meteoros buscan los edificios' : (q === 'lluvia' ? 'llueve y el campo crece más rápido' : 'hay nubes; con 70 lloverá sobre el campo') }; }
-    if (k === 'estudio') { var e = S.estudio(), d = Math.round((0.7 + e / 100 * 0.8) * 100); return { n: 'Estudio', v: e, frena: e < 25, ef: 'robots, drones y carros trabajan al ' + d + ' %' + (e < 25 ? ': todavía son torpes' : '') }; }
+    if (k === 'estudio') { var e = S.estudio(), d = Math.round((0.7 + e / 100 * 0.8) * (window.Defensa && Defensa.sabe(3) ? 1.15 : 1) * 100); return { n: 'Estudio', v: e, frena: e < 25, ef: 'robots, drones y carros trabajan al ' + d + ' %' + (e < 25 ? ': todavía son torpes' : '') }; }
     if (viva) return { n: 'Esperanza', v: 100, frena: false, ef: 'la ciudad se sostiene sola' }; var f = S.fe(); return { n: 'Éter', v: f, frena: f >= 45, ef: f >= 60 ? 'los ayudantes van a la mitad y el cristal se corrompe' : (f >= 45 ? 'se esperan milagros: los ayudantes van más lento' : 'está bajo y no frena a nadie') };
   }
   function comida(id) { return window.Energia && Energia.comida ? Energia.comida(id) : 0; }
   function edificio(id) {
-    if ((H().destruidos || []).indexOf(id) >= 0) return ['Quedó en ruinas. Los robots reparadores lo levantarán.', '']; var n = Almacen.niveles(id), c = comida(id), sin = n >= 3 && n < Almacen.NIVELES;
-    return [n >= Almacen.NIVELES ? 'Superaste sus 15 niveles.' : 'Nivel ' + n + ' de 15. Cada 3 niveles, una estrella.' + (sin ? ' Despensa: 🍎 ' + c + ' de ' + tope() + '.' : '') + ' ' + APORTE[id], n >= Almacen.NIVELES ? 'Puedes volver a practicar.' : (sin && !c ? 'Sin comida solo se puede practicar.' : 'Entra a jugar.')];
+    if ((H().destruidos || []).indexOf(id) >= 0) return ['Quedó en ruinas. Los robots reparadores lo levantarán.', '']; var n = Almacen.niveles(id), c = comida(id), sin = !!(window.Energia && Energia.pide) && n < Almacen.NIVELES && Energia.pide(id, Almacen.siguiente(id));
+    return [n >= Almacen.NIVELES ? 'Superaste sus 15 niveles.' : 'Nivel ' + n + ' de 15. Cada 3 niveles, una estrella.' + (sin ? ' Despensa: 🍎 ' + c + ' de ' + tope() + '.' : ''), n >= Almacen.NIVELES ? 'Puedes volver a practicar.' : (sin && !c ? 'Sin comida solo se puede practicar.' : 'Entra a jugar.')];
   }
 
   /* ---------- la etiqueta y el brillo ---------- */
@@ -153,13 +166,13 @@
   function haySi(s) { return function () { return primero(s); }; }
   var NUEVAS = [
     { id: 'edificios', cuando: function () { return Salud.estrellas() < 1 ? document.querySelector('#escena .ficha[data-id="' + (Luces.atencion() || 'piano') + '"]') : null; }, icono: '🏛️', t: 'Seis edificios, quince niveles', d: 'Cada 3 niveles superados son una estrella. El número del letrero dice cuánto llevas de esa zona: con 8 de 8 queda completa.' },
-    { id: 'comida', cuando: function () { var q = Almacen.IDS_TODAS.filter(function (id) { return Almacen.niveles(id) >= 3 && Almacen.niveles(id) < Almacen.NIVELES; })[0]; return q ? document.querySelector('#escena .ficha[data-id="' + q + '"]') : null; }, icono: '🍎', t: function (e) { return 'Para seguir, ' + NOM[e.dataset.id] + ' necesita comida'; }, d: 'Desde el nivel 4, cada nivel nuevo gasta 1 🍎 de su despensa. La comida sale del campo: se siembra, se cosecha y se lleva.' },
+    { id: 'comida', cuando: function () { var q = Almacen.IDS_TODAS.filter(function (id) { return Almacen.niveles(id) < Almacen.NIVELES && Energia.pide(id, Almacen.siguiente(id)); })[0]; return q ? document.querySelector('#escena .ficha[data-id="' + q + '"]') : null; }, icono: '🍎', t: function (e) { return 'Para seguir, ' + NOM[e.dataset.id] + ' necesita comida'; }, d: 'Desde el nivel 4, cada nivel nuevo gasta 1 🍎 de su despensa. La comida sale del campo: se siembra, se cosecha y se lleva.' },
     { id: 'mision', cuando: haySi('.mision-boton:not(.hecha)'), icono: '🧭', t: 'Apareció una misión', d: 'La imagen redonda es la misión de esa zona. Se cumple una vez y cambia algo en la ciudad para siempre.' },
     { id: 'cuaderno', cuando: function () { return Salud.estrellas() >= 1 ? $('#algoLibro') : null; }, icono: '📖', t: 'El cuaderno de la ciudad', d: 'Aquí está qué conviene hacer ahora, qué falta en cada zona, para qué sirve cada ayudante y los problemas abiertos.' },
     { id: 'caja', cuando: haySi('.ret-caja'), icono: 'assets/historia/brote.webp', t: 'Llegó la caja de semillas', d: 'Llévala al campo del invernadero y sacúdela. Donde caiga una semilla crecerá una planta: así sube la Tierra.' },
     { id: 'medidores', cuando: function () { return Almacen.hechas() >= 2 ? $('#saludBarra') : null; }, icono: '🌱', t: 'Cómo está la ciudad', d: 'Tierra da la comida. Cielo trae lluvia o ceniza. Estudio vuelve hábiles a los ayudantes. Éter los frena: conviene que esté bajo.' },
     { id: 'madura', cuando: function () { return primero('.planta[data-etapa="madura"]'); }, icono: '🍎', t: 'Una planta maduró', d: 'Tócala: su fruta va al edificio que menos comida tiene. Lo que nadie recoge, se pudre.' },
-    { id: 'averiados', cuando: function () { return Salud.estrellas() >= 1 ? autoEn(function (v) { return v.tipo === 'coche' && !v.reparado && !v.dentro && v.id !== 'frutas' && v.id !== 'dorado'; }) : null; }, icono: '🔧', t: 'Los carros grises están averiados', d: 'Esperan en la orilla. Cada uno tiene un oficio: llevar comida, regar, tapar agujeros o reparar edificios. Se arrastran hasta quien sepa arreglarlos.' },
+    { id: 'averiados', cuando: function () { return Salud.estrellas() >= 1 ? autoEn(function (v) { return v.tipo === 'coche' && !v.reparado && !v.dentro && v.id !== 'frutas' && v.id !== 'dorado'; }) : null; }, icono: '🔧', t: 'Los carros grises están averiados', d: 'Esperan en la orilla. Cada uno tiene un oficio: llevar comida, regar, recoger lo que cae del cielo o reparar edificios. Se arrastran hasta quien sepa arreglarlos.' },
     { id: 'dron', cuando: haySi('.ser-dron:not(.dron-sembrador) b'), icono: '🛸', t: 'Ingeniería soltó un dron', d: 'Desvía meteoros. Tócalo y llevará 2 🍎 del granero a donde más falta.' },
     { id: 'nota', cuando: haySi('.ser-flota'), icono: '🎵', t: 'Artes deja escapar notas', d: 'Toca cinco y formarán un acorde: las plantas crecerán de golpe.' },
     { id: 'farol', cuando: haySi('.ser-farol img'), icono: 'assets/ciudad/farol-ambar.webp', t: 'Cultura suelta faroles', d: 'Toca uno: su luz señala por unos segundos algo escondido cerca.' },
@@ -170,6 +183,8 @@
     { id: 'cosecha', cuando: haySi('.rob-obj.obrero'), icono: '🤖', t: 'Salieron los robots de cosecha', d: 'Recogen lo maduro y llenan el granero. Cuando está lleno, el carro de frutas reparte comida por la ciudad.' },
     { id: 'sembrador', cuando: haySi('.dron-sembrador b'), icono: '🌱', t: 'Un dron que siembra', d: 'Ingeniería aprendió a sembrar sola. Con más estrellas lo hará más seguido, y la caja dejará de hacer falta.' },
     { id: 'lluvia', cuando: function () { return Salud.clima && Salud.clima() === 'lluvia' && Almacen.hechas() >= 2 ? $('#ciudad .ret-caja') && centroCampo() : null; }, icono: '🌧️', t: 'Llueve sobre el campo', d: 'El Cielo está cuidado. Mientras llueva, todo crece más rápido.' },
+    { id: 'laboratorio', cuando: haySi('.puesto.laboratorio'), icono: '🔬', t: 'Biología abrió un laboratorio', d: 'Estudia los fragmentos que dejan los meteoros. Cada tres son un descubrimiento que se queda para siempre.' },
+    { id: 'radio', cuando: haySi('.puesto.radio:not(.descansa)'), icono: '📡', t: 'Lenguaje aprendió a escuchar', d: 'Con esta radio se puede hablar con los visitantes. No regalan nada, pero cumplen lo que prometen.' },
     { id: 'lona', cuando: haySi('.carro-tapado'), icono: '❔', t: 'Algo bajo una lona', d: 'Está cerca de los cultivos desde antes de la ciudad. Ingeniería ya sabe lo suficiente para entenderlo.' },
     { id: 'dorado', cuando: function () { return autoEn(function (v) { return v.id === 'dorado'; }); }, icono: '🏛️', t: 'El carro de los fundadores', d: 'Es el que más comida lleva: hasta 3 🍎 por edificio, y visita varios en cada viaje.' },
     { id: 'semdorada', cuando: haySi('.sem-dorada'), icono: '🌰', t: 'Despertó una semilla ancestral', d: 'La Tierra está cuidada y ella lo sabe. Sana un cráter o crece como árbol majestuoso.' },
@@ -188,7 +203,7 @@
   }
 
   window.Saber = {
-    avisar: avisar, olvidar: function (id) { for (var i = cola.length - 1; i >= 0; i--) if (cola[i].id === id) cola.splice(i, 1); }, puede: puede, tapado: tapado, enMapa: enMapa, quitar: quitar, actual: function () { return actual; }, cola: function () { return cola; }, COSAS: COSAS, medidor: medidor, oficio: oficio, hayOficio: hayOficio, APORTE: APORTE, val: val, NUEVAS: NUEVAS, mirar: mirar, calma: function (v) { if (v !== undefined) tNov = v; return tNov; },
+    avisar: avisar, olvidar: function (id) { for (var i = cola.length - 1; i >= 0; i--) if (cola[i].id === id) cola.splice(i, 1); }, puede: puede, tapado: tapado, enMapa: enMapa, quitar: quitar, actual: function () { return actual; }, cola: function () { return cola; }, COSAS: COSAS, medidor: medidor, oficio: oficio, hayOficio: hayOficio, aportes: aportes, rep: rep, val: val, NUEVAS: NUEVAS, mirar: mirar, calma: function (v) { if (v !== undefined) tNov = v; return tNov; },
     iniciar: function () {
       eti = crear('div', 'saber-eti'); eti.hidden = true; eti.setAttribute('role', 'tooltip'); document.body.appendChild(eti);
       document.addEventListener('pointermove', function (e) { px = e.clientX; py = e.clientY; hayRaton = e.pointerType !== 'touch'; if (tocando && Math.hypot(px - tocando.x, py - tocando.y) > 12) { clearTimeout(tocando.t); if (e.pointerType === 'touch') tocando = null; } if (hayRaton) { if (eti && !eti.hidden && sobre) { var r = sobre.getBoundingClientRect(); if (px < r.left - 4 || px > r.right + 4 || py < r.top - 4 || py > r.bottom + 4) esconder(); } pronto(); } }, true);

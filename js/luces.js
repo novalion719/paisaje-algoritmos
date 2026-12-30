@@ -13,7 +13,7 @@
   var AN = 1344, AL = 756, fx = null, capa = null, falsa = null, btn = null, botones = {}, sitios = {}, nueva = null, antes = '', tPista = 0;
   /* zona: nombre, dónde ilumina (x, y, ancho, alto), dónde está su misión, misión y secreto */
   var ZONAS = {
-    piano:  { n: 'Artes', luz: [270, 250, 280, 165], b: [392, 300], m: 'reloj', s: 'notas' },
+    piano:  { n: 'Artes', luz: [270, 250, 280, 165], b: [408, 300], m: 'reloj', s: 'notas' },
     receta: { n: 'Cultura', luz: [525, 655, 200, 125], b: [414, 622], m: 'puentes', s: 'faroles' },
     robot:  { n: 'Ingeniería', luz: [1090, 270, 290, 165], m: 'siembra', s: 'zanahoria' },
     arbol:  { n: 'Biología', luz: [817, 655, 200, 125], b: [915, 640], m: 'agua', s: 'aves' },
@@ -26,7 +26,7 @@
   /* las misiones que son un juego (las otras dos, siembra y carros, se hacen en el mapa) */
   var MIS = {
     reloj:   { t: 'El reloj de los fundadores', img: 'muro', que: 'Recompón un recuerdo', efecto: 'Hay más tiempo: las cuentas atrás (cristal, bomba y planta) duran un 30 % más.' },
-    puentes: { t: 'Los puentes de palabras', img: 'puente', que: 'Une dos pueblos', efecto: 'Los barrios vuelven a visitarse: los carros llevan el doble de comida.' },
+    puentes: { t: 'Los puentes de palabras', img: 'puente', que: 'Une dos barrios', efecto: 'Los barrios vuelven a visitarse: los carros llevan el doble de comida.' },
     agua:    { t: 'El agua bajo la ciudad', img: 'agua', que: 'Lleva el agua al campo', efecto: 'El campo ya no se seca: nacen más semillas y las plantas duran más.' },
     runas:   { t: 'La piedra de las runas', img: 'historia', que: 'Traduce la piedra', efecto: 'Ahora sabes leer sus señales: las hojas perdidas brillan en el mapa.' },
     sello:   { t: 'El sello de la mina', img: 'simbolo', que: 'Deja de cavar', efecto: 'La mina queda cerrada y la tierra descansa: +10 de Tierra mientras no la abras.' },
@@ -136,7 +136,7 @@
     if (!c || cfg().animaciones === false || window.__rapido) { if (despues) despues(); return; } c.classList.add('se-apaga'); if (despues) setTimeout(despues, Math.max(5400, 4200 + Z.length * 420)); setTimeout(function () { c.classList.remove('se-apaga'); }, 5200);
     Z.forEach(function (z, i) { setTimeout(function () { var p = centro(z); fx.onda(p[0], p[1], ZONAS[z].luz[2] * 0.8, 1.6, '#ffd98a', 4); Sonidos.efecto('moneda', cfg()); }, 3400 + i * 420); });
   }
-  function textoCaida() { var n = total(); return 'Parecía que el cristal lo iluminaba todo. ' + (n ? 'Se rompió, y ' + (n === 1 ? 'queda una luz encendida: la que encendiste' : 'quedan ' + n + ' luces encendidas: las que encendiste') + ' tú.' : 'Se rompió, y no quedó ninguna luz. Juega y enciende la primera.'); }
+  function textoCaida() { var n = total(); return n ? 'Le pidieron hasta romperlo. Parecía que lo iluminaba todo, pero ' + (n === 1 ? 'queda una luz encendida: la que encendiste tú.' : 'quedan ' + n + ' luces encendidas: las que encendiste tú.') : 'Le pidieron hasta romperlo, y no quedó ninguna luz: todas eran prestadas. Entra a un edificio y enciende la primera.'; }
 
   /* ---------- el final del equilibrio: la ciudad muestra lo que encendiste, zona por zona ----------
      El cristal ya se rompió: todo queda oscuro un momento y cada zona se enciende sola, con lo que hiciste allí. Después amanece. */

@@ -97,7 +97,7 @@
     objetivo: function () {
       var h = H(), e = Almacen.estado, viva = h.finales.bueno || h.observatorio >= 4, tl = h.taller || { rep: [] };
       if (window.Mundo && Mundo.muerto()) return '💀 La ciudad quedó en ruinas: reconstruye regando la plantita.';
-      if (h.apoc && h.apoc.fase === 'construye') return '⚠️ Frena la planta: 3 juegos y 1 siembra o 1 reparto de fruta.';
+      if (h.apoc && h.apoc.fase === 'construye') return '⚠️ Los robots cumplen una orden sin preguntar para qué. Cada cosa buena que hagas por la ciudad los hace dudar: aprender, sembrar, compartir.';
       if (h.apoc && h.apoc.fase === 'robots') return window.Apoc && Apoc.robots().some(function (r) { return r.est === 'falla'; }) ? '🤖 Un robot perdió el control: juega, siembra o reparte frutas para recuperarlo. Si fallan todos, se vuelven malos.' : '🔧 Los robots están reparando la ciudad. Cuando terminen volverán a dormir.';
       if (h.apoc && h.apoc.fase === 'bombas') return S.desactivadorListo() ? '✂️ ¡El robot de Ética va por las bombas!' : '💣 ¡Los robots soltaron las bombas! Con 5★ en Ética un robot habría salido a desactivarlas.';
       if (h.apoc && h.apoc.fase === 'fin') return '💀 La ciudad quedó en ruinas: reconstruye regando la plantita.';
@@ -121,7 +121,7 @@
       if (h.torreRota && window.Torre && !Torre.hayCristal() && !viva && S.estrellas() < 30) return '🕯️ La torre no tiene cristal. Lo que sigue encendido lo encendiste tú: enciende más zonas.';
       if (h.semilla) return '🌱 La semilla espera un campo cuidado: sube la Tierra a 50 (llevas ' + S.tierra() + ').';
       if (h.nunca && window.Ancestral) return Ancestral.objetivo();
-      if (est('robots') > 0 && window.__carros && Object.keys(__carros.vehiculos()).some(function (k) { var v = __carros.vehiculos()[k]; return v.varOff && !v.reparado && tl.rep.length >= 5; })) return '🚗 Un carro se averió y está parado en la calle: arrástralo hasta el Taller de Ética.';
+      if (est('robots') > 0 && window.__carros && Object.keys(__carros.vehiculos()).some(function (k) { var v = __carros.vehiculos()[k]; return v.varOff && !v.reparado && tl.rep.length >= 5; })) return '🚗 Un carro se averió y espera en la orilla. Su oficio le hace falta a la ciudad.';
       if (S.cielo() < 40 && !viva) return '🌌 Mira el cielo: toca los meteoros antes de que caigan.';
       if (S.tierra() < 25 && !viva) return '🌱 Siembra: lleva la caja de semillas al campo del invernadero y sacúdela.';
       var mi = window.Luces && !viva ? Luces.pendiente() : null; if (mi) return '🧭 Misión en ' + mi.zona + ': ' + mi.que.toLowerCase() + '. Toca la imagen redonda que brilla en el mapa.';

@@ -529,7 +529,7 @@
     v.hit.style.display = ''; v.hit.style.pointerEvents = ''; soltarReservas(v, -2);
     t.rep = t.rep.filter(function (id) { return id !== v.id; }); t.dentro = t.dentro.filter(function (id) { return id !== v.id; }); guardarPos(v);
     fx.humo(v.x, v.y - 8, 0, -10, 10, 1.4); Sonidos.efecto('error', cfg()); Almacen.guardar(); actualizarContador();
-    if (!avisoVejez) { avisoVejez = true; fx.melo('¡Un carro se averió y se quedó parado en la calle! Arrástralo hasta el Taller de Ética para que lo reparen.'); }
+    if (!avisoVejez) { avisoVejez = true; fx.melo('Un carro se averió y espera en la orilla. Sin él, su oficio queda sin hacer.'); }
   }
   /* Cada carro reparado tiene un oficio, y se ve sobre él:
        naranja y azul 🍎 llevan comida del granero · verde 💧 riega el campo (las plantas crecen de golpe)

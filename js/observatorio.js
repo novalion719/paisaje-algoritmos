@@ -53,7 +53,7 @@
     if (window.Torre) { Torre.esperanza(); Torre.actualizar(); }   // el cristal azul se rompe y llueve plata sobre el cielo
     function cierre() {
       if (window.Ciudad) Ciudad.actualizar();
-      fx.aviso({ icono: '🔭', titulo: 'El equilibrio', texto: 'El gran cristal se rompió y no se apagó ni una luz. Nunca fueron suyas: las encendiste tú, al aprender y al cuidar. A los fundadores les costó una ciudad entenderlo. ' + (window.Luces ? 'Encendiste ' + Luces.total() + ' de 27 luces. ' : '') + (window.Hojas ? Hojas.cierre() : '') });
+      fx.aviso({ icono: '🔭', titulo: 'El equilibrio', texto: 'El gran cristal se rompió y no se apagó ni una luz. Nunca fueron suyas: las encendiste tú, al aprender y al cuidar. A los fundadores les costó una ciudad entenderlo. ' + (window.Luces ? 'Encendiste ' + Luces.total() + ' de ' + Luces.TOTAL + ' luces. ' : '') + (window.Hojas ? Hojas.cierre() : '') });
     }
     // cuando el cristal se rompe, la ciudad muestra una por una las luces que encendió quien juega; después amanece
     if (window.Luces && Luces.desfilando()) setTimeout(function () { Luces.desfile(cierre); }, 6800); else setTimeout(cierre, 13500);
