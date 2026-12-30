@@ -49,7 +49,7 @@
   }
   function extraer() {
     var m = M(), h = H(); if (ocupada) return false;
-    if (h.sellada) { romperSello(); return false; }
+    if (h.sellada && !luz()) { romperSello(); return false; }   // tras un final bueno ya no hay nada que temer abajo
     if (explorar()) { if (!carroAqui()) { dice('Trae la vagoneta: algo brilla en el fondo de la mina.'); return false; } Retos2.excavar(); return false; }
     if (luz()) { dice('La ciudad ya no necesita cristal: ahora la mueve lo que aprendiste.'); return false; }
     if (m.agotada && !grande() && faltan() <= 0) { dice('La mina quedó vacía por ahora.'); return false; }

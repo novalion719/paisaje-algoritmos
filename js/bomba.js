@@ -70,7 +70,7 @@
     j.innerHTML = '<p>Mira bien el orden de las flechas…</p><div class="bomba-seq"></div><div class="bomba-botones"></div><div class="bomba-nota"></div>';
     var s = j.querySelector('.bomba-seq'), bt = j.querySelector('.bomba-botones'), nota = j.querySelector('.bomba-nota');
     F.forEach(function (f, n) { var b = crear('button', 'bomba-tecla', f); b.type = 'button'; b.disabled = true; b.addEventListener('click', function () { tocar(n); }); bt.appendChild(b); });
-    sec.forEach(function (n, k) { t(function () { s.textContent = F[n]; Sonidos.efecto('moneda', cfg()); }, 500 + k * ver); t(function () { s.textContent = ''; }, 500 + k * ver + ver * 0.68); });
+    sec.forEach(function (n, k) { t(function () { s.textContent = F[n]; Sonidos.efecto('moneda', cfg()); }, 1200 + k * ver); t(function () { s.textContent = ''; }, 1200 + k * ver + ver * 0.68); });
     t(function () { s.textContent = '❓'; nota.innerHTML = 'Ahora tú, en el mismo orden (' + seg + ' s)' + barra(seg); bt.querySelectorAll('button').forEach(function (b) { b.disabled = false; }); t(function () { fin(false); }, seg * 1000); }, 500 + L * ver);
     function tocar(n) { if (n !== sec[paso]) return fin(false); paso++; s.textContent = F.slice(0, 0).join('') + sec.slice(0, paso).map(function (x) { return F[x]; }).join(' '); Sonidos.efecto('moneda', cfg()); if (paso >= L) fin(true); }
   }

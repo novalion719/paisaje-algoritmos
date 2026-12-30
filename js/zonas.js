@@ -52,7 +52,7 @@
   // ---- calles nuevas (se crean con el botón «➕ Nueva calle»)
   for (var ex = 1; ex <= 24; ex++) capa('extra_' + ex, 'Calles nuevas', 'Calle nueva ' + ex, 'linea', null, 'Dibuja la calle punto por punto. Si empieza, termina o cruza cerca de otra calle, se conectan solas. Si llega al borde del mapa, los carros entran y salen por ahí.', '#ff9a3a');
   // ---- historia de los fundadores y desafíos
-  capa('hojas', 'Secretos', 'Hojas perdidas: lugares posibles', 'puntos', [[60, 182], [285, 140], [420, 160], [772, 262], [1030, 152], [1216, 148], [1310, 356], [36, 440], [112, 470], [150, 540], [130, 640], [414, 590], [556, 532], [748, 556], [842, 618], [1002, 706], [1262, 520], [1300, 742], [1080, 444], [870, 735]], 'Cada partida esconde las 5 hojas en 5 de estos lugares, al azar.', '#ffe9b0');
+  capa('hojas', 'Secretos', 'Hojas perdidas: lugares posibles', 'puntos', [[60, 182], [285, 140], [420, 160], [772, 262], [1030, 152], [1216, 148], [1310, 356], [36, 440], [112, 470], [150, 540], [130, 640], [414, 590], [556, 532], [748, 556], [842, 618], [1002, 706], [1262, 520], [1190, 640], [1080, 444], [870, 735]], 'Cada partida esconde las 5 hojas en 5 de estos lugares, al azar.', '#ffe9b0');
   capa('majestuosos', 'Secretos', 'Árboles majestuosos (3)', 'puntos', [[742, 188], [74, 612], [1296, 470]], 'Dónde crecen los tres árboles de la semilla ancestral. El punto es la base del tronco.', '#ffd23c');
   capa('patrimonio', 'Secretos', 'Edificio que guarda el gran cristal', 'punto', { x: 516, y: 172, w: 92 }, 'Punto = centro de la base. «w» = ancho.', '#ffffff');
   capa('carroFundadores', 'Secretos', 'Carro de los fundadores (tapado con una lona)', 'punto', { x: 1150, y: 134 }, 'Dónde espera el carro antiguo, detrás de Ingeniería (fuera del campo, para no estorbar la siembra).', '#ffb347');
@@ -60,7 +60,7 @@
   capa('campana', 'Ayudas', 'Campana de Artes', 'punto', { x: 196, y: 168 }, 'Avisa de los meteoros.', '#ffe08a');
   capa('laboratorio', 'Ayudas', 'Laboratorio de Biología', 'punto', { x: 712, y: 650 }, 'Donde se estudian los fragmentos.', '#9dff8a');
   capa('lanzador', 'Ayudas', 'Lanzador de Ingeniería', 'punto', { x: 1150, y: 214 }, 'De donde salen los cohetes.', '#ffb35a');
-  capa('radio', 'Ayudas', 'Radio de Lenguaje', 'punto', { x: 140, y: 470 }, 'Para hablar con los visitantes.', '#9fffe0');
+  capa('radio', 'Ayudas', 'Radio de Lenguaje', 'punto', { x: 160, y: 424 }, 'Para hablar con los visitantes.', '#9fffe0');
   capa('latido', 'Secretos', 'El latido del cristal', 'punto', { x: 150, y: 330 }, 'Dónde se oye el latido, junto a Artes.', '#7ff5ff');
   capa('drones', 'Taller y robots', 'Ronda de los drones (circuito cerrado)', 'linea', [[672, 120], [800, 150], [930, 215], [1000, 330], [940, 480], [820, 570], [672, 600], [524, 570], [404, 480], [344, 330], [414, 215], [544, 150]], 'Circuito por el que vuelan los drones luminosos.', '#9fe8ff', true);
 
