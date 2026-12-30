@@ -11,9 +11,9 @@
    h.cristal = 'azul' | 'blanco' | null · h.grietas = 0-3 · h.blanco = null | 'mina' | 'carro' | 'torre' | 'gastado' */
 (function () {
   'use strict';
-  var IDS = ['piano', 'receta', 'robot', 'arbol', 'robots', 'libro'], MAX = 3, CICLO = 1.8, DURA = [20, 30, 40, 50], VECES = 3, COLORES = ['#ff5a5a', '#ff9a3a', '#ffe14a', '#5fe07a', '#4fc8ff', '#6a7bff', '#c77bff'];
+  var IDS = ['piano', 'receta', 'robot', 'arbol', 'robots', 'libro'], MAX = 3, DURA = [20, 30, 40, 50], VECES = 3, COLORES = ['#ff5a5a', '#ff9a3a', '#ffe14a', '#5fe07a', '#4fc8ff', '#6a7bff', '#c77bff'];
   var iris = 0, irisFin = false, irisS = 0, irisP = 0, capaIris = null, aviso = null, brillo = null;
-  var F = { azul: { cielo: 1.5, planta: 0.75, energia: 1 }, blanco: { cielo: 0.7, planta: 0.75, energia: 0.3 } };
+  var F = { azul: { cielo: 1.15, planta: 0.75, energia: 1 }, blanco: { cielo: 0.8, planta: 0.75, energia: 0.3 } };
   var zona = null, svg = null, aro = null, espera = 0, t = 0, fx = null, usado = false, insiste = 0;
   function $(s) { return document.querySelector(s); }
   function H() { return Almacen.estado.historia; }
@@ -33,7 +33,7 @@
     if (espera > 0) { tiembla(); insiste++; fx.particula(P.cx + (Math.random() - 0.5) * 50, P.cy + 20, 0, -20, '#bfe9ff', 0.7, 1.6); if (insiste === 3) fx.melo(h.grietas >= 2 ? 'El cristal tiembla… Parece cansado.' : 'El cristal brilla despacio. Quizá más tarde…'); return; }
     if (h.grietas >= MAX) { insiste = 0; fx.temblor(900); fx.melo('Insististe demasiado… ¡El cristal no aguantó!'); Torre.corromper(false); pintar(); return; }
     if (!c.length) { if (window.Luces) Luces.marcar('estrellita'); tiembla(); fx.melo('El cristal no tiene nada que darte: ya lo lograste todo.'); return; }
-    insiste = 0; espera = carga(); h.grietas++; h.descuido = Math.min(15, (h.descuido || 0) + 8); if (window.Luces) Luces.marcar('estrellita'); var id = c[0], e = Torre.puntos().top[id]; volar(P.cx, P.cy + 20, e[0], e[1] + 40, function () { Almacen.regalar(id, 3); fx.estallido(e[0], e[1] + 40, '#ffe680', 30); Sonidos.efecto('estrella', cfg()); if (window.Ciudad) Ciudad.actualizar(); if (window.Energia) Energia.pintar(); if (window.Salud) Salud.actualizar(); });
+    insiste = 0; espera = carga(); h.grietas++; Esperanza.baja(4); h.descuido = Math.min(15, (h.descuido || 0) + 8); if (window.Luces) Luces.marcar('estrellita'); var id = c[0], e = Torre.puntos().top[id]; volar(P.cx, P.cy + 20, e[0], e[1] + 40, function () { Almacen.regalar(id, 3); fx.estallido(e[0], e[1] + 40, '#ffe680', 30); Sonidos.efecto('estrella', cfg()); if (window.Ciudad) Ciudad.actualizar(); if (window.Energia) Energia.pintar(); if (window.Salud) Salud.actualizar(); });
     Almacen.guardar(); Sonidos.efecto('moneda', cfg()); setTimeout(function () { Sonidos.efecto('barrera', cfg()); tiembla(); fx.temblor(150 + h.grietas * 150); fx.estallido(P.cx, P.cy + 20, '#ffffff', 14); pintar(); }, 700);
     setTimeout(function () { fx.melo(h.grietas === 1 ? 'El cristal regaló una estrella a ' + ({ piano: 'Artes', receta: 'Cultura', robot: 'Ingeniería', arbol: 'Biología', robots: 'Ética', libro: 'Lenguaje' })[id] + '. Pero algo crujió: se agrietó.' : (h.grietas === 2 ? 'Otra estrellita… y otra grieta. El cristal se está poniendo rojo.' : 'La tercera estrellita. El cristal casi no aguanta: si insistes, se romperá.')); }, 1100);
   }
@@ -70,11 +70,12 @@
   function volar(x0, y0, x1, y1, f) { var e = document.createElement('span'); e.className = 'estrella-vuela'; e.textContent = '⭐'; $('#torreCapa').appendChild(e); var a = performance.now(); (function p(n) { var k = Math.min(1, (n - a) / 1300), u = 1 - k, cx = (x0 + x1) / 2, cy = Math.min(y0, y1) - 90; e.style.left = ((u * u * x0 + 2 * u * k * cx + k * k * x1) / 1344 * 100) + '%'; e.style.top = ((u * u * y0 + 2 * u * k * cy + k * k * y1) / 756 * 100) + '%'; if (k < 1) requestAnimationFrame(p); else { e.remove(); f(); } })(a); }
   function tiembla() { var c = $('.tcristal'); if (!c || !c.animate) return; c.animate([{ rotate: '0deg' }, { rotate: '-3deg' }, { rotate: '3deg' }, { rotate: '-2deg' }, { rotate: '0deg' }], { duration: 320 }); }
   /* Calmar el latido: un aro se cierra sobre el cristal; hay que tocarlo justo cuando lo abraza. Cinco aciertos lo calman. */
-  function escala() { return 2.7 - 2 * ((t % CICLO) / CICLO); }
-  function latido() { var s = escala(), P = Torre.puntos(); if (usado) return; if (s > 0.82 && s < 1.4) { usado = true; Torre.calmarUno(); fx.onda(P.cx, P.cy + 24, 120, 0.8, '#7ff5ff', 4); Sonidos.efecto('carga', cfg()); aro.classList.add('bien'); setTimeout(function () { aro.classList.remove('bien'); }, 350); } else { Sonidos.efecto('error', cfg()); fx.melo('Espera a que el aro abrace el cristal, y tócalo en ese momento.'); } }
+  var golpes = 0; function ciclo() { return Torre.latido().ciclo; } function justo(s) { var a = Torre.latido().ajuste; return s > a[0] && s < a[1]; }
+  function escala() { return 2.7 - 2 * ((t % ciclo()) / ciclo()); }
+  function latido() { var s = escala(), P = Torre.puntos(); if (usado) return; if (Torre.latido().perdido) { tiembla(); Sonidos.efecto('error', cfg()); return; } if (justo(s)) { usado = true; Torre.calmarUno(); fx.onda(P.cx, P.cy + 24, 120, 0.8, '#7ff5ff', 4); Sonidos.efecto('carga', cfg()); aro.classList.add('bien'); setTimeout(function () { aro.classList.remove('bien'); }, 350); } else { Sonidos.efecto('error', cfg()); Torre.falloLatido(); aro.classList.add('mal'); setTimeout(function () { aro.classList.remove('mal'); }, 300); if (++golpes % 4 === 1) fx.melo('Tócalo justo cuando el aro lo abrace.'); } }
   function paso(dt) {
-    var h = H(), v = hay(), cor = v && !!h.corrupcion; if (espera > 0 && !cor && iris <= 0) espera -= dt * ritmo(); if (iris > 0) { if (v && tipo() === 'blanco') pasoIris(dt); else { iris = 0; irisFin = false; } } var irisOn = iris > 0; capaIris.hidden = !irisOn; aviso.hidden = !irisOn; t += dt; if (t % CICLO < dt) usado = false;
-    aro.hidden = !cor || !!$('.ret-aviso, .bomba-ov'); if (!aro.hidden) { var s = escala(); aro.style.scale = s.toFixed(3); aro.classList.toggle('justo', s > 0.82 && s < 1.4); }
+    var h = H(), v = hay(), cor = v && !!h.corrupcion; if (espera > 0 && !cor && iris <= 0) espera -= dt * ritmo(); if (iris > 0) { if (v && tipo() === 'blanco') pasoIris(dt); else { iris = 0; irisFin = false; } } var irisOn = iris > 0; capaIris.hidden = !irisOn; aviso.hidden = !irisOn; t += dt; if (t % ciclo() < dt) usado = false;
+    aro.hidden = !cor || !!$('.ret-aviso, .bomba-ov'); if (!aro.hidden) { var s = escala(); aro.style.scale = s.toFixed(3); aro.classList.toggle('justo', justo(s)); aro.classList.toggle('perdido', !!Torre.latido().perdido); }
     var listo = v && !cor && !irisOn && espera <= 0 && !(h.apoc && h.apoc.fase) && (tipo() === 'blanco' || IDS.some(function (id) { return est(id) < 5; })); brillo.classList.toggle('on', !!listo); if (!!listo !== cargado) { cargado = !!listo; var cc = $('#ciudad'); if (cc) cc.classList.toggle('cristal-listo', cargado); if (cargado) avisaCarga(); } brillo.classList.toggle('iris', tipo() === 'blanco');
     var g = v ? (cor ? 3 : Math.min(MAX, h.grietas || 0)) : 0; if (svg.dataset.g !== String(g)) svg.dataset.g = g; zona.hidden = !v; var c = $('.tcristal'); if (c) { c.dataset.g = cor || tipo() === 'blanco' ? 0 : g; c.classList.toggle('iris', irisOn); c.classList.toggle('blanco', tipo() === 'blanco'); } svg.classList.toggle('blanco', tipo() === 'blanco');
   }

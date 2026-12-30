@@ -15,7 +15,7 @@
     var h = H(); if ((h.destruidos || []).indexOf(id) >= 0 || (h.apoc && h.apoc.fase)) return false;
     return true;
   }
-  function nivel(id) { var s = est(id); return puede(id) ? (s >= 4 ? 2 : (s >= 2 ? 1 : 0)) : 0; }
+  function nivel(id) { var s = est(id); return puede(id) && (!window.Energia || Energia.trabaja(id)) ? (s >= 4 ? 2 : (s >= 2 ? 1 : 0)) : 0; }
   /* Faroles de papel: suben desde Cultura, se los lleva el viento por toda la ciudad y alumbran la noche por donde pasan. */
   var faroles = [], viento = 1;
   function soltarFarol(p) {

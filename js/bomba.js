@@ -232,13 +232,7 @@
   }
 
   /* ---------- el paisaje que deja cada bomba: se cura con el tiempo y, sobre todo, estudiando ---------- */
-  var mapaEl = null;
-  function ponerMapa() {
-    var m = H().mapaBomba; if (!mapaEl) { var ref = $('.ciu-destruido'); if (!ref) return; mapaEl = crear('div', 'ciu-bomba'); mapaEl.setAttribute('aria-hidden', 'true'); ref.parentNode.insertBefore(mapaEl, ref); }
-    if (!m || m.v <= 0) { mapaEl.style.opacity = 0; return; }
-    if (mapaEl.dataset.t !== m.t) { mapaEl.dataset.t = m.t; mapaEl.style.backgroundImage = 'url(assets/ciudad/mapa-' + m.t + '.webp)'; }
-    mapaEl.style.opacity = Math.min(1, m.v * 1.15).toFixed(3);
-  }
+  function ponerMapa() { var m = H().mapaBomba; Paisaje.pintar(m && m.t, m ? m.v : 0); }
   function curarMapa(d) { var h = H(); if (!h.mapaBomba) return; h.mapaBomba.v = Math.max(0, h.mapaBomba.v - d); if (h.mapaBomba.v <= 0) h.mapaBomba = null; ponerMapa(); }
   /* ---------- la bomba de la mina no espera para siempre ----------
      Tras 90 s de calma, cada minuto puede despertar: 25 % menos 4 % por cada estrella de promedio (mínimo 3 %).
@@ -247,7 +241,7 @@
   function cadaSegundo() {
     var pa = $('#pantalla-algoritmos'); if (!pa || pa.hidden || (window.Mundo && Mundo.muerto())) return; var h = H();
     if (h.semilla && !document.querySelector('.ret-aviso, .bomba-ov') && !(h.apoc && h.apoc.fase) && !h.corrupcion && window.Salud && Salud.tierra() >= 50) { h.semilla = false; finalEpico(); return; }
-    if (h.mapaBomba && !(h.apoc && h.apoc.fase)) { curarMapa(1 / 480); if (++tMapa % 10 === 0) Almacen.guardar(); }
+    if (h.mapaBomba && !(h.apoc && h.apoc.fase)) { curarMapa(1 / 900); if (++tMapa % 10 === 0) Almacen.guardar(); }
     if (h.bomba !== 'cargada' || !(window.Mina && Mina.tipo())) { espera = 0; return; }
     if (document.querySelector('.bomba-ov, .ret-aviso') || (h.corrupcion)) return;
     if (sujeta) return; if (++espera < 90) return;
@@ -292,10 +286,11 @@
   }
 
   window.Bomba = {
+    curar: curarMapa,
     iniciar: function () {
       fx = Retos.fx;
       setInterval(cadaSegundo, 1000); setInterval(latido, 50); ponerMapa();
-      var rg = Almacen.registrar; Almacen.registrar = function (id, r) { var res = rg.apply(this, arguments); if (r && r.aprobado) curarMapa(0.15); return res; };
+      var rg = Almacen.registrar; Almacen.registrar = function (id, r) { var res = rg.apply(this, arguments); if (r && r.aprobado) curarMapa(0.06); return res; };
       window.__bomba = { riesgo: riesgo, enPrado: enPrado, despertarBomba: despertarBomba, segundo: cadaSegundo, espera: function (v) { if (v !== undefined) espera = v; return espera; }, desactivador: ofrecerDesactivador, robotOk: desactivadoPorRobot, danoRadial: danoRadial, periodo: periodo, activadaPorError: activadaPorError, RADIOS: RADIOS, panel: panel, prueba: prueba, eleccion: eleccion, finalEpico: finalEpico, explotar: explotar, reloj: function () { return reloj; }, fijarReloj: function (s) { reloj = s; }, cerrar: cerrar, activo: function () { return activo; } };
       if (H().bomba === 'descontrolada') setTimeout(function () { Carros.descontrol(true); iniciarCuenta(Math.max(25, TIEMPO_BOMBA / 2)); }, 600);
     },

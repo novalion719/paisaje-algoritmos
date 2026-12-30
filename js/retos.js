@@ -205,7 +205,7 @@
     Sonidos.efecto('carga', cfg());
   }
   function nuevaLluvia() {
-    lluvia.push({ x: 120 + Math.random() * (AN - 40), y: 22 + Math.random() * 64, v: 95 + Math.random() * 70, l: 34 + Math.random() * 40, a: 0.7 + Math.random() * 0.3, r: 0.9 + Math.random() * 0.9 });
+    lluvia.push({ x: 120 + Math.random() * (AN - 40), y: 22 + Math.random() * 64, v: 16 + Math.random() * 14, l: 9 + Math.random() * 11, a: 0.35 + Math.random() * 0.35, r: 0.45 + Math.random() * 0.4 });   // lejanas: pequeñas y lentas
   }
 
   /* (La energía ahora es el puzle de carros: js/carros.js) */
@@ -299,7 +299,7 @@
     });
     rayos = rv;
     if (hecho('cielo') && cfg().animaciones && !(window.Mundo && Mundo.muerto())) {
-      if (Math.random() < dt * 1.3) nuevaLluvia();
+      if (Math.random() < dt * 0.4) nuevaLluvia();
       var vl = [];
       lluvia.forEach(function (s) {
         s.x -= s.v * 0.74 * dt; s.y += s.v * 0.67 * dt;
@@ -310,9 +310,7 @@
         g.addColorStop(0, 'rgba(255,255,255,' + (s.a * fa) + ')'); g.addColorStop(1, 'rgba(160,210,255,0)');
         cx.globalAlpha = 1; cx.strokeStyle = g; cx.lineWidth = s.r * escala; cx.lineCap = 'round';
         cx.beginPath(); cx.moveTo(x1, y1); cx.lineTo(x2, y2); cx.stroke();
-        cx.globalAlpha = fa; var d = 6.4 * escala; cx.drawImage(sprite('#cfe8ff'), x1 - d / 2, y1 - d / 2, d, d);
-        // cola de chispas que se van apagando (como la estrella fugaz del cielo)
-        if (fa > 0.2) for (var kk = 0; kk < 2; kk++) parts.push({ x: s.x - (Math.random() - 0.5) * 3, y: s.y + (Math.random() - 0.5) * 3, vx: (Math.random() - 0.5) * 12, vy: 5 + Math.random() * 10, vida: 0.6 + Math.random() * 0.7, edad: 0, r: 0.7 + Math.random() * 1.5, c: Math.random() < 0.5 ? '#fff3c4' : '#a8d4ff', g: 0 });
+        cx.globalAlpha = fa; var d = 2.6 * escala; cx.drawImage(sprite('#cfe8ff'), x1 - d / 2, y1 - d / 2, d, d);
         vl.push(s);
       });
       lluvia = vl;

@@ -59,3 +59,8 @@
 .pide-granero #granero { animation: granero-llama 1.2s ease-in-out infinite; } .pide-caja .ret-caja:not(.lleva):not(.sacude) { filter: drop-shadow(0 0 12px #ffe27a); } @keyframes granero-llama { 50% { filter: brightness(1.4) drop-shadow(0 0 10px #ffe27a); scale: 1.15; } }
 .pj .chip.fallo { border-color: #d62828; background: #ffc9c2; box-shadow: 0 0 0 3px #d62828; }
 .caja-reparto { z-index: 8; }
+/* v52 */
+#latido.mal { border-color: #ff3b2a !important; } #latido.perdido { opacity: .35; animation: none; } .mas-uno.mal { color: #ff9a8a; }
+#escena .ficha.descansa img { filter: brightness(.5) saturate(.45) !important; transition: filter 1.5s; }
+.met-aro { position: absolute; width: 6%; aspect-ratio: 2; translate: -50% -50%; border: 3px solid #6fc8ff; border-radius: 50%; box-shadow: 0 0 14px #4fb8ff, inset 0 0 14px #4fb8ff; pointer-events: none !important; animation: met-aro .35s ease-in-out infinite alternate; } @keyframes met-aro { from { scale: 1.15; opacity: .55; } to { scale: .8; opacity: 1; } }
+.oficio.apunta { border-color: #fff; background: #1c6fb8; animation: apunta .3s ease-in-out infinite alternate; } @keyframes apunta { to { scale: 1.5; box-shadow: 0 0 16px #8fd0ff; } }

@@ -2,7 +2,7 @@
    Cuando la Tierra está bien cuidada (50 o más) despierta una semilla dorada junto al árbol de Biología, y el mensaje dice por qué. Para despertarla hay que llevarle agua: un juego de
    girar canales (3 niveles, uno por semilla). Con ella se puede: sanar el cráter de una bomba, o sembrar 3 árboles majestuosos.
    «Nunca más»: árbol en el cráter + que cada edificio golpeado vuelva a tener una estrella.
-   Cada árbol majestuoso da una fruta dorada: 3 de comida para el edificio que menos tiene.
+   Cada árbol majestuoso da una fruta dorada: 1 de comida para cada uno de los seis edificios y esperanza para la torre (+8).
    h.ancestral = { semillas, nivel: 0-3, arboles: [tipos], fr: [árboles con fruta] } · h.nunca = { x, y, dan: [ids], arbol } */
 (function () {
   'use strict';
@@ -64,10 +64,10 @@
     ov.__resolver = function () { cam.forEach(function (p, k) { var ds = bocas(k).sort().join(), z = G[p[1]][p[0]]; for (var g = 0; g < 4; g++) { z.g = g; if (abre(z).sort().join() === ds) break; } }); return pinta(); }; return ov;
   }
 
-  /* ---------- la fruta dorada: cada árbol da una cada 60 a 90 s (máximo una por árbol) ----------
-     Tocarla lleva 3 de comida al edificio que menos tiene; si a ninguno le falta, va al granero. a.fr = árboles con fruta lista */
-  var FRUTO = 3, tFr = {}, colgadas = {};
-  function plazo() { return 60 + Math.random() * 30; }
+  /* ---------- la fruta dorada: cada árbol da una cada 2 a 3 minutos (máximo una por árbol) ----------
+     Es para compartir: al tocarla llega 1 🍎 a cada uno de los seis edificios a la vez, y la torre recupera esperanza. a.fr = árboles con fruta lista */
+  var  tFr = {}, colgadas = {};
+  function plazo() { return 120 + Math.random() * 60; }
   function frutos() { var a = A(); a.fr = (a.fr || []).filter(function (i) { return a.arboles.indexOf(i) >= 0; }); return a.fr; }
   function calma() { var h = H(); return Ciudad.creada() && !(h.apoc && h.apoc.fase) && !(window.Mundo && Mundo.muerto()); }
   function madurar(dt) { var a = A(), L = frutos(); a.arboles.forEach(function (i) { if (L.indexOf(i) >= 0) return; if (tFr[i] === undefined) tFr[i] = plazo(); tFr[i] -= dt; if (tFr[i] <= 0) { delete tFr[i]; L.push(i); Almacen.guardar(); var p = Zonas.get('majestuosos')[i]; fx.estallido(p[0], p[1] - 78, '#ffd23c', 14); if (!a.vioFruta) { a.vioFruta = 1; Almacen.guardar(); fx.melo('Un árbol majestuoso dio una fruta dorada. Tócala.'); } } }); }
@@ -77,8 +77,8 @@
   }
   function recoger(i) {
     var a = A(), L = frutos(), k = L.indexOf(i); if (k < 0) return; L.splice(k, 1); tFr[i] = plazo(); Almacen.guardar(); colgar();
-    var p = Zonas.get('majestuosos')[i], id = Energia.falta(), T = Torre.puntos(), q = id && T ? T.top[id] : null, g = Zonas.get('campos'), m = q ? [q[0], q[1] + 40] : (g && g[0] ? [prom(g[0], 0), prom(g[0], 1)] : [T.cx, T.cy]), hecho = false; Sonidos.efecto('moneda', cfg()); fx.estallido(p[0], p[1] - 78, '#ffd23c', 20);
-    function llega() { if (hecho) return; hecho = true; if (id) Energia.dar(id, FRUTO, '🍐'); else if (Energia.guardar) Energia.guardar(FRUTO); fx.estallido(m[0], m[1], '#ffd23c', 18); if (!a.dijoFruta) { a.dijoFruta = 1; Almacen.guardar(); fx.melo('La fruta dorada vale ' + FRUTO + ' 🍎. ' + (id ? 'Fue a ' + CORTO[id] + ', el edificio que menos comida tenía.' : 'Todos tenían comida: quedó en el granero.')); } }
+    var p = Zonas.get('majestuosos')[i], m = [672, 330], hecho = false; Sonidos.efecto('moneda', cfg()); fx.estallido(p[0], p[1] - 78, '#ffd23c', 20);
+    function llega() { if (hecho) return; hecho = true; fx.onda(m[0], m[1], 420, 1.3, '#ffd98a', 5); Almacen.IDS_TODAS.forEach(function (q, k) { setTimeout(function () { var T = Torre.puntos().top[q]; fx.rayo(m[0], m[1], T[0], T[1] + 50, '#ffd98a', { peq: 1 }); Energia.dar(q, 1, '🍐'); }, 180 * k); }); Esperanza.sube(8); if (!a.dijoFruta) { a.dijoFruta = 1; Almacen.guardar(); fx.melo('La fruta dorada se comparte: comida para los seis edificios, y fuerza para la torre.'); } }
     if (cfg().animaciones === false) { llega(); return; }
     var v = crear('div', 'fruta-vuela', '🍐'); v.style.left = pct(p[0], AN); v.style.top = pct(p[1] - 78, AL); $('#torreCapa').appendChild(v);
     if (v.animate) v.animate([{ left: pct(p[0], AN), top: pct(p[1] - 78, AL), scale: 1 }, { left: pct((p[0] + m[0]) / 2, AN), top: pct(Math.min(p[1], m[1]) - 110, AL), scale: 1.5 }, { left: pct(m[0], AN), top: pct(m[1], AL), scale: 0.8 }], { duration: 1300, easing: 'ease-in-out', fill: 'forwards' });

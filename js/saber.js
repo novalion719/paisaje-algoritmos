@@ -31,7 +31,7 @@
     { sel: '.puesto.lanzador', t: 'El lanzador de Ingeniería', d: 'Destruye meteoros en el aire con sus cohetes.', q: function (e) { return e.classList.contains('descansa') ? 'Está preparando otro cohete.' : 'Está listo.'; } },
     { sel: '.moneda', clic: 1, t: 'Una alerta', d: 'Atenderlas calma el cristal corrupto. Cada tres, crece una planta.', q: 'Tócala antes de que se apague.' },
     { sel: '.estrella-caida', clic: 1, t: 'Una estrella fugaz', d: 'Trae un árbol nuevo o 10 puntos de Cielo.', q: 'Recógela pronto: se apaga.' },
-    { sel: '.fruta-oro', clic: 1, t: 'Fruta dorada', d: 'La da un árbol majestuoso. Vale 3 🍎 para el edificio que menos tiene.', q: 'Tócala para recogerla.' },
+    { sel: '.fruta-oro', clic: 1, t: 'Fruta dorada', d: 'Se comparte: da 1 🍎 a los seis edificios a la vez y fortalece la torre.', q: 'Tócala para recogerla.' },
     { sel: '.ovni-amigo', clic: 1, t: 'Un visitante', d: 'No hace daño. Solo mira.', q: 'Salúdalo más de una vez.' },
     { sel: '.ret-cielo', clic: 1, t: function (e) { return e.classList.contains('ret-ovni') ? 'Un ovni' : (e.classList.contains('ret-globo') ? 'Un globo' : 'Una estrella fugaz'); }, d: 'Uno de los tres viajeros del cielo. Encontrarlos sube el Cielo.', q: 'Tócalo cuando pase.' },
     { sel: '.sem-dorada', clic: 1, t: 'La semilla ancestral', d: 'Viene del primer árbol y despertó porque la Tierra está cuidada. Sana un cráter o crece como árbol majestuoso.', q: 'Llévale agua: tócala.' },
@@ -189,7 +189,7 @@
     { id: 'lona', cuando: haySi('.carro-tapado'), icono: '❔', t: 'Algo bajo una lona', d: 'Está cerca de los cultivos desde antes de la ciudad. Ingeniería ya sabe lo suficiente para entenderlo.' },
     { id: 'dorado', cuando: function () { return autoEn(function (v) { return v.id === 'dorado'; }); }, icono: '🏛️', t: 'El carro de los fundadores', d: 'Es el que más comida lleva: hasta 3 🍎 por edificio, y visita varios en cada viaje.' },
     { id: 'semdorada', cuando: haySi('.sem-dorada'), icono: '🌰', t: 'Despertó una semilla ancestral', d: 'La Tierra está cuidada y ella lo sabe. Sana un cráter o crece como árbol majestuoso.' },
-    { id: 'majestuoso', cuando: haySi('.majestuoso'), icono: '🌳', t: 'Un árbol majestuoso', d: 'Sube la Tierra. Cada cierto tiempo da una fruta dorada: vale 3 🍎 para el edificio que menos tiene.' },
+    { id: 'majestuoso', cuando: haySi('.majestuoso'), icono: '🌳', t: 'Un árbol majestuoso', d: 'Sube la Tierra y da frutas doradas: cada una alimenta a los seis edificios a la vez y fortalece la torre.' },
     { id: 'agujero', cuando: haySi('.agujero'), icono: '☄️', t: 'Cayó un meteorito', d: 'Su agujero daña a los carros que pasan por encima. Si hubiera caído en un edificio, le habría quitado un nivel.' },
     { id: 'observatorio', cuando: function () { return H().observatorio >= 1 ? $('#observatorio') : null; }, icono: '🔭', t: 'Unos cimientos en el prado', d: 'El Observatorio se levanta cuando lo que crece, lo que cae y lo que se aprende están cuidados a la vez.' }
   ];

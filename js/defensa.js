@@ -15,7 +15,7 @@
   function H() { return Almacen.estado.historia; }
   function D() { var h = H(), d = (h.defensa = h.defensa || {}); d.frag = d.frag | 0; d.suelo = d.suelo || []; d.semillas = d.semillas | 0; return d; }
   function cfg() { return Almacen.estado.config; }
-  function est(id) { return (H().destruidos || []).indexOf(id) >= 0 ? 0 : Almacen.estado.actividades[id].estrellas; }
+  function est(id) { return (H().destruidos || []).indexOf(id) >= 0 || (window.Energia && !Energia.trabaja(id)) ? 0 : Almacen.estado.actividades[id].estrellas; }
   function pct(v, k) { return (v / k * 100) + '%'; }
   function crear(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.innerHTML = x; return e; }
   function en(e, x, y) { e.style.left = pct(x, AN); e.style.top = pct(y, AL); return e; }
@@ -42,7 +42,7 @@
   /* ---------- Ingeniería: el lanzador ---------- */
   function cohete() {
     if (est('robot') < 4) return; tCohete -= window.Salud ? Salud.destreza() : 1; if (tCohete > 0 || !window.__meteoros) return;
-    var m = __meteoros.meteoros().filter(function (q) { return q.hit && !q.muerto && !q.cohete && q.t / q.T > 0.2 && q.t / q.T < 0.6; })[0]; if (!m) return; m.cohete = true; tCohete = est('robot') >= 5 ? 28 : 50;
+    var m = __meteoros.meteoros().filter(function (q) { return (q.hit || q.veloz) && !q.muerto && !q.cohete && q.t / q.T > 0.2 && q.t / q.T < 0.6; })[0]; if (!m) return; m.cohete = true; tCohete = est('robot') >= 5 ? 28 : 50;
     var e = edif('robot'), x0 = e.cx + e.w * 0.3, y0 = e.cy - e.w * 0.34, el = en(crear('i', 'cohete'), x0, y0), a = performance.now(), D2 = 900; capa.appendChild(el); Sonidos.efecto('pulso', cfg()); fx.estallido(x0, y0, '#ffd27a', 16); una('cohete', 'Ingeniería lanzó un cohete para destruir el meteoro antes de que caiga.');
     (function q(n) { var k = Math.min(1, (n - a) / D2), tx = m.x, ty = m.y, x = x0 + (tx - x0) * k * k, y = y0 + (ty - y0) * k; en(el, x, y); el.style.rotate = (Math.atan2(ty - y0, tx - x0) * 180 / Math.PI + 90) + 'deg'; if (cfg().animaciones !== false) fx.particula(x, y, (Math.random() - 0.5) * 20, 30, '#ffb35a', 0.6, 2); if (k < 1 && !m.muerto) requestAnimationFrame(q); else { el.remove(); if (!m.muerto) Meteoros.desviar(m, false); } })(a);
   }

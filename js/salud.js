@@ -5,7 +5,7 @@
    🔮 Fe ciega = tradición (Artes y Cultura) sin estudio, más fallos recientes: es lo que carga la torre. */
 (function () {
   'use strict';
-  var NOMBRES = { tierra: ['🌱', 'Tierra', 'Plantas vivas del campo. De aquí sale la comida que necesitan los edificios.'], cielo: ['🌌', 'Cielo', 'El clima. Con 70 o más llueve y el campo crece más rápido; con menos de 40 cae ceniza, crece despacio y llegan más meteoros. Toca los meteoros antes de que caigan.'], estudio: ['📖', 'Estudio', 'Lo aprendido en Biología, Ingeniería, Ética y Lenguaje. Hace más hábiles a los robots, drones y carros.'], fe: ['🔮', 'Éter', 'La energía inmaterial de la torre. Sube cuando se repite la tradición (Artes y Cultura) sin estudiar, con los fallos y si se descuidan la Tierra y el Cielo. Cuidarlos lo baja.'] };
+  var NOMBRES = { tierra: ['🌱', 'Tierra', 'Plantas vivas del campo. De aquí sale la comida que necesitan los edificios.'], cielo: ['🌌', 'Cielo', 'El clima. Baja solo si nadie mira hacia arriba. Sube al unir constelaciones y al detener meteoros.'], estudio: ['📖', 'Estudio', 'Lo aprendido y lo que se sigue pensando: cada edificio con comida produce conocimiento.'], fe: ['🔮', 'Éter', 'La energía inmaterial de la torre. Sube cuando se repite la tradición (Artes y Cultura) sin estudiar, con los fallos y si se descuidan la Tierra y el Cielo. Cuidarlos lo baja.'] };
   var ESTUDIO = ['arbol', 'robot', 'robots', 'libro'], TRADICION = ['piano', 'receta'];
   var tOlv = 0, tSuelo = 0, capaClima = null;
   var barra = null, guia = null, t = 0, ultFallo = 0, dañoT = 0, haloEl = null;
@@ -25,7 +25,7 @@
     senala: function (x, y, w) { if (window.Luces && Luces.senalar) Luces.senalar(x, y, w || 110, 5); },
     tierra: function () { return window.Cosecha ? acota(Cosecha.vivas() / Cosecha.capacidad * 72 + (H().suelo || 0) + Math.min(15, 3 * (H().premios || 0)) + (window.Ancestral ? Ancestral.bono() : 0) + (H().sellada ? 10 : 0) + (window.Luces && Luces.don('mina') ? 5 : 0)) : 0; },
     cielo: function () { var h = H(); return acota(h.observatorio >= 4 ? 100 : (h.cieloVal === undefined ? 50 : h.cieloVal)); },
-    estudio: function () { return acota(prom(ESTUDIO) * 20 + Math.min(15, (H().mejoras || 0) * 0.25)); },   // + lo que arreglan los robots del taller
+    estudio: function () { var pr = window.Energia ? Energia.producen() : 0; return acota(prom(ESTUDIO) * 12 + pr * 6.7 + Math.min(10, (H().mejoras || 0) * 0.2)); },   // + lo que arreglan los robots del taller
     tradicion: function () { return acota(prom(TRADICION) * 20); },
     fallos: function () { return H().fallos || 0; },
     // fe ciega: 20 + 15 × (estrellas de tradición − las dos mejores de estudio) + 4 × fallos recientes
@@ -39,10 +39,10 @@
        Éter → la gente espera milagros en vez de trabajar: los ayudantes van más lento y el cristal se vuelve inestable. */
     clima: function () { var c = S.cielo(); return c >= 70 ? 'lluvia' : (c < 40 ? 'ceniza' : 'nubes'); },
     destreza: function () { return Math.round((0.7 + S.estudio() / 100 * 0.8) * (window.Defensa && Defensa.sabe(3) ? 1.15 : 1) * (S.fe() >= 60 ? 0.5 : (S.fe() >= 45 ? 0.75 : 1)) * 100) / 100; },
-    // el Cielo se olvida solo: si nadie mira hacia arriba baja despacio, hasta que vuelve la ceniza. El Observatorio y los drones lo evitan
+    // el Cielo se olvida solo: 1 cada 20 s (cada 12 s si pasa de 70). Resolver una constelación lo detiene 90 s; el Observatorio, para siempre
     // cosechar a tiempo abona el suelo (hasta 28); si nadie trabaja el campo, se va gastando
-    abona: function () { var h = H(); h.suelo = Math.min(28, (h.suelo || 0) + 6); }, gasta: function () { var h = H(); if ((h.suelo || 0) > 0 && ++tSuelo >= 25) { tSuelo = 0; h.suelo--; } },
-    olvido: function (dt) { var h = H(), c = h.cieloVal === undefined ? 50 : h.cieloVal; if (h.observatorio >= 4 || h.finales.bueno || Almacen.hechas() < 2 || c <= 30) return; tOlv += dt; if (tOlv >= (window.Seres && Seres.nivel('robot') ? 60 : 40)) { tOlv = 0; h.cieloVal = c - 1; } },
+    abona: function () { var h = H(); h.suelo = Math.min(28, (h.suelo || 0) + 6); }, gasta: function () { var h = H(); if ((h.suelo || 0) > 0 && (tSuelo += Esperanza.gasto()) >= 25) { tSuelo = 0; h.suelo--; } },
+    olvido: function (dt) { var h = H(), c = h.cieloVal === undefined ? 50 : h.cieloVal; if (h.observatorio >= 4 || h.finales.bueno || Almacen.hechas() < 2 || c <= 15) return; if (h.cons && h.cons.calma > 0) { h.cons.calma -= dt; return; } tOlv += dt * Esperanza.gasto(); if (tOlv >= (c > 70 ? 12 : 20)) { tOlv = 0; h.cieloVal = c - 1; } },
     pintarClima: function () { var c = document.querySelector('#ciudad'); if (!c) return; var k = window.Ciudad && Ciudad.creada() ? S.clima() : ''; ['lluvia', 'nubes', 'ceniza'].forEach(function (q) { c.classList.toggle('clima-' + q, q === k); }); c.classList.toggle('eter-alto', !!k && S.fe() >= 45 && !(H().observatorio >= 4 || H().finales.bueno)); if (!capaClima) { capaClima = document.createElement('div'); capaClima.id = 'climaCampo'; capaClima.setAttribute('aria-hidden', 'true'); capaClima.innerHTML = '<i></i><i></i>'; var ref = document.querySelector('#seresCapa') || document.querySelector('#carrosCapa'); if (ref) ref.parentNode.insertBefore(capaClima, ref); } },
     // cada segundo: olvidar el Cielo pesa un poco más que olvidar la Tierra (así perdieron su ciudad los fundadores). Empieza tras 3 actividades
     cuidado: function (dt) { var h = H(); if (Almacen.hechas() < 3) return; var T = S.tierra(), C = S.cielo(), d = (T < 25 ? 0.04 : (T >= 50 ? -0.06 : 0)) + (C < 40 ? 0.07 : (C >= 60 ? -0.06 : 0)); h.descuido = Math.max(-15, Math.min(15, (h.descuido || 0) + d * dt)); },
@@ -94,7 +94,7 @@
       if (!sig) { if (haloEl) haloEl.hidden = true; return; }
       var e = Carros.EDIF()[sig]; if (e) ponHalo(e.cx, e.cy + e.w * 0.12, e.w * 0.95);
     },
-    subeCielo: function (d) { var h = H(); h.cieloVal = acota((h.cieloVal === undefined ? 50 : h.cieloVal) + (d > 0 && window.Cristal ? d * Cristal.factor('cielo') * Cristal.impulso() : d)); Almacen.guardar(); S.actualizar(); },
+    subeCielo: function (d) { var h = H(); h.cieloVal = acota((h.cieloVal === undefined ? 50 : h.cieloVal) + (d > 0 && window.Cristal ? d * Cristal.factor('cielo') : d)); Almacen.guardar(); S.actualizar(); },
     equilibrio: function () { return !(H().apoc && H().apoc.fase) && ESTUDIO.concat(TRADICION).every(function (i) { return est(i) >= 5; }) && S.tierra() >= 70 && S.cielo() >= 80 && !!H().pagina; },
     estrellas: function () { return ESTUDIO.concat(TRADICION).reduce(function (a, i) { return a + est(i); }, 0); },
     // un solo objetivo claro, por prioridad
@@ -108,8 +108,8 @@
       if (h.bomba === 'descontrolada') return '💣 ¡La vagoneta corre sin control! Mientras más lejos de los edificios esté, menos se perderá. Arriba hay un prado vacío.';
       if (h.patrimonio === 'carro') return '🏛️ Lleva el gran cristal al centro de investigación, en el prado de arriba.';
       if (h.blanco === 'carro') return '💎 La vagoneta lleva el gran cristal transparente. Llévalo a la torre, o déjalo en el prado de arriba para estudiarlo.';
-      if (h.corrupcion === 'critica') return '🔮 ¡El cristal va a caer! Toca las alertas o juega para calmarlo.';
-      if (h.corrupcion === 'curso') return '🔮 El cristal se corrompe: calma su latido, toca las alertas o estudia.';
+      if (h.corrupcion === 'critica') return h.corrVeces >= 3 ? '🔮 El cristal va a caer. Ya no depende de ti.' : '🔮 ¡El cristal va a caer! Sigue su latido.';
+      if (h.corrupcion === 'curso') return h.corrVeces >= 3 ? '🔮 Ya no hay forma de calmarlo: aléjate de lo que pide milagros y cuida lo que aprendiste.' : '🔮 El cristal se corrompe: tócalo cuando el aro lo abrace.';
       if (window.Mina && Mina.enInicio()) return Mina.carga() + Mina.M().torre >= 3 ? '🔷 Arrastra la vagoneta por el camino de luz hasta la torre.' : (Mina.carroAqui() ? (3 - Mina.carga() - Mina.M().torre === 1 ? '⛏️ Haz clic en la mina: falta 1 cristal.' : '⛏️ Haz clic en la mina: faltan ' + (3 - Mina.carga() - Mina.M().torre) + ' cristales.') : '⛏️ Lleva la vagoneta a la mina.');
       if (window.Meteoros && Meteoros.cayendo() && !viva) return '☄️ ¡Cae un meteoro! Tócalo antes de que llegue al suelo.';
       if (S.estrellas() < 1 && h.bomba === 'no') return '🏙️ Entra al edificio que quieras, juega y gana tu primera estrella.';

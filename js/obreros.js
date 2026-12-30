@@ -35,7 +35,7 @@
     caja.addEventListener('pointerdown', function (e) { e.stopPropagation(); e.preventDefault(); aMano(); }); pintarCaja();
   }
   // tocar el granero: se manda comida a donde más falta
-  function aMano() { var n = G(), id = window.Energia && Energia.falta(); if (!n) { fx.melo('El granero está vacío.'); return; } if (!id) { fx.melo('Ningún edificio necesita comida ahora.'); return; } Sonidos.efecto('semilla', cfg()); Energia.llevar(id, 2, '🧺'); }
+  function aMano() { if (window.Energia && Energia.conCarro() && !repartoEnCurso && G() >= 2 && Energia.falta()) { Sonidos.efecto('semilla', cfg()); llamarReparto(); return; } if (repartoEnCurso) { fx.melo('El carro ya está repartiendo.'); return; } var n = G(), id = window.Energia && Energia.falta(); if (!n) { fx.melo('El granero está vacío.'); return; } if (!id) { fx.melo('Ningún edificio necesita comida ahora.'); return; } Sonidos.efecto('semilla', cfg()); Energia.llevar(id, 2, '🧺'); }
   // el granero: lo que hay para repartir (js/energia.js)
   function G() { return window.Energia ? Energia.granero() : 0; }
   function pintarCaja() { if (!caja) return; var n = G(); caja.querySelector('b').textContent = '🍎 ' + n; caja.querySelector('.pila').textContent = n ? FRUTAS.slice(0, Math.min(4, 1 + Math.floor(n / 6))).join('') : ''; caja.hidden = !activo && !n; }
@@ -98,7 +98,6 @@
         w.t += dt;
         if (w.t > 0.5 && w.carga && G() < Energia.TOPE_GRANERO) {
           w.carga = false; sprite(w, false); Energia.guardar(Cosecha.FRUTA); pintarCaja(); fruta(CAJA.x, CAJA.y - 16, '+' + Cosecha.FRUTA + ' 🍎'); Sonidos.efecto('semilla', cfg());
-          if (G() >= PARA_SALIR && !repartoEnCurso) llamarReparto();
         }
         if (w.t > 1 && !w.carga) { w.ruta = (Math.random() < 0.25 ? paseo() : CAMINOS[0]).slice(1); w.r = 0; w.est = 'ida'; }
       }
@@ -107,16 +106,17 @@
   function llamarReparto() {
     if (!window.Carros || !Carros.llamarReparto) return;
     if (!window.Energia || !Energia.falta()) return; repartoEnCurso = true; pintarCaja();
-    fx.melo('El granero tiene comida suficiente. Sale el carro que reparte a los edificios.');
     Carros.llamarReparto();
   }
 
+  // el carro de reparto lo construye el segundo robot del Taller (2★ en Ética): sale solo cuando hay comida y alguien la necesita
+  var tRep = 0; setInterval(function () { var pa = $('#pantalla-algoritmos'), h = H(); if (!capa || !pa || pa.hidden || !window.Energia || !Energia.conCarro() || (window.Mundo && Mundo.muerto()) || (h.apoc && h.apoc.fase) || h.bomba === 'descontrolada') return; if (!Almacen.estado.vistas.reparto && window.Saber) { Almacen.estado.vistas.reparto = true; Almacen.guardar(); Saber.avisar({ id: 'n_reparto', icono: '🧺', titulo: 'El carro de reparto', texto: 'El segundo robot lo construyó. Lleva la comida del granero a los seis edificios y a la torre. Toca el granero para llamarlo.', clase: 'logro' }); } if (repartoEnCurso) return; if (++tRep >= 20 && G() >= 6 && Energia.falta()) { tRep = 0; llamarReparto(); } }, 1000);
   window.Obreros = {
     iniciar: function () { ciudad = $('#ciudad'); capa = $('#carrosCapa'); fx = Retos.fx; crearCaja(); window.__obreros = { lista: function () { return obreros; }, caja: G, paso: paso, activo: function () { return activo; } }; },
     // los carros están reparados: comienza la ciudad viva
     activar: function () { if (activo) return; activo = true; spawnT = 2; var h = H(); h.cajasTorre = h.cajasTorre || 0; pintarCaja(); },
     paso: paso,
-    repartoTerminado: function () { repartoEnCurso = false; if (G() >= PARA_SALIR) setTimeout(llamarReparto, 8000); var h = H(); if ((h.cajasTorre || 0) >= CAJAS_TORRE && !h.abundancia) { h.abundancia = true; Almacen.guardar(); fx.aviso({ icono: '🧺', titulo: '¡Abundancia!', texto: 'Hay 12 cajas en la torre y Cultura llamó a compartirlas. Mientras estén ahí, cada nivel que superes regala comida a otro edificio.' }); if (window.Ciudad) Ciudad.actualizar(); } },
+    repartoTerminado: function () { repartoEnCurso = false; tRep = 0; var h = H(); if ((h.cajasTorre || 0) >= CAJAS_TORRE && !h.abundancia) { h.abundancia = true; Almacen.guardar(); fx.aviso({ icono: '🧺', titulo: '¡Abundancia!', texto: 'Hay 12 cajas en la torre y Cultura llamó a compartirlas. Mientras estén ahí, cada nivel que superes regala comida a otro edificio.' }); if (window.Ciudad) Ciudad.actualizar(); } },
     golpear: function (x, y, r) { obreros.forEach(function (w) { if (Math.hypot(w.x - x, (w.y - y) * 1.3) < r) w.stun = 2.5; }); },
     limpiar: function () { obreros.forEach(function (w) { w.el.remove(); }); obreros = []; creados = 0; activo = false; repartoEnCurso = false; pintarCaja(); },
     cajas: G, pintar: pintarCaja

@@ -106,7 +106,7 @@
         if (h.pos && typeof h.pos === 'object') hb.pos = h.pos;
         ['monedas', 'premios'].forEach(function (k) { if (typeof h[k] === 'number') hb[k] = h[k]; });
         if (h.finales) { hb.finales.malo = !!h.finales.malo; hb.finales.bueno = !!h.finales.bueno; hb.finales.salvado = !!h.finales.salvado; }
-        if (h.taller && Array.isArray(h.taller.dentro) && Array.isArray(h.taller.rep)) hb.taller = { dentro: h.taller.dentro.slice(0, 8), rep: h.taller.rep.slice(0, 8), abierto: !!h.taller.abierto };
+        if (h.taller && Array.isArray(h.taller.dentro) && Array.isArray(h.taller.rep)) hb.taller = { dentro: h.taller.dentro.slice(0, 8), rep: h.taller.rep.slice(0, 8), abierto: !!h.taller.abierto, hechas: Array.isArray(h.taller.hechas) ? h.taller.hechas.slice(0, 5) : h.taller.rep.slice(0, 5) };
         if (h.entregas && typeof h.entregas === 'object') hb.entregas = h.entregas;
         ['cajasTorre', 'estrellasCaidas'].forEach(function (k) { if (typeof h[k] === 'number') hb[k] = h[k]; });
         hb.abundancia = !!h.abundancia;
@@ -125,6 +125,7 @@
         if (h.mapaBomba && typeof h.mapaBomba.v === 'number' && typeof h.mapaBomba.t === 'string') hb.mapaBomba = { t: h.mapaBomba.t, v: Math.max(0, Math.min(1, h.mapaBomba.v)) };
         if (h.energia && typeof h.energia === 'object') { hb.energia = {}; Object.keys(h.energia).forEach(function (k) { if (IDS_TODAS.indexOf(k) >= 0 && typeof h.energia[k] === 'number') hb.energia[k] = Math.max(0, Math.min(100, h.energia[k])); }); }
         if (h.comida && typeof h.comida === 'object') { hb.comida = {}; Object.keys(h.comida).forEach(function (k) { if (IDS_TODAS.indexOf(k) >= 0) hb.comida[k] = Math.max(0, Math.min(8, h.comida[k] | 0)); }); } hb.granero = Math.max(0, Math.min(24, h.granero | 0)); hb.primera = !!h.primera; hb.suelo = Math.max(0, Math.min(28, +h.suelo || 0)); if (h.causa && typeof h.causa === 'object') hb.causa = h.causa; if (h.defensa && typeof h.defensa === 'object') hb.defensa = { frag: Math.max(0, Math.min(12, h.defensa.frag | 0)), suelo: Array.isArray(h.defensa.suelo) ? h.defensa.suelo.slice(0, 5) : [], semillas: h.defensa.semillas | 0, escudo: h.defensa.escudo && typeof h.defensa.escudo.id === 'string' ? { id: h.defensa.escudo.id, t: h.defensa.escudo.t | 0 } : null };
+        if (typeof h.torre === 'number') hb.torre = Math.max(0, Math.min(100, h.torre)); hb.corrVeces = Math.max(0, Math.min(3, h.corrVeces | 0));
         ['cieloVal', 'observatorio', 'fallos', 'mejoras'].forEach(function (k) { if (typeof h[k] === 'number') hb[k] = h[k]; });
         if (h.pruebas && typeof h.pruebas === 'object') ['rojo', 'azul', 'amarillo'].forEach(function (k) { var v = h.pruebas[k]; hb.pruebas[k] = v === true ? 3 : Math.max(0, Math.min(3, v | 0)); });
         hb.errores = Math.max(0, h.errores | 0); if (h.etica === 'listo') hb.etica = 'listo'; if (Array.isArray(h.cartel) && h.cartel.length === 2) hb.cartel = h.cartel.slice();

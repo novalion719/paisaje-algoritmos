@@ -109,7 +109,7 @@
     setTimeout(function sig() {
       if (i < L.length) { var id = L[i++], p = P[id]; fx.onda(p[0], p[1] + 50, 130, 1.3, '#ffe680', 4); fx.estallido(p[0], p[1] + 30, '#ffe680', 26); Sonidos.efecto('moneda', cfg()); var f = en(crear('span', 'mas-uno', '💡 ' + CORTO[id]), p[0], p[1]); $('#torreCapa').appendChild(f); setTimeout(function () { f.remove(); }, 2600); setTimeout(sig, seg * 1000); return; }
       setTimeout(function () { rel.remove(); c.classList.remove('noche-larga'); if (!L.length) { fx.aviso({ icono: '🌙', titulo: 'Una noche muy oscura', texto: 'No quedó ningún edificio encendido. Juega en uno y mira qué pasa.' }); return; }
-        listo('noche'); Salud.subeCielo(10); fx.aviso({ icono: '💡', titulo: L.length === 1 ? '1 edificio pasó la noche encendido' : L.length + ' edificios pasaron la noche encendidos', texto: 'No había cristal en la torre. Los que siguieron con luz son los que tienen estrellas. El Cielo subió 10 puntos.' }); }, seg * 500);
+        listo('noche'); Salud.subeCielo(10); Esperanza.sube(15); fx.aviso({ icono: '💡', titulo: L.length === 1 ? '1 edificio pasó la noche encendido' : L.length + ' edificios pasaron la noche encendidos', texto: 'No había cristal en la torre. Los que siguieron con luz son los que tienen estrellas. El Cielo subió 10 puntos.' }); }, seg * 500);
     }, seg * 1000);
   }
 
