@@ -23,7 +23,7 @@
   var OBSTACULOS = [];
   var TIPO_OBST = { caja: { ancho: 46, img: 'obs-caja' }, bloque: { ancho: 40, img: 'obs-bloque' }, valla: { ancho: 60, img: 'obs-valla' } };
   // Piezas mecánicas de cada edificio: esperan junto a él hasta que alguien las lleve al Taller
-  var INICIO = [{ id: 'naranja', rama: 'robot' }, { id: 'azul', rama: 'piano' }, { id: 'morado', rama: 'receta' }, { id: 'verde', rama: 'arbol' }, { id: 'rojo', rama: 'libro' }];
+  var INICIO = [{ id: 'naranja', rama: 'robot' }, { id: 'azul', rama: 'piano' }, { id: 'morado', rama: 'receta', f: 0.6 }, { id: 'verde', rama: 'arbol', f: 0.05 }, { id: 'rojo', rama: 'libro' }];
 
 
   var red = { n: [], ady: [], ramas: {}, fin: {}, inicio: 0, pad: 0, anillo: [] }, SALIDAS = [];
@@ -895,7 +895,7 @@
   // un tramo de la calle propia de su edificio, a medio camino de la rotonda
   function nodoInicial(d) {
     var fin = red.ramas[d.rama].fin, E = EDIF[d.rama], g = 0, md = 1e9; for (var k = 0; k < 360; k += 3) { var q = red.n[red.anillo[k]], m = Math.hypot(q.x - E.cx, q.y - E.cy); if (m < md) { md = m; g = k; } }
-    var pr = bfs(fin, []), cam = pr[red.anillo[g]] !== undefined ? trazarCamino(pr, fin, red.anillo[g]).filter(function (n) { return n >= 360; }) : []; return cam.length ? cam[Math.floor(cam.length * 0.45)] : fin;
+    var pr = bfs(fin, []), cam = pr[red.anillo[g]] !== undefined ? trazarCamino(pr, fin, red.anillo[g]).filter(function (n) { return n >= 360; }) : []; return cam.length ? cam[Math.floor(cam.length * (d.f || 0.45))] : fin;
   }
   function montar() {
     var h = H(), esp = !!(window.Torre && Torre.esperanzada && Torre.esperanzada()); limpiar(); ciudad.classList.toggle('cristales-quietos', esp);
